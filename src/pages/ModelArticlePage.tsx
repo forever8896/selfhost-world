@@ -66,6 +66,39 @@ const QUANT_DOT_COLOR: Record<FitStatus, string> = {
   'wont-fit': 'bg-[var(--plum)]',
 };
 
+function getHumanVerdict(
+  status: FitStatus,
+  tokPerSec: number,
+  tokenModel: boolean,
+  device: string
+): string {
+  switch (status) {
+    case 'runs-great':
+      return tokenModel && tokPerSec >= 35
+        ? `Feels instant on your ${device}`
+        : `Smooth everyday speed on your ${device}`;
+    case 'tight-fit':
+      return `Works on your ${device}, but it is a stretch`;
+    case 'partial-offload':
+      return 'Runs slowly — try a smaller model';
+    case 'wont-fit':
+      return `Too big for your ${device} — try a smaller model`;
+  }
+}
+
+function getHumanVerdictSub(status: FitStatus): string {
+  switch (status) {
+    case 'runs-great':
+      return 'It fits comfortably in your device memory, so you can just download it and start.';
+    case 'tight-fit':
+      return 'It fits, but with little room to spare. Close other heavy apps for the best experience.';
+    case 'partial-offload':
+      return 'Part of it spills over into slower memory, so answers will take a while.';
+    case 'wont-fit':
+      return 'This version needs more memory than your device has. See the smaller options below.';
+  }
+}
+
 function InlineDarkCopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -126,6 +159,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   } = useWiki();
 
   const pairing = pairingMap[model.slug];
+  const isTokenModelFlag = model.contextLength > 0;
   const [selectedFormat, setSelectedFormat] = useState<string>(
     pairing?.bestQuant.format ?? model.quants[0]?.format ?? ''
   );
@@ -182,6 +216,11 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
     () => getFriendlyLicense(model.licenseCategory, model.license),
     [model.licenseCategory, model.license]
   );
+  const humanVerdict = useMemo(
+    () => getHumanVerdict(selectedEval.status, selectedEval.estimatedTokPerSec, isTokenModelFlag, hardware.shortName),
+    [selectedEval.status, selectedEval.estimatedTokPerSec, isTokenModelFlag, hardware.shortName]
+  );
+  const humanVerdictSub = getHumanVerdictSub(selectedEval.status);
   const oneLineCmd = useMemo(
     () => getOneLineRunCommand(model, selectedQuant, hardware),
     [model, selectedQuant, hardware]
@@ -214,7 +253,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   };
 
   const tocItems = [
-    { id: 'on-your-hardware', label: 'Fit Check' },
+    { id: 'what-this-gives-you', label: 'What It Does' },
+    { id: 'on-your-hardware', label: 'On Your Device' },
     { id: 'install-and-run', label: 'Run Locally' },
     { id: 'overview', label: 'Overview' },
     { id: 'what-its-good-for', label: 'Strengths' },
@@ -559,6 +599,43 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             </nav>
           </header>
 
+          {/* What this gives you: value first */}
+          <section
+            id="what-this-gives-you"
+            className="wiki-surface rounded-2xl p-4 sm:p-6 space-y-4 scroll-mt-20"
+          >
+            <div className="space-y-1.5">
+              <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--ultra)]">
+                What this gives you
+              </p>
+              <p className="m-0 max-w-2xl font-serif text-xl font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl">
+                {model.summary}
+              </p>
+            </div>
+            {model.goodFor.length > 0 ? (
+              <div className="space-y-2">
+                <h2 className="m-0 font-sans text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  What you can do with it
+                </h2>
+                <ul className="m-0 grid list-none grid-cols-1 gap-2 pl-0 sm:grid-cols-2">
+                  {model.goodFor.slice(0, 4).map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2.5 text-[13px] leading-relaxed text-[var(--text-primary)]"
+                    >
+                      <CheckCircle2
+                        size={14}
+                        className="mt-0.5 shrink-0 text-[var(--forest)]"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
+
           {/* High-Clarity Hardware Fit Hero Card */}
           <section
             id="on-your-hardware"
@@ -598,72 +675,71 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 </button>
               </div>
 
-              {/* Verdict focal block */}
+              {/* Human-first verdict */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <FitBadge
-                      status={selectedEval.status}
-                      size="md"
-                      detail={selectedQuant.format}
-                    />
-                    {selectedQuant.format === pairing?.bestQuant.format ? (
-                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                        Best match
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
-                    {selectedEval.speedLabel}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <FitBadge
+                    status={selectedEval.status}
+                    size="md"
+                    detail={selectedQuant.format}
+                  />
+                  {selectedQuant.format === pairing?.bestQuant.format ? (
+                    <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                      Best match
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="space-y-1.5">
                   <h2 className="m-0 font-serif text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)] sm:text-[1.65rem]">
-                    {friendlyFit.headline}
+                    {humanVerdict}
                   </h2>
                   <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {friendlyFit.subtext}
+                    {humanVerdictSub}
                   </p>
                 </div>
 
-                {/* Clean 2-pill plain-English metrics */}
                 <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-3 py-1.5 font-medium text-[var(--text-primary)]">
-                    <Gauge size={13} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
-                    <span>{friendlySpeed}</span>
-                  </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-3 py-1.5 font-medium text-[var(--text-primary)]">
                     <Download size={13} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
                     <span>{friendlyDownload}</span>
                   </span>
                 </div>
 
-                {/* Instant 1-line dark run bar when model fits */}
-                {selectedEval.status === 'runs-great' || selectedEval.status === 'tight-fit' ? (
-                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111110] px-3 py-2.5 text-[#f4f1ea] shadow-xs">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Terminal size={13} className="shrink-0 text-[#3db893]" aria-hidden="true" />
-                      <span className="hidden shrink-0 font-mono text-[11px] text-[#8f8a81] sm:inline">
-                        {oneLineCmd.runtimeLabel}
-                      </span>
-                      <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-[#f4f1ea]">
-                        {oneLineCmd.command}
-                      </code>
-                    </div>
-                    <InlineDarkCopyButton text={oneLineCmd.command} />
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleCart(model.slug)}
+                    aria-pressed={isInStack}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      isInStack
+                        ? 'border-[var(--forest)]/40 bg-[var(--forest)]/10 text-[var(--forest)]'
+                        : 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90'
+                    }`}
+                  >
+                    {isInStack ? (
+                      <>
+                        <Check size={13} aria-hidden="true" />
+                        <span>In Stack</span>
+                      </>
+                    ) : (
+                      <>
+                        <Layers size={13} aria-hidden="true" />
+                        <span>+ Add to Stack</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('install-and-run')}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
+                  >
+                    <Terminal size={13} aria-hidden="true" />
+                    <span>Run Locally</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Tactile Memory Gauge */}
-              <div className="border-t border-[var(--border-hairline)] pt-4">
-                <MemoryBar
-                  memory={selectedEval.memory}
-                  unifiedMemory={hardware.unifiedMemory}
-                  isCpuOnly={hardware.backend === 'cpu'}
-                />
-              </div>
 
               {/* Smart Fitting Alternatives when too big or spilling to RAM */}
               {showAlternatives && fittingAlternatives.length > 0 ? (
@@ -701,6 +777,53 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   </div>
                 </div>
               ) : null}
+
+
+              {/* Power-user facts, collapsed by default */}
+              <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-xs font-semibold text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2">
+                    <Gauge size={13} className="text-[var(--text-muted)]" aria-hidden="true" />
+                    <span>See exact memory math &amp; technical specs</span>
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="space-y-5 border-t border-[var(--border-hairline)] p-3.5 sm:p-4">
+                  <div className="space-y-1">
+                    <p className="m-0 text-sm font-semibold text-[var(--text-primary)]">{friendlyFit.headline}</p>
+                    <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">{friendlyFit.subtext}</p>
+                    <p className="m-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                      {selectedEval.speedLabel} · {friendlySpeed}
+                    </p>
+                  </div>
+                {/* Instant 1-line dark run bar when model fits */}
+                {selectedEval.status === 'runs-great' || selectedEval.status === 'tight-fit' ? (
+                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111110] px-3 py-2.5 text-[#f4f1ea] shadow-xs">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Terminal size={13} className="shrink-0 text-[#3db893]" aria-hidden="true" />
+                      <span className="hidden shrink-0 font-mono text-[11px] text-[#8f8a81] sm:inline">
+                        {oneLineCmd.runtimeLabel}
+                      </span>
+                      <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-[#f4f1ea]">
+                        {oneLineCmd.command}
+                      </code>
+                    </div>
+                    <InlineDarkCopyButton text={oneLineCmd.command} />
+                  </div>
+                ) : null}
+
+              {/* Tactile Memory Gauge */}
+              <div className="border-t border-[var(--border-hairline)] pt-4">
+                <MemoryBar
+                  memory={selectedEval.memory}
+                  unifiedMemory={hardware.unifiedMemory}
+                  isCpuOnly={hardware.backend === 'cpu'}
+                />
+              </div>
 
               {/* Clean collapsible "Tune quantization & context" disclosure */}
               <div className="border-t border-[var(--border-hairline)] pt-3">
@@ -832,6 +955,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   </div>
                 ) : null}
               </div>
+                </div>
+              </details>
             </div>
           </section>
 
@@ -1033,9 +1158,31 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               return (
                 <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
                   <h3 className="m-0 font-display text-base font-semibold text-[var(--text-primary)]">
-                    Capability Profile &amp; Published Benchmarks
+                    How capable is it?
                   </h3>
                   <p className="m-0 text-sm text-[var(--text-secondary)]">{bench.verdict}</p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {model.goodFor[0] ? (
+                      <div className="rounded-xl border border-[var(--forest)]/30 bg-[var(--forest)]/[0.06] p-3">
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--forest)]">
+                          Best for
+                        </div>
+                        <div className="mt-1 text-xs leading-snug text-[var(--text-primary)]">
+                          {model.goodFor[0]}
+                        </div>
+                      </div>
+                    ) : null}
+                    {model.tradeOffs[0] ? (
+                      <div className="rounded-xl border border-[var(--ochre)]/35 bg-[var(--ochre)]/[0.07] p-3">
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ochre)]">
+                          Keep in mind
+                        </div>
+                        <div className="mt-1 text-xs leading-snug text-[var(--text-primary)]">
+                          {model.tradeOffs[0]}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
                   <div className="space-y-2.5">
                     {dims.map((d) => (
                       <div key={d.label}>

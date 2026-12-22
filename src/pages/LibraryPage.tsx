@@ -21,12 +21,13 @@ import {
   type Modality,
   type RuntimeId,
 } from '../types/model';
+import type { FitStatus } from '../types/hardware';
 import { ALL_MODELS } from '../data/models';
+import { getModelBenchmarks } from '../data/modelBenchmarks';
 import { searchModels, type ModelSearchFilters } from '../lib/search';
 import {
   getFriendlyDownloadSize,
   getFriendlyLicense,
-  getFriendlySpeedText,
 } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { FitBadge } from '../components/FitBadge';
@@ -65,6 +66,53 @@ const LICENSE_FILTER_OPTIONS: Array<{ value: LicenseCategory | 'all'; label: str
   { value: 'non-commercial', label: 'Non-Commercial' },
   { value: 'research', label: 'Research Only' },
 ];
+
+/** Relatable "what it is great at" pill, derived from the editorial benchmark profile. */
+function getStrengthLabel(slug: string, modality: Modality): string {
+  const bench = getModelBenchmarks(slug);
+  const creative: Partial<Record<Modality, string>> = {
+    audio: 'Studio-grade Speech & Audio',
+    image: 'Stunning Image Creation',
+    video: 'Smooth Video Generation',
+    vision: 'Understands Images & Documents',
+    embedding: 'Finds the Right Documents Fast',
+  };
+  if (!bench) return creative[modality] ?? 'Everyday AI Helper';
+  const { scores } = bench;
+  const candidates: Array<{ label: string; value: number }> = [];
+  if (scores.coding !== null) candidates.push({ label: 'Great at Coding & Debugging', value: scores.coding });
+  if (scores.reasoning !== null) candidates.push({ label: 'Strong Step-by-step Thinking', value: scores.reasoning });
+  if (scores.multimodalOrCreative !== null) {
+    candidates.push({
+      label: creative[modality] ?? 'Creative & Multimodal',
+      value: scores.multimodalOrCreative,
+    });
+  }
+  candidates.push({ label: 'Strong All-round Helper', value: scores.generalQuality - 1 });
+  candidates.sort((a, b) => b.value - a.value);
+  return candidates[0].label;
+}
+
+/** Plain-English feel on this device (no tok/s, no jargon). */
+function getFeelLabel(status: FitStatus, tokPerSec: number, tokenModel: boolean): string {
+  switch (status) {
+    case 'runs-great':
+      return tokenModel && tokPerSec >= 35 ? 'Feels instant on your device' : 'Smooth & comfortable';
+    case 'tight-fit':
+      return 'Works, but pushes your device';
+    case 'partial-offload':
+      return 'Runs slowly on this machine';
+    case 'wont-fit':
+      return 'Too heavy for this machine';
+  }
+}
+
+const FEEL_COLOR: Record<FitStatus, string> = {
+  'runs-great': 'text-[var(--forest)]',
+  'tight-fit': 'text-[var(--ochre)]',
+  'partial-offload': 'text-[var(--signal)]',
+  'wont-fit': 'text-[var(--plum)]',
+};
 
 const ADVANCED_CONTEXT_OPTIONS = CONTEXT_OPTIONS.filter(
   (opt) => opt.value >= 4096 && opt.value <= 131072
@@ -530,18 +578,18 @@ export function LibraryPage({
                   className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-xl p-4 sm:p-5 hover:-translate-y-0.5"
                 >
                   <div className="min-w-0 space-y-3">
-                    {/* Top Row: Meta + Fit Badge */}
+                    {/* Top Row: Strength pill + Fit Badge */}
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <span className="truncate font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
-                        {model.publisher} · {modMeta.shortLabel}
+                      <span className="inline-flex max-w-full items-center rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ultra)]">
+                        <span className="truncate">{getStrengthLabel(model.slug, model.modality)}</span>
                       </span>
                       {pairing ? (
                         <FitBadge status={pairing.bestStatus} size="xs" />
                       ) : null}
                     </div>
 
-                    {/* Title + Summary */}
-                    <div className="space-y-1">
+                    {/* Title + What it gives you */}
+                    <div className="space-y-1.5">
                       <h2 className="m-0 font-serif text-xl font-semibold leading-snug text-[var(--text-primary)]">
                         <a
                           href={`#/model/${model.slug}`}
@@ -550,44 +598,43 @@ export function LibraryPage({
                           {model.name}
                         </a>
                       </h2>
-                      <p className="m-0 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="m-0 line-clamp-3 text-[13px] leading-relaxed text-[var(--text-primary)]">
                         {model.summary}
                       </p>
                     </div>
 
-                    {/* Human-Friendly Key Facts */}
-                    <div className="space-y-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2.5 text-[11.5px]">
+                    {/* Fit & feel + download */}
+                    {pairing ? (
+                      <div className="space-y-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2.5 text-[12px]">
+                        <div className={`flex items-center gap-1.5 font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
+                          <Gauge size={12} className="shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {getFeelLabel(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                          <Download size={12} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                          <span className="truncate">{getFriendlyDownloadSize(pairing.bestQuant.diskGb)}</span>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {/* Muted technical footer */}
+                    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
+                      <span>{model.publisher}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{modMeta.shortLabel}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}</span>
                       {pairing ? (
                         <>
-                          <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
-                            <Gauge size={12} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
-                            <span className="truncate font-medium">
-                              {getFriendlySpeedText(pairing.bestQuant, model.modality)}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                            <Download size={12} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                            <span className="truncate">
-                              {getFriendlyDownloadSize(pairing.bestQuant.diskGb)} ·{' '}
-                              <span className="font-mono text-[10.5px]">{pairing.bestQuant.format}</span>
-                            </span>
-                          </div>
+                          <span aria-hidden="true">·</span>
+                          <span>{pairing.bestQuant.format}</span>
                         </>
                       ) : null}
-                    </div>
-
-                    {/* License + Params */}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">
-                        {friendlyLicense.label}
-                      </span>
-                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
-                        {formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}
-                      </span>
-                      <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
-                        {model.releaseDate}
-                      </span>
-                    </div>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-sans">{friendlyLicense.label}</span>
+                    </p>
                   </div>
 
                   {/* Card Actions */}
@@ -678,31 +725,34 @@ export function LibraryPage({
                         </a>
                       </h2>
                       {pairing ? <FitBadge status={pairing.bestStatus} size="xs" /> : null}
-                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
-                        {modMeta.shortLabel}
+                      <span className="rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--ultra)]">
+                        {getStrengthLabel(model.slug, model.modality)}
                       </span>
                     </div>
 
-                    <p className="m-0 line-clamp-1 text-xs text-[var(--text-secondary)]">
+                    <p className="m-0 line-clamp-2 text-xs text-[var(--text-primary)]">
                       {model.summary}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)]">
-                      <span>{model.publisher}</span>
-                      <span className="font-mono">
-                        {formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}
-                      </span>
-                      {pairing ? (
-                        <>
-                          <span>{getFriendlyDownloadSize(pairing.bestQuant.diskGb)}</span>
-                          <span>{getFriendlySpeedText(pairing.bestQuant, model.modality)}</span>
-                        </>
-                      ) : null}
-                      <span>{friendlyLicense.label}</span>
-                      {model.runtimes.length > 0 ? (
-                        <span className="font-mono text-[10.5px]">
-                          {model.runtimes.slice(0, 3).map((r) => RUNTIME_LABELS[r]).join(', ')}
+                    {pairing ? (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]">
+                        <span className={`font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
+                          {getFeelLabel(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
                         </span>
+                        <span className="text-[var(--text-secondary)]">
+                          {getFriendlyDownloadSize(pairing.bestQuant.diskGb)}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-[var(--text-muted)]">
+                      <span>{model.publisher}</span>
+                      <span>{modMeta.shortLabel}</span>
+                      <span>{formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}</span>
+                      {pairing ? <span>{pairing.bestQuant.format}</span> : null}
+                      <span className="font-sans">{friendlyLicense.label}</span>
+                      {model.runtimes.length > 0 ? (
+                        <span>{model.runtimes.slice(0, 3).map((r) => RUNTIME_LABELS[r]).join(', ')}</span>
                       ) : null}
                     </div>
                   </div>
