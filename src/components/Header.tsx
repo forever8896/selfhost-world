@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Layers, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useWiki } from '../context/WikiContext';
+import { CompassLogo } from './CompassLogo';
 
 interface HeaderProps {
   currentPath: string;
@@ -34,13 +35,10 @@ const FRIENDLY_HEADER_NAMES: Record<string, string> = {
 function BrandMark() {
   return (
     <span
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--signal)] text-white transition-transform duration-200 group-hover:scale-[1.04]"
+      className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--text-primary)] transition-transform duration-300 group-hover:rotate-12"
       aria-hidden="true"
     >
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.65" />
-        <circle cx="8" cy="8" r="2.1" fill="#ffffff" />
-      </svg>
+      <CompassLogo size={28} />
     </span>
   );
 }

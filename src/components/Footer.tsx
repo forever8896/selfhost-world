@@ -1,4 +1,5 @@
 import { ALL_MODELS } from '../data/models';
+import { CompassLogo } from './CompassLogo';
 
 export function Footer() {
   return (
@@ -7,17 +8,12 @@ export function Footer() {
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
           <a
             href="#/"
-            className="inline-flex items-center gap-2 font-display text-sm font-bold tracking-[-0.03em] text-[var(--text-primary)] no-underline"
+            className="group inline-flex items-center gap-2 font-display text-sm font-bold tracking-[-0.03em] text-[var(--text-primary)] no-underline"
           >
-            <span
-              className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-              aria-hidden="true"
-            >
-              <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.9" />
-                <circle cx="8" cy="8" r="2" fill="#10b981" />
-              </svg>
-            </span>
+            <CompassLogo
+              size={22}
+              className="shrink-0 text-[var(--text-primary)] transition-transform duration-300 group-hover:rotate-12"
+            />
             <span>OpenWeights</span>
           </a>
           <span className="hidden text-[var(--border-strong)] sm:inline" aria-hidden="true">
@@ -33,7 +29,7 @@ export function Footer() {
           className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)]"
         >
           <a href="#/" className="transition-colors hover:text-[var(--text-primary)] no-underline">
-            Finder
+            Atlas
           </a>
           <a
             href="#/library"
