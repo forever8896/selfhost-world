@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  detectBrowserHardware,
   detectHostOS,
+  getKnownGpuDatabase,
+  lookupAppleChip,
   getExactProbeCommand,
   matchDetectedSignals,
   parseExactHardwareOutput,
@@ -298,5 +301,261 @@ describe('parseExactHardwareReceipt (structured auto-clipboard output)', () => {
 
   it('returns null for garbage', () => {
     expect(parseExactHardwareReceipt('hello world', 'linux')).toBeNull();
+  });
+});
+
+
+describe('85+ GPU database, WebGPU limits and high-entropy ARM64 detection', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('ships a database of 85+ known GPUs with unique names and sane specs', () => {
+    const db = getKnownGpuDatabase();
+    expect(db.length).toBeGreaterThanOrEqual(85);
+    expect(new Set(db.map((g) => g.name)).size).toBe(db.length);
+    for (const gpu of db) {
+      expect(gpu.bandwidthGBs).toBeGreaterThan(0);
+      if (!gpu.unifiedMemory) expect(gpu.vramGb).toBeGreaterThan(0);
+    }
+  });
+
+  it('matches RTX 5080 desktop (16 GB / 960 GB/s) and RTX 5080 Laptop (16 GB / 896 GB/s) separately', () => {
+    const desktop = matchDetectedSignals({
+      gpuRenderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 (0x00002C02) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      webgpuAvailable: true,
+      os: 'windows',
+    });
+    expect(desktop.certaintyMode).toBe('confirmed');
+    expect(desktop.profile.vramPerGpuGb).toBe(16);
+    expect(desktop.profile.memoryBandwidthGBs).toBe(960);
+
+    const laptop = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 5080 Laptop GPU',
+      webgpuAvailable: true,
+      os: 'windows',
+    });
+    expect(laptop.profile.name).toContain('Laptop');
+    expect(laptop.profile.memoryBandwidthGBs).toBe(896);
+  });
+
+  it('matches RTX 4070 Ti Super ahead of RTX 4070 Ti / 4070', () => {
+    const r = matchDetectedSignals({
+      gpuRenderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti SUPER (0x00002705) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      webgpuAvailable: true,
+      os: 'windows',
+    });
+    expect(r.certaintyMode).toBe('confirmed');
+    expect(r.profile.name).toContain('4070 Ti Super');
+    expect(r.profile.vramPerGpuGb).toBe(16);
+    expect(r.profile.memoryBandwidthGBs).toBe(672);
+  });
+
+  it('matches RTX 4080 Laptop as 12 GB instead of the 16 GB desktop card', () => {
+    const r = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 4080 Laptop GPU/PCIe/SSE2',
+      webgpuAvailable: true,
+      os: 'linux',
+    });
+    expect(r.certaintyMode).toBe('confirmed');
+    expect(r.profile.vramPerGpuGb).toBe(12);
+    expect(r.profile.memoryBandwidthGBs).toBe(432);
+  });
+
+  it('matches AMD RX 9070 XT as 16 GB ROCm and keeps RX 9070 GRE distinct', () => {
+    const xt = matchDetectedSignals({ gpuRenderer: 'AMD Radeon RX 9070 XT', webgpuAvailable: true, os: 'linux' });
+    expect(xt.detectedFamily).toBe('amd');
+    expect(xt.profile.backend).toBe('rocm');
+    expect(xt.profile.vramPerGpuGb).toBe(16);
+    expect(xt.profile.memoryBandwidthGBs).toBe(640);
+
+    const gre = matchDetectedSignals({ gpuRenderer: 'AMD Radeon RX 9070 GRE', webgpuAvailable: true, os: 'linux' });
+    expect(gre.profile.vramPerGpuGb).toBe(12);
+  });
+
+  it('matches Intel Arc B580 from an ANGLE string and Arc B570 as 10 GB', () => {
+    const b580 = matchDetectedSignals({
+      gpuRenderer: 'ANGLE (Intel, Intel(R) Arc(TM) B580 Graphics (0x0000E20B) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      webgpuAvailable: true,
+      os: 'windows',
+    });
+    expect(b580.certaintyMode).toBe('confirmed');
+    expect(b580.profile.backend).toBe('vulkan');
+    expect(b580.profile.vramPerGpuGb).toBe(12);
+
+    const b570 = matchDetectedSignals({ gpuRenderer: 'Intel(R) Arc(TM) B570 Graphics', webgpuAvailable: true, os: 'windows' });
+    expect(b570.profile.vramPerGpuGb).toBe(10);
+  });
+
+  it('matches RTX 6000 Ada to its preset and RTX PRO 6000 Blackwell to 96 GB', () => {
+    const ada = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA RTX 6000 Ada Generation',
+      webgpuAvailable: true,
+      os: 'linux',
+    });
+    expect(ada.profile.id).toBe('nvidia-rtx-6000-ada-48gb');
+    expect(ada.profile.category).toBe('nvidia-workstation');
+
+    const pro = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA RTX PRO 6000 Blackwell Workstation Edition',
+      webgpuAvailable: true,
+      os: 'linux',
+    });
+    expect(pro.certaintyMode).toBe('confirmed');
+    expect(pro.profile.vramPerGpuGb).toBe(96);
+    expect(pro.profile.memoryBandwidthGBs).toBe(1792);
+  });
+
+  it('separates H100 / A100 and flags ambiguous SKUs (RTX 3080, A100) as needs-vram', () => {
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA H100 80GB HBM3', webgpuAvailable: true, os: 'linux' }).profile.id
+    ).toBe('nvidia-h100-80gb');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA A100-SXM4-80GB', webgpuAvailable: true, os: 'linux' }).profile
+        .memoryBandwidthGBs
+    ).toBe(2039);
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA A100-PCIE', webgpuAvailable: true, os: 'linux' }).certaintyMode
+    ).toBe('needs-vram');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 3080', webgpuAvailable: true, os: 'windows' }).certaintyMode
+    ).toBe('needs-vram');
+  });
+
+  it('treats integrated Radeon 890M / Arc 140V as unified graphics that still need the device RAM', () => {
+    const r = matchDetectedSignals({ gpuRenderer: 'AMD Radeon 890M Graphics', webgpuAvailable: true, os: 'windows' });
+    expect(r.detectedFamily).toBe('amd');
+    expect(r.certaintyMode).toBe('needs-device');
+    expect(r.profile.unifiedMemory).toBe(true);
+    expect(r.profile.vramPerGpuGb).toBe(0);
+
+    const lunar = matchDetectedSignals({ gpuRenderer: 'Intel(R) Arc(TM) 140V GPU (16GB)', webgpuAvailable: true, os: 'windows' });
+    expect(lunar.certaintyMode).toBe('needs-device');
+    expect(lunar.profile.memoryBandwidthGBs).toBe(136);
+  });
+
+  it('surfaces WebGPU adapter.limits signals without breaking older callers', () => {
+    const withLimits = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 4090',
+      webgpuAvailable: true,
+      os: 'linux',
+      maxBufferSizeGb: 4,
+      maxStorageBufferBindingSizeGb: 2,
+      webgpuAdapterVendor: 'nvidia',
+      webgpuAdapterArchitecture: 'lovelace',
+    });
+    expect(withLimits.profile.id).toBe('nvidia-rtx-4090-24gb');
+    expect(withLimits.signals.maxBufferSizeGb).toBe(4);
+    expect(withLimits.explanation).toContain('maxBufferSize 4 GB');
+    expect(withLimits.explanation).toContain('maxStorageBufferBindingSize 2 GB');
+
+    const storageOnly = matchDetectedSignals({
+      webgpuAvailable: true,
+      os: 'linux',
+      maxStorageBufferBindingSizeGb: 2,
+      webgpuAdapterVendor: 'nvidia',
+    });
+    expect(storageOnly.signals.maxBufferSizeGb).toBe(2);
+    expect(storageOnly.detectedFamily).toBe('nvidia');
+    expect(storageOnly.certaintyMode).toBe('needs-vram');
+
+    const legacy = matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 4090', webgpuAvailable: true, os: 'linux' });
+    expect(legacy.explanation).not.toContain('WebGPU adapter limits');
+  });
+
+  it('uses userAgentData architecture to tell Apple Silicon (arm) from Intel Macs (x86) behind masked GPUs', () => {
+    const masked = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)';
+    const arm = matchDetectedSignals({
+      gpuRenderer: masked,
+      webgpuAvailable: false,
+      os: 'macos',
+      architectureHint: 'arm',
+      bitnessHint: '64',
+    });
+    expect(arm.detectedFamily).toBe('apple');
+    expect(arm.certaintyMode).toBe('needs-ram');
+    expect(arm.explanation).toContain('architecture=arm');
+
+    const intel = matchDetectedSignals({ webgpuAvailable: false, os: 'macos', architectureHint: 'x86', bitnessHint: '64' });
+    expect(intel.detectedFamily).toBe('cpu');
+    expect(intel.certaintyMode).toBe('needs-device');
+    expect(intel.explanation).toContain('Intel-based Mac');
+
+    // Without a high-entropy hint, an unmasked macOS visitor keeps the legacy Apple Silicon default.
+    expect(matchDetectedSignals({ webgpuAvailable: false, os: 'macos' }).detectedFamily).toBe('apple');
+  });
+
+  it('maps exact Apple chips to accurate bandwidth and shipped RAM tiers', () => {
+    expect(lookupAppleChip('Apple M4 Max')?.bandwidthGBs).toBe(546);
+    expect(lookupAppleChip('Apple M3 Ultra')?.bandwidthGBs).toBe(819);
+    expect(lookupAppleChip('Apple M1')?.ramOptionsGb).toEqual([8, 16]);
+    expect(lookupAppleChip('Apple M3 Pro')?.ramOptionsGb).toEqual([18, 36]);
+
+    const r = matchDetectedSignals({
+      gpuRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)',
+      webgpuAvailable: true,
+      os: 'macos',
+    });
+    expect(r.certaintyMode).toBe('needs-ram');
+    expect(r.profile.id).toBe('apple-m4-max-128gb');
+    expect(r.profile.memoryBandwidthGBs).toBe(546);
+    expect(r.explanation).toContain('36 / 48 / 64 / 128 GB');
+  });
+
+  it('detectBrowserHardware reads high-entropy ARM64 hints, sync adapter.info and adapter.limits', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+      platform: 'MacIntel',
+      hardwareConcurrency: 10,
+      maxTouchPoints: 0,
+      userAgentData: {
+        platform: 'macOS',
+        mobile: false,
+        getHighEntropyValues: async () => ({ platform: 'macOS', architecture: 'arm', bitness: '64' }),
+      },
+      gpu: {
+        requestAdapter: async () => ({
+          info: { vendor: 'apple', architecture: 'metal-3', device: '', description: '' },
+          limits: { maxBufferSize: 4 * 1024 ** 3, maxStorageBufferBindingSize: 2 * 1024 ** 3 },
+        }),
+      },
+    });
+
+    const r = await detectBrowserHardware();
+    expect(r.signals.os).toBe('macos');
+    expect(r.signals.webgpuAvailable).toBe(true);
+    expect(r.signals.architectureHint).toBe('arm');
+    expect(r.signals.maxBufferSizeGb).toBe(4);
+    expect(r.detectedFamily).toBe('apple');
+    expect(r.certaintyMode).toBe('needs-ram');
+  });
+
+  it('detectBrowserHardware survives a rejected getHighEntropyValues and legacy requestAdapterInfo', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+      platform: 'Linux x86_64',
+      hardwareConcurrency: 16,
+      maxTouchPoints: 0,
+      userAgentData: {
+        platform: 'Linux',
+        mobile: false,
+        getHighEntropyValues: async () => {
+          throw new Error('NotAllowedError');
+        },
+      },
+      gpu: {
+        requestAdapter: async () => ({
+          requestAdapterInfo: async () => ({ vendor: 'nvidia', architecture: 'blackwell', description: 'NVIDIA GeForce RTX 5090' }),
+          limits: { maxBufferSize: 2 * 1024 ** 3 },
+        }),
+      },
+    });
+
+    const r = await detectBrowserHardware();
+    expect(r.signals.os).toBe('linux');
+    expect(r.signals.architectureHint).toBeUndefined();
+    expect(r.profile.id).toBe('nvidia-rtx-5090-32gb');
+    expect(r.signals.maxBufferSizeGb).toBe(2);
   });
 });
