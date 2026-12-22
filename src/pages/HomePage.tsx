@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
+  ChevronDown,
+  MessagesSquare,
+  PanelsTopLeft,
   BookOpen,
   Brain,
   Check,
   Code2,
   Download,
-  ExternalLink,
   Eye,
   Film,
   FolderOpen,
@@ -18,7 +21,6 @@ import {
   Monitor,
   Plus,
   Search,
-  SlidersHorizontal,
   Terminal,
   Trash2,
   X,
@@ -37,7 +39,6 @@ import { searchModels } from '../lib/search';
 import { CopyButton } from '../components/CopyButton';
 import { ConciergeWidget } from '../components/ConciergeWidget';
 import { DeviceWizard } from '../components/DeviceWizard';
-import { PlaybookMiniGraphic, type PlaybookGraphicKind } from '../components/VisualGraphics';
 
 type CatalogCategoryId =
   | 'llm'
@@ -59,7 +60,6 @@ interface HomePageProps {
 interface CatalogCategory {
   id: CatalogCategoryId;
   label: string;
-  shortLabel: string;
   description: string;
   Icon: typeof MessageSquare;
 }
@@ -68,57 +68,49 @@ const CATALOG_CATEGORIES: CatalogCategory[] = [
   {
     id: 'llm',
     label: 'Chat',
-    shortLabel: 'Chat',
-    description: 'Everyday writing, answers, summaries, and personal assistants.',
+      description: 'Everyday writing, answers, summaries, and personal assistants.',
     Icon: MessageSquare,
   },
   {
     id: 'coding',
     label: 'Code',
-    shortLabel: 'Code',
-    description: 'Write, debug, and refactor code across your own repositories.',
+      description: 'Write, debug, and refactor code across your own repositories.',
     Icon: Code2,
   },
   {
     id: 'reasoning',
     label: 'Reasoning',
-    shortLabel: 'Reasoning',
-    description: 'Step-by-step thinkers for math, logic, science, and complex plans.',
+      description: 'Step-by-step thinkers for math, logic, science, and complex plans.',
     Icon: Brain,
   },
   {
     id: 'vision',
     label: 'Vision',
-    shortLabel: 'Vision',
-    description: 'Read screenshots, photos, charts, receipts, and scanned pages.',
+      description: 'Read screenshots, photos, charts, receipts, and scanned pages.',
     Icon: Eye,
   },
   {
     id: 'audio',
     label: 'Audio & Voice',
-    shortLabel: 'Audio & Voice',
-    description: 'Offline transcription, natural speech synthesis, and local music.',
+      description: 'Offline transcription, natural speech synthesis, and local music.',
     Icon: Mic,
   },
   {
     id: 'image',
     label: 'Images',
-    shortLabel: 'Images',
-    description: 'Generate artwork, photography, posters, and image edits offline.',
+      description: 'Generate artwork, photography, posters, and image edits offline.',
     Icon: ImageIcon,
   },
   {
     id: 'embedding',
     label: 'Search / RAG',
-    shortLabel: 'Search / RAG',
-    description: 'Index PDFs, notes, and folders so your local assistant cites facts.',
+      description: 'Index PDFs, notes, and folders so your local assistant cites facts.',
     Icon: Search,
   },
   {
     id: 'video',
     label: 'Video',
-    shortLabel: 'Video',
-    description: 'Generate short motion clips from text prompts or still frames.',
+      description: 'Generate short motion clips from text prompts or still frames.',
     Icon: Film,
   },
 ];
@@ -131,133 +123,9 @@ const OS_OPTIONS: { id: HostOS; label: string }[] = [
   { id: 'windows', label: 'Windows' },
 ];
 
-interface StackColorTheme {
-  topEdge: string;
-  hoverGlow: string;
-  iconTile: string;
-  ifaceBadge: string;
-  capPill: string;
-}
-
-const DEFAULT_STACK_THEME: StackColorTheme = {
-  topEdge: 'border-t-[3px] border-t-blue-500',
-  hoverGlow:
-    'hover:border-blue-500/40 hover:shadow-[0_14px_34px_-14px_rgba(37,99,235,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(59,130,246,0.28)]',
-  iconTile:
-    'border-blue-500/20 bg-blue-500/10 text-blue-600 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-400',
-  ifaceBadge:
-    'border-blue-500/20 bg-blue-500/[0.08] text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-300',
-  capPill:
-    'border-blue-500/15 bg-blue-500/[0.05] text-blue-800 dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-200',
-};
-
-const STACK_THEME_MAP: Record<string, StackColorTheme> = {
-  'everyday-complete': DEFAULT_STACK_THEME,
-  'coding-studio': {
-    topEdge: 'border-t-[3px] border-t-emerald-500',
-    hoverGlow:
-      'hover:border-emerald-500/40 hover:shadow-[0_14px_34px_-14px_rgba(5,150,105,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(16,185,129,0.28)]',
-    iconTile:
-      'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-400',
-    ifaceBadge:
-      'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300',
-    capPill:
-      'border-emerald-500/15 bg-emerald-500/[0.05] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-200',
-  },
-  'private-research': {
-    topEdge: 'border-t-[3px] border-t-amber-500',
-    hoverGlow:
-      'hover:border-amber-500/40 hover:shadow-[0_14px_34px_-14px_rgba(217,119,6,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(245,158,11,0.28)]',
-    iconTile:
-      'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-400',
-    ifaceBadge:
-      'border-amber-500/20 bg-amber-500/[0.08] text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300',
-    capPill:
-      'border-amber-500/15 bg-amber-500/[0.06] text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200',
-  },
-  'creator-multimodal': {
-    topEdge: 'border-t-[3px] border-t-rose-500',
-    hoverGlow:
-      'hover:border-rose-500/40 hover:shadow-[0_14px_34px_-14px_rgba(225,29,72,0.2)] dark:hover:shadow-[0_16px_38px_-14px_rgba(244,63,94,0.26)]',
-    iconTile:
-      'border-rose-500/20 bg-rose-500/10 text-rose-600 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-400',
-    ifaceBadge:
-      'border-rose-500/20 bg-rose-500/[0.08] text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300',
-    capPill:
-      'border-rose-500/15 bg-rose-500/[0.05] text-rose-800 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-200',
-  },
-  'build-your-own': {
-    topEdge: 'border-t-[3px] border-t-cyan-500',
-    hoverGlow:
-      'hover:border-cyan-500/40 hover:shadow-[0_14px_34px_-14px_rgba(13,148,136,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(6,182,212,0.28)]',
-    iconTile:
-      'border-cyan-500/20 bg-cyan-500/10 text-cyan-600 dark:border-cyan-400/25 dark:bg-cyan-500/15 dark:text-cyan-400',
-    ifaceBadge:
-      'border-cyan-500/20 bg-cyan-500/[0.08] text-cyan-800 dark:border-cyan-400/25 dark:bg-cyan-500/15 dark:text-cyan-300',
-    capPill:
-      'border-cyan-500/15 bg-cyan-500/[0.05] text-cyan-800 dark:border-cyan-400/20 dark:bg-cyan-500/10 dark:text-cyan-200',
-  },
-};
-
-interface CategoryColorTheme {
-  dot: string;
-  activeTab: string;
-  inactiveHover: string;
-  cardHover: string;
-}
-
-const CATEGORY_COLOR_MAP: Record<CatalogCategoryId, CategoryColorTheme> = {
-  llm: {
-    dot: 'bg-blue-500',
-    activeTab: 'border-blue-600 bg-blue-600 text-white shadow-xs shadow-blue-600/25',
-    inactiveHover: 'hover:border-blue-500/40 hover:text-blue-700 dark:hover:text-blue-300',
-    cardHover: 'hover:border-blue-500/40',
-  },
-  coding: {
-    dot: 'bg-emerald-500',
-    activeTab: 'border-emerald-600 bg-emerald-600 text-white shadow-xs shadow-emerald-600/25',
-    inactiveHover: 'hover:border-emerald-500/40 hover:text-emerald-700 dark:hover:text-emerald-300',
-    cardHover: 'hover:border-emerald-500/40',
-  },
-  reasoning: {
-    dot: 'bg-indigo-500',
-    activeTab: 'border-indigo-600 bg-indigo-600 text-white shadow-xs shadow-indigo-600/25',
-    inactiveHover: 'hover:border-indigo-500/40 hover:text-indigo-700 dark:hover:text-indigo-300',
-    cardHover: 'hover:border-indigo-500/40',
-  },
-  vision: {
-    dot: 'bg-teal-500',
-    activeTab: 'border-teal-600 bg-teal-600 text-white shadow-xs shadow-teal-600/25',
-    inactiveHover: 'hover:border-teal-500/40 hover:text-teal-700 dark:hover:text-teal-300',
-    cardHover: 'hover:border-teal-500/40',
-  },
-  audio: {
-    dot: 'bg-amber-500',
-    activeTab: 'border-amber-600 bg-amber-600 text-white shadow-xs shadow-amber-600/25',
-    inactiveHover: 'hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-300',
-    cardHover: 'hover:border-amber-500/40',
-  },
-  image: {
-    dot: 'bg-rose-500',
-    activeTab: 'border-rose-600 bg-rose-600 text-white shadow-xs shadow-rose-600/25',
-    inactiveHover: 'hover:border-rose-500/40 hover:text-rose-700 dark:hover:text-rose-300',
-    cardHover: 'hover:border-rose-500/40',
-  },
-  embedding: {
-    dot: 'bg-cyan-500',
-    activeTab: 'border-cyan-600 bg-cyan-600 text-white shadow-xs shadow-cyan-600/25',
-    inactiveHover: 'hover:border-cyan-500/40 hover:text-cyan-700 dark:hover:text-cyan-300',
-    cardHover: 'hover:border-cyan-500/40',
-  },
-  video: {
-    dot: 'bg-orange-500',
-    activeTab: 'border-orange-600 bg-orange-600 text-white shadow-xs shadow-orange-600/25',
-    inactiveHover: 'hover:border-orange-500/40 hover:text-orange-700 dark:hover:text-orange-300',
-    cardHover: 'hover:border-orange-500/40',
-  },
-};
-
 const TERMINAL_CMD_TOKENS = new Set([
+  'const',
+  'await',
   'ollama',
   'brew',
   'winget',
@@ -301,21 +169,21 @@ function renderHighlightedCommand(command: string) {
     }
     if (part === '&&' || part === '||' || part === '|' || part === '&' || part === '>/dev/null') {
       return (
-        <span key={idx} className="text-slate-500">
+        <span key={idx} className="text-stone-400">
           {part}
         </span>
       );
     }
     if (part.includes('http://') || part.includes('https://') || part.startsWith('OLLAMA_')) {
       return (
-        <span key={idx} className="text-teal-300">
+        <span key={idx} className="text-[#76cfad]">
           {part}
         </span>
       );
     }
     if (TERMINAL_CMD_TOKENS.has(part)) {
       return (
-        <span key={idx} className="font-medium text-sky-300">
+        <span key={idx} className="font-medium text-[#ff9879]">
           {part}
         </span>
       );
@@ -325,7 +193,7 @@ function renderHighlightedCommand(command: string) {
       (part.includes(':') && !part.startsWith('-'))
     ) {
       return (
-        <span key={idx} className="text-amber-300">
+        <span key={idx} className="text-[#efc07a]">
           {part}
         </span>
       );
@@ -345,28 +213,12 @@ function renderHighlightedCommand(command: string) {
   });
 }
 
-const STACK_GRAPHIC_MAP: Record<string, PlaybookGraphicKind> = {
-  'everyday-complete': 'message',
-  'coding-studio': 'code',
-  'private-research': 'file-text',
-  'creator-multimodal': 'image',
-  'build-your-own': 'keyboard',
-};
-
 const INTERFACE_ICON_MAP: Record<InterfaceChoiceId, typeof Globe> = {
   'open-webui': Globe,
   'lm-studio': Monitor,
   anythingllm: FolderOpen,
   opencode: Terminal,
   'custom-web-ui': Code2,
-};
-
-const INTERFACE_SHORT_TAGLINES: Record<InterfaceChoiceId, string> = {
-  'open-webui': 'ChatGPT-style browser workspace',
-  'lm-studio': 'Native desktop app (no terminal)',
-  anythingllm: 'Private PDF & folder workspace',
-  opencode: 'Terminal & editor coding agent',
-  'custom-web-ui': 'Single-file HTML/JS app + local API',
 };
 
 const ROLE_LABELS: Record<Modality, string> = {
@@ -493,21 +345,21 @@ function getFitIndicator(status: FitStatus): {
     case 'runs-great':
       return {
         label: 'Runs smoothly',
-        dotClass: 'bg-emerald-500',
-        textClass: 'text-emerald-700 dark:text-emerald-300',
+        dotClass: 'bg-[var(--forest)]',
+        textClass: 'text-[var(--forest)]',
       };
     case 'tight-fit':
     case 'partial-offload':
       return {
         label: 'Tight fit',
-        dotClass: 'bg-amber-500',
-        textClass: 'text-amber-700 dark:text-amber-300',
+        dotClass: 'bg-[var(--ochre)]',
+        textClass: 'text-[var(--text-secondary)]',
       };
     case 'wont-fit':
       return {
         label: 'Too large for this computer',
-        dotClass: 'bg-rose-500',
-        textClass: 'text-rose-700 dark:text-rose-300',
+        dotClass: 'bg-[var(--signal)]',
+        textClass: 'text-[var(--signal)]',
       };
   }
 }
@@ -534,6 +386,131 @@ function triggerTextDownload(filename: string, content: string, mimeType: string
   a.click();
   document.body.removeChild(a);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// A fixed seed keeps each ridgeline and its tree line identical across renders.
+function ridge(points: [number, number][], seed: number, trees = 0) {
+  function random() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
+  let path = 'M' + points[0].join(' ');
+  function segment(x: number, y: number, end: number, height: number) {
+    const width = end - x;
+    if (width > 3) {
+      const mid = Math.round(x + width / 2);
+      const rise = (random() - 0.5) * Math.min(20, width * 0.42);
+      const peak = Math.round((y + height) / 2 + rise);
+      segment(x, y, mid, peak);
+      segment(mid, peak, end, height);
+      return;
+    }
+    if (trees && random() < 0.63) {
+      const h = Math.round((0.2 + random() ** 3) * trees);
+      path += `l1 -${h} 1 ${h}`;
+    }
+    path += `L${end} ${height}`;
+  }
+  points.slice(1).forEach(([x, y], i) => segment(...points[i], x, y));
+  return path + 'V430H0Z';
+}
+
+const horizon = ridge([[0,121],[75,166],[171,151],[245,188],[325,192],[450,226],[507,208],[713,258],[879,215],[989,225],[1100,195],[1139,193],[1230,147],[1302,174],[1440,134]], 7);
+const foothills = ridge([[0,191],[104,229],[247,190],[309,217],[369,208],[498,250],[796,281],[997,240],[1120,231],[1250,188],[1370,199],[1440,176]], 867, 3);
+const forest = ridge([[0,184],[42,197],[185,247],[258,226],[469,293],[912,292],[1086,247],[1180,254],[1327,204],[1440,185]], 567, 9);
+const nearForest = ridge([[0,232],[60,254],[170,270],[281,308],[809,366],[1191,322],[1320,277],[1440,233]], 80, 19);
+
+const atlasPanorama = (
+  <div className="atlas-panorama" aria-hidden="true">
+    <div className="atlas-disc" />
+    <svg viewBox="0 0 1440 430" preserveAspectRatio="none" fill="none">
+      <defs>
+        <linearGradient id="distance">
+          <stop stopColor="var(--ridge)" />
+          <stop offset=".72" stopColor="var(--haze)" />
+          <stop offset="1" stopColor="var(--sunset)" />
+        </linearGradient>
+        <linearGradient id="valley" x2="0" y2="1">
+          <stop stopColor="var(--mtn)" />
+          <stop offset=".84" stopColor="var(--haze)" />
+        </linearGradient>
+        <linearGradient id="pinewood">
+          <stop stopColor="var(--fir)" />
+          <stop offset=".48" stopColor="var(--haze)" />
+          <stop offset="1" stopColor="var(--spruce)" />
+        </linearGradient>
+        <path id="pine" d="M0 0l-3 15 2 -1 -5 13 3 -2 -5 14 4 -2 -8 16 6 -2 -9 16 12 -3 -1 11h7l-1 -11 13 3 -10 -17 6 3 -8 -17 5 3 -6 -15 4 3 -5 -13 2 1Z" />
+        <g id="waypoint">
+          <circle r="13" fill="#fff" opacity=".23" />
+          <circle r="8" fill="#fff" />
+          <circle r="5.5" fill="#c84b28" />
+        </g>
+      </defs>
+      <g fill="currentColor" opacity=".52">
+        <path d="M0 86Q45 80 66 84L122 86ZM213 139L261 136 302 133 350 138ZM1087 158L1197 155 1225 159ZM1173 126L1275 118 1371 123ZM1335 99L1440 92V100Z" />
+      </g>
+      <path d={horizon} fill="url(#distance)" />
+      <path fill="url(#valley)" d="M0 159L63 193 86 177 102 172 149 108 163 120 170 120 201 156 207 153 228 179 242 183 266 167 272 168 292 147 318 183 326 182 347 201 443 237 615 296H0ZM967 266L1077 221 1129 194 1146 174 1157 181 1164 179 1201 208 1253 159 1263 161 1298 132 1312 144 1318 144 1347 173 1380 141 1390 144 1440 98V312H967Z" />
+      <path fill="var(--shade)" d="M0 159L63 193 86 177 102 172 149 108 133 155 142 154 92 214 0 240ZM219 203L266 167 272 168 292 147 264 206ZM1298 132L1312 144 1318 144 1347 173 1380 141 1390 144 1440 98V200L1392 183 1382 157 1337 208 1315 179Z" />
+      <path fill="var(--snow)" d="M102 172L149 108 163 120 170 120 201 156 207 153 228 179 193 159 183 143 179 145 161 129 173 151 158 141 147 118 137 145 131 142 124 157 125 149ZM242 183L266 167 272 168 292 147 318 176 299 166 293 155 281 178 275 174 253 184 266 171ZM1253 159L1263 161 1298 132 1312 144 1318 144 1347 173 1313 152 1309 156 1298 138 1292 154 1288 149 1258 175 1261 165 1234 179ZM1390 144L1440 98V116L1426 122 1428 116Z" />
+      <path d={foothills} fill="url(#valley)" />
+      <path d={forest} fill="url(#pinewood)" />
+      <path d={nearForest} fill="var(--near)" />
+      <g fill="var(--near)">
+        {[89,57,103,42,61,83,49,38,47,26,38,24,32].map((h,i) => (
+          <g key={i}>
+            <use href="#pine" transform={`translate(${i * 13} ${254 + i*4 - h}) scale(${h/70})`} />
+            <use href="#pine" transform={`translate(${1436 - i*14} ${265 + i*4 - h}) scale(${h/65})`} />
+          </g>
+        ))}
+      </g>
+      <g className="atlas-birds" transform="translate(-28 -18)" stroke="var(--bird)" strokeWidth="1.6" strokeLinecap="round">
+        <path d="M252 90q6 0 9 5 2-6 10-8M278 75q5 1 7 4 2-5 8-6M286 99q4 0 6 3 2-5 7-5" />
+      </g>
+      <g className="atlas-route">
+        <path d="M-5 310C63 314 61 226 136 226S209 281 332 249 415 298 549 300M964 286C1045 282 1061 235 1164 251S1275 218 1343 210Q1413 202 1452 258" stroke="#fff" strokeWidth="1.8" strokeDasharray="4 6" strokeLinecap="round" />
+        <use href="#waypoint" x="136" y="226" />
+        <use href="#waypoint" x="1343" y="210" />
+      </g>
+    </svg>
+  </div>
+);
+
+function CompassRose() {
+  return (
+    <div className="atlas-compass" aria-hidden="true">
+      <svg viewBox="-25 -25 50 50" fill="none" stroke="currentColor">
+        <circle r="17" opacity=".55" />
+        <circle r="20" strokeDasharray="1 3" opacity=".55" />
+        <path d="M-12 -12L12 12M-12 12L12 -12" />
+        {[0, 90, 180, 270].map(angle => (
+          <g key={angle} transform={`rotate(${angle})`} stroke="none">
+            <path d="M0 0L-4 -4 0 -25 4 -4Z" fill={angle === 0 ? '#c84b28' : 'currentColor'} />
+            <path d="M0 0V-25L4 -4Z" fill="#fff" opacity=".6" />
+          </g>
+        ))}
+        <circle r="3" fill="var(--bg-surface)" />
+      </svg>
+    </div>
+  );
+}
+
+const PRESETS: Record<string, { title: string; caption: string; Icon: typeof MessageSquare }> = {
+  'everyday-complete': { title: 'Everyday AI', caption: 'Write, talk and ask questions about your files.', Icon: MessagesSquare },
+  'coding-studio': { title: 'Coding Studio', caption: 'Write code, track down bugs and search your projects.', Icon: Code2 },
+  'private-research': { title: 'Private Research', caption: 'Find answers with sources in your notes and PDFs.', Icon: BookOpen },
+  'creator-multimodal': { title: 'Creative Studio', caption: 'Create images, transcribe clips and narrate scripts.', Icon: ImageIcon },
+  'build-your-own': { title: 'Custom Web App', caption: 'Design your own chat app with a local AI model.', Icon: PanelsTopLeft },
+};
+
+function Contours() {
+  return (
+    <svg aria-hidden="true" className="atlas-contours" viewBox="0 0 220 88" preserveAspectRatio="none">
+      {Array.from({ length: 18 }, (_, i) => (
+        <path key={i} transform={`translate(${i*5} ${i*4})`} d="M-40 28C12 28 20 -13 65 -9S97 20 133 11 158 -40 189 -38 212 -14 270 -25" />
+      ))}
+    </svg>
+  );
 }
 
 export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageProps) {
@@ -660,11 +637,28 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
   const trimmedSearch = searchQuery.trim();
   const searchResults = useMemo(() => {
     if (!trimmedSearch) return [];
-    return searchModels(ALL_MODELS, trimmedSearch).slice(0, 12);
+    return searchModels(ALL_MODELS, trimmedSearch);
   }, [trimmedSearch]);
 
   const activeCategoryMeta =
     CATALOG_CATEGORIES.find((c) => c.id === activeCategory) ?? CATALOG_CATEGORIES[0];
+
+  const previewRef = useRef<HTMLDialogElement>(null);
+  const [appName, setAppName] = useState('My Local AI');
+  const [appColor, setAppColor] = useState('#1B5E4B');
+  const starterHtml = useMemo(() => {
+    const title = (appName.trim() || 'My Local AI')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
+    return stackBundle.customUiStarterHtml
+      .replaceAll('My Local AI', () => title)
+      .replace('</style>', `body { background:#f5f3ee; color:#141311; overflow-wrap:anywhere; }
+    h1 { font-size:1.55rem; }
+    input { min-width:0; }
+    button, .user { background:${appColor}; }
+    </style>`);
+  }, [stackBundle.customUiStarterHtml, appName, appColor]);
 
   const handleDownloadInstaller = () => {
     triggerTextDownload(
@@ -680,7 +674,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
   const handleDownloadStarterHtml = () => {
     triggerTextDownload(
       'local-ai.html',
-      stackBundle.customUiStarterHtml,
+      starterHtml,
       'text/html;charset=utf-8'
     );
     setDownloadedKey('html');
@@ -688,990 +682,297 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     downloadTimerRef.current = window.setTimeout(() => setDownloadedKey(null), 1800);
   };
 
-  const readinessTone =
-    cartModels.length === 0
-      ? {
-          dot: 'bg-[var(--text-muted)]',
-          bar: 'bg-[var(--border-strong)] w-0',
-          text: 'text-[var(--text-secondary)]',
-        }
-      : stackBundle.verdictTone === 'great'
-      ? {
-          dot: 'bg-emerald-500',
-          bar: 'bg-emerald-500 w-full',
-          text: 'text-emerald-700 dark:text-emerald-300',
-        }
-      : stackBundle.verdictTone === 'tight'
-      ? {
-          dot: 'bg-amber-500',
-          bar: 'bg-amber-500 w-3/4',
-          text: 'text-amber-700 dark:text-amber-300',
-        }
-      : {
-          dot: 'bg-rose-500',
-          bar: 'bg-rose-500 w-full',
-          text: 'text-rose-700 dark:text-rose-300',
-        };
+  const openCart = () => {
+    requestAnimationFrame(() => document.getElementById('atlas-cart')?.scrollIntoView());
+  };
+  const results = trimmedSearch
+    ? searchResults.map(model => ({ model, pairing: pairingMap[model.slug] }))
+    : categoryModels;
 
   return (
-    <div className="editorial-hero-wash">
-      {/* =====================================================================
-          BEAT 1 — Authoritative Minimalist Hero + Effortless 1-Tap Computer Confirmation
-         ===================================================================== */}
-      <section className="relative overflow-hidden border-b border-[var(--border-hairline)]">
-        <div
-          className="ow-dot-grid ow-dot-grid-fade pointer-events-none absolute inset-0"
-          aria-hidden="true"
-        />
-
-        <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-9 text-center sm:px-6 sm:pt-16 sm:pb-12">
-          <p className="ow-animate-in inline-flex max-w-full items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/[0.07] px-3.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-blue-700 shadow-2xs dark:border-blue-400/25 dark:bg-blue-500/[0.12] dark:text-blue-300 sm:text-[11px] sm:tracking-[0.11em]">
-            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="min-w-0">
-              OPENWEIGHTS · {ALL_MODELS.length} OPEN MODELS · 9 MODALITIES · 100% LOCAL
-            </span>
-          </p>
-
-          <h1 className="ow-animate-in mx-auto mt-5 max-w-4xl font-display text-4xl font-bold tracking-[-0.04em] leading-[1.02] text-[var(--text-primary)] sm:text-6xl lg:text-[64px]">
-            The Open-Source{' '}
-            <span className="bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-teal-300 dark:to-emerald-400">
-              AI Atlas.
-            </span>
-          </h1>
-
-          <p className="ow-animate-in mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-            The comprehensive map of local open-source AI. Match models to your computer, assemble
-            your stack, and launch both the models and your interface with one command.
-          </p>
-
-          {/* Effortless 1-2 tap hardware confirmation (zero VRAM questions) */}
-          <div className="ow-animate-in mx-auto mt-7 flex w-full max-w-3xl justify-center text-left">
-            <DeviceWizard />
+    <div className="atlas">
+      <section className="atlas-hero">
+        <div className="atlas-cover">
+          {atlasPanorama}
+          <div className="atlas-intro ow-animate-in">
+            <CompassRose />
+            <h1>The Open-Source <em>AI Atlas.</em></h1>
+            <p>Find open models that fit your computer, build a stack and launch it with your interface in one command.</p>
           </div>
+        </div>
+        <div className="atlas-device">
+          <DeviceWizard />
         </div>
       </section>
 
-      {/* =====================================================================
-          BEAT 2 — THE CENTERPIECE: Interactive Local Stack Shopping Cart Studio
-         ===================================================================== */}
-      <section
-        id="stack-builder"
-        aria-label="Local Stack Shopping Cart Studio"
-        className="mx-auto max-w-6xl px-4 pt-10 pb-14 sm:px-6 sm:pt-14 sm:pb-18"
-      >
-        {/* Top Row — Recommended Local Stacks for Your Computer */}
-        <div className="mb-10 sm:mb-12">
-          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-600 dark:text-blue-400">
-                STEP 1 · RECOMMENDED LOCAL STACKS FOR YOUR COMPUTER
-              </p>
-              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[30px]">
-                Start with a matched stack, or build your own.
-              </h2>
-            </div>
-            <p className="m-0 max-w-md text-xs leading-relaxed text-[var(--text-secondary)] sm:text-right sm:text-[13px]">
-              Every stack below automatically selects the best-fitting models for your computer and
-              wires them to an interaction interface.
-            </p>
+      <section id="stack-builder" className="atlas-wrap" aria-label="Local stack builder">
+        <div className="atlas-heading">
+          <div>
+            <h2>Recommended local stacks</h2>
+            <p>Each stack pairs a set of models with an app. Pick one to customize it.</p>
           </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-6">
-            {recommendedStacks.map((stack, index) => {
-              const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
-              const graphicKind = STACK_GRAPHIC_MAP[stack.id] ?? 'message';
-              const stackTheme = STACK_THEME_MAP[stack.id] ?? DEFAULT_STACK_THEME;
-              const resolvedModels = stack.modelSlugs
-                .map((slug) => MODEL_BY_SLUG[slug])
-                .filter((m): m is ModelEntry => Boolean(m));
-              const stackDownloadGb = resolvedModels.reduce((sum, m) => {
-                const p = pairingMap[m.slug];
-                return sum + (p?.bestQuant.diskGb ?? 0);
-              }, 0);
-              const ifaceName =
-                INTERFACE_CHOICES.find((i) => i.id === stack.interfaceId)?.name ?? 'Open WebUI';
-
-              return (
-                <div
-                  key={stack.id}
-                  className={`editorial-card ow-card-hover flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:p-5 ${
-                    stackTheme.topEdge
-                  } ${stackTheme.hoverGlow} ${index < 3 ? 'lg:col-span-2' : 'lg:col-span-3'} ${
-                    active
-                      ? 'ring-2 ring-emerald-500/35 bg-[var(--bg-surface)] dark:ring-emerald-400/35'
-                      : ''
-                  }`}
-                >
-                  <div>
-                    {/* Header row: miniature graphic + interface/size pill */}
-                    <div className="flex items-start justify-between gap-3">
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${stackTheme.iconTile}`}
-                      >
-                        <PlaybookMiniGraphic kind={graphicKind} className="h-8 w-8" />
-                      </span>
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold ${stackTheme.ifaceBadge}`}
-                        >
-                          {ifaceName}
-                        </span>
-                        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-muted)] tabular-nums">
-                          {formatDownloadShort(stackDownloadGb)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Title + concise 1-line tagline */}
-                    <h3 className="mt-3.5 font-display text-[17px] font-bold tracking-[-0.025em] text-[var(--text-primary)]">
-                      {stack.name}
-                    </h3>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                      {stack.tagline}
-                    </p>
-
-                    {/* Capability pills */}
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {stack.includes.map((cap) => (
-                        <span
-                          key={cap}
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${stackTheme.capPill}`}
-                        >
-                          {cap}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Auto-sized matched models inside this stack */}
-                    <div className="mt-3.5 border-t border-[var(--border-hairline)] pt-3">
-                      <p className="m-0 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                        Matched models ({resolvedModels.length})
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {resolvedModels.map((m) => {
-                          const status = pairingMap[m.slug]?.bestStatus ?? 'runs-great';
-                          const fit = getFitIndicator(status);
-                          return (
-                            <span
-                              key={m.slug}
-                              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
-                            >
-                              <span
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${fit.dotClass}`}
-                                aria-hidden="true"
-                              />
-                              <span className="truncate">{m.name}</span>
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 1-click Load into Stack button */}
-                  <div className="mt-4 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => loadStackIntoCart(stack.modelSlugs, stack.interfaceId)}
-                      className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                        active
-                          ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 shadow-2xs dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
-                          : 'ow-btn-primary'
-                      }`}
-                    >
-                      {active ? (
-                        <>
-                          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-                          <span>Active in Stack</span>
-                        </>
-                      ) : (
-                        <>
-                          <Layers size={13} aria-hidden="true" />
-                          <span>Load into Stack</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+          <button type="button" className="atlas-link" onClick={() => document.getElementById('atlas-models')?.scrollIntoView()}>
+            Build your own <ArrowDown size={16} />
+          </button>
+        </div>
+        <div className="atlas-presets">
+          {recommendedStacks.map(stack => {
+            const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
+            const { title, caption, Icon } = PRESETS[stack.id] ?? {
+              title: stack.name, caption: stack.tagline, Icon: Layers,
+            };
+            const total = stack.modelSlugs.reduce((sum, slug) => sum + (pairingMap[slug]?.bestQuant.diskGb ?? 0), 0);
+            const iface = INTERFACE_CHOICES.find(i => i.id === stack.interfaceId);
+            return (
+              <article key={stack.id} className="atlas-preset" data-selected={active}>
+                <Contours />
+                <div className="atlas-preset-head">
+                  <span><Icon size={23} strokeWidth={1.8} /></span>
+                  <small><Download size={13} /> {formatDownloadShort(total)}</small>
                 </div>
-              );
-            })}
-          </div>
+                <h3>{title}</h3>
+                <p>{caption}</p>
+                <details>
+                  <summary>{stack.modelSlugs.length} models <ChevronDown size={13} /></summary>
+                  {stack.modelSlugs.map(slug => (
+                    <a key={slug} href={`#/model/${slug}`}>{MODEL_BY_SLUG[slug].name}</a>
+                  ))}
+                </details>
+                <span className="atlas-app"><PanelsTopLeft size={14} /> {iface?.name}</span>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  title={cartModels.length && !active ? 'Replace the current stack' : undefined}
+                  onClick={() => {
+                    loadStackIntoCart(stack.modelSlugs, stack.interfaceId);
+                    openCart();
+                  }}
+                >
+                  {active ? <Check size={15} /> : <Plus size={15} />}
+                  {active ? 'In Stack' : cartModels.length ? 'Switch stack' : 'Load stack'}
+                </button>
+              </article>
+            );
+          })}
         </div>
 
-        {/* ===================================================================
-            2-Column Interactive Cart Workbench (Left: Catalog | Right: Sticky Cart)
-           =================================================================== */}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-7">
-          {/* LEFT COLUMN (lg:col-span-7) — Assemble Your Stack Catalog */}
-          <div className="min-w-0 lg:col-span-7">
-            <div className="editorial-card rounded-2xl p-4 sm:p-6">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-teal-600 dark:text-teal-400">
-                    STEP 2 · CUSTOMIZE YOUR STACK
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
-                    Assemble Your Stack
-                  </h3>
-                </div>
-                <a
-                  href={`#/library?modality=${activeCategory}`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 no-underline hover:underline dark:text-blue-400"
-                >
-                  <span>Browse all {ALL_MODELS.length} models</span>
-                  <ArrowRight size={13} aria-hidden="true" />
+        <div className="atlas-workbench">
+          <div className="min-w-0" id="atlas-models">
+            <div className="atlas-panel">
+              <div className="atlas-heading">
+                <h2>Choose models</h2>
+                <a href="#/library" className="atlas-link">
+                  Explore All {ALL_MODELS.length} Models <ArrowRight size={15} />
                 </a>
               </div>
-
-              {/* Clean Category Tabs with Cartographic Color Dots (wraps cleanly at 390px mobile) */}
-              <div
-                role="tablist"
-                aria-label="Model categories"
-                className="mt-4 flex flex-wrap gap-1.5 border-b border-[var(--border-hairline)] pb-4"
-              >
-                {CATALOG_CATEGORIES.map((cat) => {
-                  const isSelected = activeCategory === cat.id;
-                  const countInCart = cartCountByCategory[cat.id];
-                  const catTheme = CATEGORY_COLOR_MAP[cat.id];
-                  const Icon = cat.Icon;
-                  return (
-                    <button
-                      key={cat.id}
-                      role="tab"
-                      type="button"
-                      aria-selected={isSelected}
-                      onClick={() => setActiveCategory(cat.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
-                        isSelected
-                          ? catTheme.activeTab
-                          : `border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 text-[var(--text-secondary)] ${catTheme.inactiveHover}`
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          isSelected ? 'bg-white/90' : catTheme.dot
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <Icon size={13} aria-hidden="true" />
-                      <span>{cat.label}</span>
-                      {countInCart > 0 ? (
-                        <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold tabular-nums ${
-                            isSelected
-                              ? 'bg-white/25 text-white'
-                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          }`}
-                        >
-                          {countInCart}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+              <label className="atlas-search">
+                <Search size={18} />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={event => setSearchQuery(event.target.value)}
+                  aria-label="Search all models in the Atlas"
+                  placeholder={`Search ${ALL_MODELS.length} models by name or task`}
+                />
+              </label>
+              <div role="group" aria-label="Model categories" className="atlas-categories">
+                {CATALOG_CATEGORIES.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={!trimmedSearch && activeCategory === id}
+                    onClick={() => { setActiveCategory(id); setSearchQuery(''); }}
+                  >
+                    <Icon size={16} />
+                    {label}
+                    {cartCountByCategory[id] > 0 && <sup>{cartCountByCategory[id]}</sup>}
+                  </button>
+                ))}
               </div>
-
-              {/* Category context line */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-                <span>{activeCategoryMeta.description}</span>
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Top 4 best matches
-                </span>
-              </div>
-
-              {/* Top 4 best-fitting model tiles */}
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {categoryModels.map(({ model, pairing }) => {
+              <p className="atlas-caption" role="status">
+                {trimmedSearch
+                  ? results.length
+                    ? `${results.length} ${results.length === 1 ? 'match' : 'matches'} across all categories`
+                    : 'No matches. Try a model family like DeepSeek or Qwen.'
+                  : activeCategoryMeta.description}
+              </p>
+              <div className="atlas-results" key={trimmedSearch}>
+                {results.map(({ model, pairing }) => {
                   const inCart = cartSlugSet.has(model.slug);
                   const cartFull = !inCart && cartModelSlugs.length >= 8;
                   const fit = getFitIndicator(pairing.bestStatus);
-                  const downloadLabel = formatDownloadShort(pairing.bestQuant.diskGb);
-                  const activeCatTheme = CATEGORY_COLOR_MAP[activeCategory];
-
                   return (
-                    <article
-                      key={model.slug}
-                      className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-all duration-150 ${
-                        inCart
-                          ? 'border-emerald-500/45 bg-emerald-500/[0.045] shadow-2xs dark:border-emerald-400/40 dark:bg-emerald-500/[0.08]'
-                          : `border-[var(--border-hairline)] bg-[var(--bg-page)]/65 hover:bg-[var(--bg-surface)] hover:shadow-xs ${activeCatTheme.cardHover}`
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <a
-                              href={`#/model/${model.slug}`}
-                              className="block truncate font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--text-primary)] no-underline hover:text-blue-600 hover:underline dark:hover:text-blue-400"
-                            >
-                              {model.name}
-                            </a>
-                            <p className="mt-0.5 truncate text-[11.5px] font-medium text-[var(--text-muted)]">
-                              {model.publisher}
-                            </p>
-                          </div>
-
-                          <span className="shrink-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
-                            {downloadLabel}
-                          </span>
-                        </div>
-
-                        <p className="mt-2.5 line-clamp-2 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-                          {getPlainBlurb(model)}
-                        </p>
+                    <article key={model.slug} data-selected={inCart}>
+                      <div className="atlas-meta">
+                        <span>{model.publisher} · {ROLE_LABELS[model.modality]}</span>
+                        <span>{formatDownloadShort(pairing.bestQuant.diskGb)}</span>
                       </div>
-
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                        <span
-                          className={`inline-flex min-w-0 items-center gap-1.5 text-[11.5px] font-medium ${fit.textClass}`}
-                        >
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${fit.dotClass}`}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{fit.label}</span>
+                      <h3><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
+                      <p>{getPlainBlurb(model)}</p>
+                      <div className="atlas-fit">
+                        <span className={fit.textClass}>
+                          <span className={fit.dotClass} />{fit.label}
                         </span>
-
                         <button
                           type="button"
                           disabled={cartFull}
                           onClick={() => toggleCart(model.slug)}
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
-                            inCart
-                              ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/22 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
-                              : 'border border-blue-500/30 bg-blue-500/[0.08] text-blue-700 hover:border-blue-600 hover:bg-blue-600 hover:text-white dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-500 dark:hover:text-white'
-                          }`}
+                          aria-pressed={inCart}
                         >
-                          {inCart ? (
-                            <>
-                              <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                              <span>In Stack</span>
-                            </>
-                          ) : (
-                            <>
-                              <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
-                              <span>Add to Stack</span>
-                            </>
-                          )}
+                          {inCart ? <Check size={14} /> : !cartFull && <Plus size={14} />}
+                          {inCart ? 'In Stack' : cartFull ? 'Stack full' : 'Add to Stack'}
                         </button>
                       </div>
                     </article>
                   );
                 })}
               </div>
+              <div className="atlas-more">
+                <a href="#/compare" className="atlas-link">Compare models <ArrowRight size={14} /></a>
+                <button type="button" className="atlas-link" onClick={openCart}>Stack cart ({cartModels.length}) <ArrowDown size={14} /></button>
+              </div>
             </div>
+            <section className="atlas-help">
+              <div className="atlas-heading">
+                <h2>Ask the Atlas guide</h2>
+                <a className="atlas-link" href="#/guides">Guides &amp; Glossary <ArrowRight size={15} /></a>
+              </div>
+              <ConciergeWidget variant="inline" />
+            </section>
           </div>
-
-          {/* RIGHT COLUMN (lg:col-span-5) — Sticky Local Stack Cart & 1-Command Interface Launcher */}
-          <aside
-            aria-label="Your Local AI Stack Cart"
-            className="min-w-0 lg:sticky lg:top-20 lg:col-span-5"
-          >
-            <div className="studio-surface overflow-hidden rounded-2xl border-t-[3px] border-t-blue-600">
-              {/* Cart Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-gradient-to-r from-blue-500/[0.06] via-transparent to-teal-500/[0.05] px-4 py-3.5 sm:px-5">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-teal-600 text-white shadow-xs shadow-blue-600/25">
-                    <Layers size={14} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="m-0 truncate font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                      Your Local AI Stack
-                    </h3>
-                  </div>
-                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-blue-500/25 bg-blue-500/10 px-1.5 font-mono text-[11px] font-semibold text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 tabular-nums">
-                    {cartModels.length}
-                  </span>
-                </div>
-
-                {cartModels.length > 0 ? (
+          <aside id="atlas-cart" aria-label="Your local AI stack cart" className="atlas-panel">
+            <div className="atlas-heading">
+              <h2><Layers size={22} /> Stack cart <small>{cartModels.length} / 8</small></h2>
+              {cartModels.length > 0 && (
+                <button type="button" className="atlas-link" onClick={clearCart}>
+                  <Trash2 size={14} /> Clear
+                </button>
+              )}
+            </div>
+            {cartModels.length === 0 ? (
+              <div className="atlas-empty">
+                <p>Add a model or start with a recommended stack.</p>
+                <button type="button" className="atlas-link" onClick={() => {
+                  const first = recommendedStacks[0];
+                  loadStackIntoCart(first.modelSlugs, first.interfaceId);
+                }}>
+                  <Plus size={15} /> Load Everyday AI
+                </button>
+              </div>
+            ) : (
+              <ul>
+                {cartModels.map(model => {
+                  const pairing = pairingMap[model.slug];
+                  const fit = getFitIndicator(pairing.bestStatus);
+                  return (
+                    <li key={model.slug}>
+                      <span className={fit.dotClass} title={fit.label} />
+                      <a href={`#/model/${model.slug}`}>{model.name}</a>
+                      <small>{formatDownloadShort(pairing.bestQuant.diskGb)}</small>
+                      <button type="button" onClick={() => removeFromCart(model.slug)} aria-label={`Remove ${model.name} from stack`}>
+                        <X size={15} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="atlas-readiness" role="status" data-tone={cartModels.length ? stackBundle.verdictTone : 'empty'}>
+              <strong>Total download <span>{cartModels.length ? formatDownloadShort(stackBundle.totalDownloadGb) : '0 GB'}</span></strong>
+              <p>{stackBundle.verdictLabel}</p>
+            </div>
+            <fieldset className="atlas-interfaces">
+              <legend>Choose your interface</legend>
+              {INTERFACE_CHOICES.map(choice => {
+                const Icon = INTERFACE_ICON_MAP[choice.id];
+                return (
+                  <label key={choice.id}>
+                    <Icon size={18} />
+                    <span><strong>{choice.name}</strong>{choice.tagline}</span>
+                    <input
+                      type="radio"
+                      name="atlas-interface"
+                      value={choice.id}
+                      checked={cartInterface === choice.id}
+                      onChange={() => setCartInterface(choice.id)}
+                    />
+                  </label>
+                );
+              })}
+            </fieldset>
+            <a href="#/interface" className="atlas-builder" onClick={event => {
+              // This worktree doesn't register the standalone builder route yet.
+              event.preventDefault();
+              previewRef.current?.showModal();
+            }}>
+              Build &amp; Preview Your Interface <ArrowRight size={16} />
+            </a>
+            <div className="atlas-terminal">
+              <div role="group" aria-label="Launch output">
+                <button type="button" aria-pressed={launchTab === 'setup'} onClick={() => setLaunchTab('setup')}>
+                  One-Command Setup
+                </button>
+                <button type="button" aria-pressed={launchTab === 'custom-ui'} onClick={() => setLaunchTab('custom-ui')}>
+                  Build Your Own UI
+                </button>
+              </div>
+              <div role="group" aria-label="Target operating system">
+                <Terminal size={16} />
+                {OS_OPTIONS.map(opt => (
                   <button
+                    key={opt.id}
                     type="button"
-                    onClick={clearCart}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                    aria-pressed={hardware.os === opt.id}
+                    onClick={() => setHardware({ ...hardware, os: opt.id })}
                   >
-                    <Trash2 size={12} aria-hidden="true" />
-                    <span>Clear</span>
+                    {opt.label}
                   </button>
-                ) : null}
+                ))}
               </div>
-
-              <div className="space-y-5 p-4 sm:p-5">
-                {/* 1. Selected Models List */}
-                <div>
-                  {cartModels.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/50 px-4 py-5 text-center">
-                      <p className="m-0 text-xs font-semibold text-[var(--text-primary)]">
-                        Your stack is empty
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        Pick a recommended stack above or add individual models on the left.
-                      </p>
-                      {recommendedStacks[0] ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            loadStackIntoCart(
-                              recommendedStacks[0].modelSlugs,
-                              recommendedStacks[0].interfaceId
-                            )
-                          }
-                          className="ow-btn-primary mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                        >
-                          <Plus size={12} aria-hidden="true" />
-                          <span>Load Complete Personal Stack</span>
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <ul className="m-0 list-none space-y-1.5 p-0">
-                      {cartModels.map((model) => {
-                        const pairing = pairingMap[model.slug];
-                        const fit = getFitIndicator(pairing?.bestStatus ?? 'runs-great');
-                        const sizeLabel = formatDownloadShort(pairing?.bestQuant.diskGb ?? 0);
-
-                        return (
-                          <li
-                            key={model.slug}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]/70 px-3 py-2"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span
-                                className={`h-2 w-2 shrink-0 rounded-full ${fit.dotClass}`}
-                                title={fit.label}
-                                aria-hidden="true"
-                              />
-                              <a
-                                href={`#/model/${model.slug}`}
-                                className="truncate text-xs font-semibold text-[var(--text-primary)] no-underline hover:text-blue-600 hover:underline dark:hover:text-blue-400"
-                              >
-                                {model.name}
-                              </a>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-2">
-                              <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                                {sizeLabel}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => removeFromCart(model.slug)}
-                                aria-label={`Remove ${model.name} from stack`}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
-                              >
-                                <X size={12} aria-hidden="true" />
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-
-                  {/* Live Stack Readiness Bar */}
-                  <div className="mt-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 p-3">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[var(--text-secondary)]">
-                        Total Download
-                      </span>
-                      <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                        {cartModels.length > 0
-                          ? `~${formatGbClean(stackBundle.totalDownloadGb)} GB`
-                          : '0 GB'}
-                      </span>
-                    </div>
-
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${readinessTone.bar}`}
-                      />
-                    </div>
-
-                    <div className="mt-2 flex items-start gap-2">
-                      <span
-                        className={`mt-1 h-2 w-2 shrink-0 rounded-full ${readinessTone.dot}`}
-                        aria-hidden="true"
-                      />
-                      <p className={`m-0 text-[11.5px] leading-snug font-medium ${readinessTone.text}`}>
-                        {stackBundle.verdictLabel}
-                      </p>
-                    </div>
+              {launchTab === 'setup' ? (
+                <>
+                  <div className="atlas-copy">
+                    {hardware.os === 'windows' ? 'PowerShell' : 'Shell'}
+                    <CopyButton text={stackBundle.oneLineCommand} label="Copy" size="xs" />
                   </div>
-                </div>
-
-                {/* 2. Choose Your Interaction Interface */}
-                <div>
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-[0.09em] text-teal-700 dark:text-teal-400">
-                      CHOOSE YOUR INTERACTION INTERFACE
-                    </p>
+                  <code><span aria-hidden="true">{hardware.os === 'windows' ? 'PS> ' : '$ '}</span>{renderHighlightedCommand(stackBundle.oneLineCommand)}</code>
+                  <button type="button" onClick={handleDownloadInstaller}>
+                    {downloadedKey === 'script' ? <Check size={16} /> : <Download size={16} />}
+                    {downloadedKey === 'script' ? 'Downloaded' : 'Download Installer'}
+                  </button>
+                  <p>Then open <strong>{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong></p>
+                </>
+              ) : (
+                <>
+                  <div className="atlas-copy">
+                    Local API
+                    <CopyButton text={stackBundle.apiSnippet} label="Copy" size="xs" />
                   </div>
-
-                  <div
-                    role="radiogroup"
-                    aria-label="Choose your interaction interface"
-                    className="grid grid-cols-1 gap-1.5"
-                  >
-                    {INTERFACE_CHOICES.map((choice) => {
-                      const selected = cartInterface === choice.id;
-                      const Icon = INTERFACE_ICON_MAP[choice.id];
-                      const shortTagline =
-                        INTERFACE_SHORT_TAGLINES[choice.id] ?? choice.tagline;
-
-                      return (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          onClick={() => setCartInterface(choice.id)}
-                          className={`flex w-full min-w-0 items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-all duration-150 cursor-pointer ${
-                            selected
-                              ? 'border-blue-500/60 bg-blue-500/[0.08] shadow-2xs dark:border-blue-400/55 dark:bg-blue-500/[0.14]'
-                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-blue-500/35 hover:bg-[var(--bg-subtle)]/50'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
-                                selected
-                                  ? 'border-blue-500/30 bg-blue-500/15 text-blue-600 dark:border-blue-400/35 dark:text-blue-300'
-                                  : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              <Icon size={13} aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0">
-                              <div
-                                className={`truncate text-xs font-semibold ${
-                                  selected
-                                    ? 'text-blue-700 dark:text-blue-300'
-                                    : 'text-[var(--text-primary)]'
-                                }`}
-                              >
-                                {choice.name}
-                              </div>
-                              <div className="truncate text-[11px] text-[var(--text-muted)]">
-                                {shortTagline}
-                              </div>
-                            </div>
-                          </div>
-
-                          <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                              selected
-                                ? 'border-emerald-500 bg-emerald-500 text-white'
-                                : 'border-[var(--border-strong)] bg-transparent'
-                            }`}
-                            aria-hidden="true"
-                          >
-                            {selected ? <Check size={10} strokeWidth={3} /> : null}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Live Launch Output — Tabbed Dark Midnight Terminal + Live OS Switcher */}
-                <div className="ow-terminal-surface overflow-hidden rounded-xl text-slate-100">
-                  {/* Terminal top chrome bar + mode tabs */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-3 py-2">
-                    <div className="flex items-center gap-1.5" aria-hidden="true">
-                      <span className="h-2.5 w-2.5 rounded-full bg-rose-400/75" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400/75" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/75" />
-                    </div>
-
-                    <div
-                      role="tablist"
-                      aria-label="Launch output tabs"
-                      className="inline-flex rounded-lg bg-white/[0.06] p-0.5"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={launchTab === 'setup'}
-                        onClick={() => setLaunchTab('setup')}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                          launchTab === 'setup'
-                            ? 'bg-blue-600 text-white shadow-2xs'
-                            : 'text-slate-400 hover:text-slate-100'
-                        }`}
-                      >
-                        One-Command Setup
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={launchTab === 'custom-ui'}
-                        onClick={() => setLaunchTab('custom-ui')}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                          launchTab === 'custom-ui'
-                            ? 'bg-blue-600 text-white shadow-2xs'
-                            : 'text-slate-400 hover:text-slate-100'
-                        }`}
-                      >
-                        Build Your Own UI
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Live OS Switcher Bar (macOS · Linux · Windows) */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-3 py-2">
-                    <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-slate-400">
-                      {hardware.os === 'windows' ? 'PowerShell' : 'Shell'} · Target OS
-                    </span>
-
-                    <div
-                      role="group"
-                      aria-label="Target operating system"
-                      className="inline-flex rounded-full border border-white/10 bg-white/[0.05] p-0.5"
-                    >
-                      {OS_OPTIONS.map((opt) => {
-                        const activeOs = hardware.os === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            aria-pressed={activeOs}
-                            onClick={() => setHardware({ ...hardware, os: opt.id })}
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer ${
-                              activeOs
-                                ? 'bg-blue-600 text-white shadow-2xs'
-                                : 'text-slate-400 hover:text-slate-100'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Tab 1 — One-Command Setup */}
-                  {launchTab === 'setup' ? (
-                    <div className="p-3.5">
-                      <div className="flex items-center justify-between gap-2 pb-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
-                          Models + Interface
-                        </span>
-                        <CopyButton
-                          text={stackBundle.oneLineCommand}
-                          label="Copy"
-                          size="xs"
-                          className="!border-white/15 !bg-white/10 !text-slate-100 hover:!border-white/30 hover:!bg-white/15"
-                        />
-                      </div>
-
-                      <div className="thin-scrollbar max-h-36 overflow-auto rounded-lg border border-white/10 bg-black/55 p-3 font-mono text-[11.5px] leading-relaxed text-slate-100">
-                        <code className="block break-words whitespace-pre-wrap">
-                          <span className="mr-1.5 select-none font-bold text-emerald-400">$</span>
-                          {renderHighlightedCommand(stackBundle.oneLineCommand)}
-                        </code>
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={handleDownloadInstaller}
-                          className="ow-btn-primary inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
-                        >
-                          {downloadedKey === 'script' ? (
-                            <>
-                              <Check size={13} className="text-emerald-200" aria-hidden="true" />
-                              <span>Downloaded {stackBundle.scriptFilename}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Download size={13} aria-hidden="true" />
-                              <span className="truncate">
-                                Download Installer ({stackBundle.scriptFilename})
-                              </span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11.5px]">
-                        <span className="shrink-0 text-slate-400">Then open:</span>
-                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-teal-400/25 bg-teal-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-teal-300">
-                          <span className="truncate">{stackBundle.openTarget}</span>
-                          <ExternalLink size={11} className="shrink-0 text-teal-300" aria-hidden="true" />
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    /* Tab 2 — Build Your Own UI */
-                    <div className="p-3.5">
-                      <div className="flex items-center justify-between gap-2 pb-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
-                          Local OpenAI-Compatible API
-                        </span>
-                        <CopyButton
-                          text={stackBundle.apiSnippet}
-                          label="Copy"
-                          size="xs"
-                          className="!border-white/15 !bg-white/10 !text-slate-100 hover:!border-white/30 hover:!bg-white/15"
-                        />
-                      </div>
-
-                      <div className="thin-scrollbar max-h-48 overflow-auto rounded-lg border border-white/10 bg-black/55 p-3 font-mono text-[11px] leading-relaxed text-sky-200">
-                        <pre className="m-0 whitespace-pre-wrap break-words">
-                          <code>{stackBundle.apiSnippet}</code>
-                        </pre>
-                      </div>
-
-                      <div className="mt-3">
-                        <button
-                          type="button"
-                          onClick={handleDownloadStarterHtml}
-                          className="ow-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
-                        >
-                          {downloadedKey === 'html' ? (
-                            <>
-                              <Check size={13} className="text-emerald-200" aria-hidden="true" />
-                              <span>Downloaded local-ai.html</span>
-                            </>
-                          ) : (
-                            <>
-                              <Download size={13} aria-hidden="true" />
-                              <span>Download Starter local-ai.html</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      <p className="mt-2.5 mb-0 text-[11px] leading-relaxed text-slate-400">
-                        Double-click or serve this single HTML file to chat with your local models
-                        in a clean interface you completely own.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
+                  <code>{renderHighlightedCommand(stackBundle.apiSnippet)}</code>
+                  <button type="button" onClick={handleDownloadStarterHtml}>
+                    {downloadedKey === 'html' ? <Check size={16} /> : <Download size={16} />}
+                    {downloadedKey === 'html' ? 'Downloaded' : 'Download'} local-ai.html
+                  </button>
+                  <p>Run Ollama locally before opening your chat page.</p>
+                </>
+              )}
             </div>
           </aside>
         </div>
       </section>
-
-      {/* =====================================================================
-          BEAT 3 — Ask OpenWeights AI Guide + Instant Atlas Search
-         ===================================================================== */}
-      <section
-        aria-label="Ask the Atlas Guide and Search all models"
-        className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/35 py-12 sm:py-16"
-      >
-        <div className="mx-auto max-w-5xl space-y-10 px-4 sm:px-6">
-          {/* Embedded Concierge Guide */}
-          <div>
-            <div className="mb-4">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-emerald-600 dark:text-emerald-400">
-                ASK THE ATLAS GUIDE
-              </p>
-              <h2 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
-                Not sure what belongs in your stack? Ask in plain English.
-              </h2>
-            </div>
-            <ConciergeWidget variant="inline" />
-          </div>
-
-          {/* Instant Raycast-style Atlas Search */}
-          <div>
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-600 dark:text-blue-400">
-                  INSTANT ATLAS SEARCH
-                </p>
-                <h2 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
-                  Search every open model in the Atlas.
-                </h2>
-              </div>
-              {trimmedSearch ? (
-                <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                  {searchResults.length} {searchResults.length === 1 ? 'match' : 'matches'}
-                </span>
-              ) : null}
-            </div>
-
-            <div className="relative">
-              <Search
-                size={16}
-                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-blue-500/80 dark:text-blue-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search all 54 models in the Atlas"
-                placeholder="Search all 54 models in the Atlas (DeepSeek, Qwen, Llama, Whisper, Flux)..."
-                className="w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-3.5 pr-10 pl-11 text-sm text-[var(--text-primary)] shadow-[var(--shadow-card)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none"
-              />
-              {trimmedSearch ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute top-1/2 right-3 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-
-            {/* Live Search Results with inline + Add to Stack buttons */}
-            {trimmedSearch ? (
-              <div className="editorial-card mt-3 overflow-hidden rounded-2xl">
-                {searchResults.length === 0 ? (
-                  <div className="px-5 py-8 text-center">
-                    <p className="m-0 text-sm font-medium text-[var(--text-primary)]">
-                      No models matched "{trimmedSearch}".
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                      Try searching by family (DeepSeek, Qwen, Llama, Gemma, Whisper, Flux) or
-                      explore the full library.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="m-0 divide-y divide-[var(--border-hairline)] p-0 list-none">
-                    {searchResults.map((model) => {
-                      const pairing = pairingMap[model.slug];
-                      const fit = getFitIndicator(pairing?.bestStatus ?? 'runs-great');
-                      const downloadLabel = formatDownloadShort(pairing?.bestQuant.diskGb ?? 0);
-                      const inCart = cartSlugSet.has(model.slug);
-                      const cartFull = !inCart && cartModelSlugs.length >= 8;
-
-                      return (
-                        <li
-                          key={model.slug}
-                          className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--bg-subtle)]/40 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <a
-                                href={`#/model/${model.slug}`}
-                                className="font-display text-sm font-bold tracking-[-0.015em] text-[var(--text-primary)] no-underline hover:text-[var(--link-wiki)] hover:underline"
-                              >
-                                {model.name}
-                              </a>
-                              <span className="text-xs text-[var(--text-muted)]">
-                                {model.publisher}
-                              </span>
-                              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
-                                {ROLE_LABELS[model.modality]}
-                              </span>
-                            </div>
-                            <p className="mt-1 mb-0 truncate text-xs text-[var(--text-secondary)]">
-                              {getPlainBlurb(model)}
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 flex-wrap items-center gap-3">
-                            <span
-                              className={`inline-flex items-center gap-1.5 text-xs font-medium ${fit.textClass}`}
-                            >
-                              <span
-                                className={`h-2 w-2 rounded-full ${fit.dotClass}`}
-                                aria-hidden="true"
-                              />
-                              <span>{fit.label}</span>
-                            </span>
-
-                            <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                              {downloadLabel}
-                            </span>
-
-                            <button
-                              type="button"
-                              disabled={cartFull}
-                              onClick={() => toggleCart(model.slug)}
-                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
-                                inCart
-                                  ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
-                                  : 'border border-blue-500/30 bg-blue-500/[0.08] text-blue-700 hover:border-blue-600 hover:bg-blue-600 hover:text-white dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-500 dark:hover:text-white'
-                              }`}
-                            >
-                              {inCart ? (
-                                <>
-                                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                                  <span>In Stack</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
-                                  <span>Add to Stack</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            ) : (
-              /* Sleek compact Atlas navigation bar when search is empty */
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <a
-                  href="#/library"
-                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-blue-500/40"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
-                      <Layers size={14} aria-hidden="true" />
-                    </span>
-                    <span className="truncate">Explore full {ALL_MODELS.length}-model Library</span>
-                  </span>
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-                    aria-hidden="true"
-                  />
-                </a>
-
-                <a
-                  href="#/guides"
-                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-emerald-500/40"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                      <BookOpen size={14} aria-hidden="true" />
-                    </span>
-                    <span className="truncate">Read Guides &amp; Glossary</span>
-                  </span>
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
-                    aria-hidden="true"
-                  />
-                </a>
-
-                <a
-                  href="#/compare"
-                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-amber-500/40"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
-                      <SlidersHorizontal size={14} aria-hidden="true" />
-                    </span>
-                    <span className="truncate">Compare Models</span>
-                  </span>
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-400"
-                    aria-hidden="true"
-                  />
-                </a>
-              </div>
-            )}
-          </div>
+      <dialog ref={previewRef} className="atlas-preview" aria-labelledby="preview-title">
+        <div className="atlas-heading">
+          <h2 id="preview-title">Build your interface</h2>
+          <button type="button" aria-label="Close preview" onClick={() => previewRef.current?.close()}><X size={20} /></button>
         </div>
-      </section>
+        <label>App name <input maxLength={54} value={appName} onChange={event => setAppName(event.target.value)} /></label>
+        <label>Button color <input type="color" value={appColor} onChange={event => setAppColor(event.target.value)} /></label>
+        <iframe title="Local chat design preview" sandbox="" srcDoc={starterHtml.split('<script>')[0]} inert />
+        <p>Design preview only. To chat, open the downloaded file with Ollama running locally.</p>
+        <button type="button" onClick={handleDownloadStarterHtml}>
+          <Download size={15} /> {downloadedKey === 'html' ? 'Downloaded' : 'Download'} local-ai.html
+        </button>
+      </dialog>
     </div>
   );
 }
