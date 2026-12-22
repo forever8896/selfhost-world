@@ -68,13 +68,13 @@ const INTERFACE_META: Record<
 
 const PROMPT_META: Record<PromptKind, { label: string; prompt: string; Icon: LucideIcon }> = {
   chat: {
-    label: 'Plan a weekend',
-    prompt: 'Plan a relaxed Saturday with a short hike, a local lunch, and time to read.',
+    label: 'Draft a reply',
+    prompt: 'Reply to Maya: we are moving the launch to Thursday and need her checklist by Wednesday noon.',
     Icon: MessageSquare,
   },
   coding: {
-    label: 'Write useful code',
-    prompt: 'Write a TypeScript function that totals order spending by customer.',
+    label: 'Refactor code',
+    prompt: 'Clean up my order-totals function and add tests.',
     Icon: Code2,
   },
   reasoning: {
@@ -83,8 +83,8 @@ const PROMPT_META: Record<PromptKind, { label: string; prompt: string; Icon: Luc
     Icon: Brain,
   },
   documents: {
-    label: 'Ask your documents',
-    prompt: 'What did the team decide about launch, and where is that decision recorded?',
+    label: 'Summarize a PDF',
+    prompt: 'Summarize this PDF and cite where each point comes from.',
     Icon: BookOpen,
   },
   vision: {
@@ -93,12 +93,12 @@ const PROMPT_META: Record<PromptKind, { label: string; prompt: string; Icon: Luc
     Icon: Eye,
   },
   voice: {
-    label: 'Try offline audio',
-    prompt: 'Turn a short project standup into clear, usable text.',
+    label: 'Transcribe a meeting',
+    prompt: 'Transcribe this standup with timestamps and list the action items.',
     Icon: AudioLines,
   },
   image: {
-    label: 'Create an image',
+    label: 'Make a scene card',
     prompt: 'Create a warm editorial travel poster of an alpine trail at sunrise.',
     Icon: ImageIcon,
   },
@@ -111,43 +111,62 @@ const PROMPT_META: Record<PromptKind, { label: string; prompt: string; Icon: Luc
 
 function responseFor(kind: PromptKind, model?: ModelEntry): string {
   if (kind === 'coding') {
-    return `type Order = { customerId: string; total: number };\n\nexport function spendingByCustomer(orders: Order[]) {\n  return orders.reduce<Record<string, number>>((totals, order) => {\n    totals[order.customerId] = (totals[order.customerId] ?? 0) + order.total;\n    return totals;\n  }, {});\n}\n\nThe nullish fallback also preserves legitimate zero-value orders.`;
+    return [
+      'Refactored src/orders.ts: one pass, no mutation, zero-value orders kept.',
+      '',
+      '- export function spendingByCustomer(orders) {',
+      '-   const totals = {};',
+      '-   for (const o of orders) {',
+      '-     if (o.total) totals[o.customerId] = (totals[o.customerId] || 0) + o.total;',
+      '-   }',
+      '-   return totals;',
+      '- }',
+      '+ export function spendingByCustomer(orders: Order[]) {',
+      '+   return orders.reduce<Record<string, number>>((totals, o) => {',
+      '+     totals[o.customerId] = (totals[o.customerId] ?? 0) + o.total;',
+      '+     return totals;',
+      '+   }, {});',
+      '+ }',
+      '',
+      'Also added: typed Order, 3 unit tests (empty list, repeat customers, zero totals).',
+      'Tests: 3 passed.',
+    ].join('\n');
   }
 
   if (kind === 'reasoning') {
-    return 'The sale price is 75% of the original price.\n\nOriginal price = $18 ÷ 0.75 = $24.\n\nCheck: 25% of $24 is $6, and $24 − $6 = $18.';
+    return 'Answer: the book originally cost $24.\n\nWhy: $18 is 75% of the original price (after a 25% discount), so $18 ÷ 0.75 = $24.\n\nQuick check: 25% of $24 is $6, and $24 − $6 = $18. Correct.';
   }
 
   if (kind === 'documents') {
     if (model?.modality === 'embedding') {
-      return 'Retrieved 3 relevant passages from 128 indexed sections.\n\nTop match · meeting-notes.md, page 2\n“Launch moves to Thursday, May 14. Maya owns the final checklist.”\n\nSimilarity: 0.89 · processed locally';
+      return 'Found 3 passages across your 128 indexed pages, best matches first:\n\n1. meeting-notes.pdf, p.2 · “Launch moves to Thursday, May 14.”\n2. launch-checklist.pdf, p.1 · “Maya owns final sign-off.”\n3. roadmap.pdf, p.7 · “Installer beta ships the week before.”\n\nSearched privately on this computer.';
     }
-    return 'The team moved launch to Thursday, May 14. Maya owns the final release checklist; no other launch dates remain active.\n\nSource: meeting-notes.md, page 2, paragraph 3.\nConfidence: high — the decision is stated explicitly.';
+    return 'Summary of your PDF (14 pages)\n\nLaunch moves to Thursday, May 14. Maya owns the final checklist; the installer beta ships the week before [1][3].\n\nOpen risks\n- Documentation review is not finished [2]\n- Windows installer needs one more test pass [2]\n\nSources\n[1] meeting-notes.pdf, p.2\n[2] launch-checklist.pdf, p.1\n[3] roadmap.pdf, p.7';
   }
 
   if (kind === 'vision') {
-    return '{\n  "merchant": "Alpine Market",\n  "date": "2026-05-14",\n  "total": 24.80,\n  "currency": "USD"\n}\n\nThe handwritten tip is excluded because it is not part of the printed total.';
+    return 'Receipt read. Here is the clean version:\n\nMerchant   Alpine Market\nDate       May 14, 2026\nItems      4\nTotal      $24.80\nCategory   Groceries\n\nSaved as JSON and ready for your expense sheet. The handwritten tip was left out because it is not part of the printed total.';
   }
 
   if (kind === 'voice') {
     if (model?.slug.includes('whisper')) {
-      return 'Transcript · 0:30\n\nMaya: The launch checklist is ready. I’ll test the installer today.\nJon: I’ll review the documentation by three.\n\nAction items\n1. Maya — test the installer.\n2. Jon — review documentation by 15:00.';
+      return 'Meeting transcript · 12:04 total\n\n[00:03] Maya: Launch checklist is ready. I will test the installer today.\n[00:19] Jon: I will review the documentation by three.\n[00:41] Maya: Let us ship Thursday if both pass.\n\nAction items\n1. Maya: test the installer (today)\n2. Jon: review the docs (by 15:00)\n3. Both: go or no-go on Thursday';
     }
     if (model?.slug.includes('ace-step')) {
-      return 'Audio ready · 0:12 excerpt\n\n“City lights, we finally slow down…”\n\nStyle: intimate indie pop · 92 BPM\nArrangement: soft piano, warm bass, restrained drums.\nRendered locally with no vocals uploaded.';
+      return 'Song ready · 0:12 preview\n\nTitle: City Lights, Slowing Down\nStyle: intimate indie pop, 92 BPM\nLyric: “City lights, we finally slow down…”\nSound: soft piano, warm bass, brushed drums.\n\nMade on this computer. Nothing uploaded.';
     }
-    return 'Speech ready · 0:08\n\n“Your private workspace is ready. Choose a model, ask a question, and keep creating.”\n\nVoice: warm narrative · 24 kHz\nThe source text and generated audio stay on this computer.';
+    return 'Voiceover ready · 0:08\n\n“Your private workspace is ready. Choose a model, ask a question, and keep creating.”\n\nVoice: warm narrator · natural pacing\nPlay, trim or export as WAV. The text and audio never left this computer.';
   }
 
   if (kind === 'image') {
-    return 'Image complete · 1024 × 1024\n\nA screen-printed alpine ridge in forest green and ochre, with warm sunrise paper tones, a narrow marked trail, and generous space for the title.\n\nComposition: layered peaks, low sun, clean editorial framing.\nGenerated locally; no prompt or image was uploaded.';
+    return 'Scene card ready · 1024 × 1024\n\n[ Poster: alpine ridge at sunrise ]\nLayered forest-green peaks, a low ochre sun, a narrow trail leading in, and open sky at the top for your title.\n\nStyle: editorial screen-print\nVariations: 4 ready · Upscale · Edit\nMade on this computer. No prompt was uploaded.';
   }
 
   if (kind === 'video') {
-    return 'Clip complete · 5 seconds · 24 fps\n\n0–2s: Mist drifts slowly between dark evergreens.\n2–4s: Warm morning light reaches the ridge.\n4–5s: The camera settles; the trail remains sharp in the foreground.\n\nCamera: locked off · motion: gentle · rendered locally.';
+    return 'Studio scene card · 5-second clip ready\n\n0:00  Mist drifts between dark evergreens\n0:02  Warm light reaches the ridge\n0:04  Camera settles on the trail\n\nCamera: locked off · Motion: gentle · 24 fps\nExport: MP4 · Extend · Try another take';
   }
 
-  return 'Morning: Take the easy lakeside trail before it gets busy, then stop for coffee and a pastry.\n\nLunch: Choose a small café near the park and leave the phone in your bag.\n\nAfternoon: Find a quiet bench, read for an hour, and take the scenic walk home.\n\nThe plan keeps travel short and leaves room to be spontaneous.';
+  return 'Subject: Moving our launch to Thursday\n\nHi Maya,\n\nThanks for flagging the installer risk. Let us move the launch to Thursday, May 14 so the Windows build gets one more test pass. Could you confirm the checklist by Wednesday noon?\n\nI will update the team and the docs today.\n\nBest,\nAlex\n\nTone: warm and direct · Length: short · Edit or regenerate';
 }
 
 function kindForModel(model?: ModelEntry): PromptKind {
@@ -341,13 +360,16 @@ export function LiveWorkspacePreview({
   const estimatedTokPerSec = activePairing?.bestQuant.estimatedTokPerSec ?? 0;
   const isTooLarge = activePairing?.bestStatus === 'wont-fit';
   const hardwareLabel = hardware.shortName || hardware.name;
+  const roundedSpeed = estimatedTokPerSec >= 10 ? Math.round(estimatedTokPerSec) : Number(estimatedTokPerSec.toFixed(1));
+  const feel = isTokenModel && estimatedTokPerSec > 0
+    ? estimatedTokPerSec >= 30 ? 'Feels instant on your computer' : estimatedTokPerSec >= 12 ? 'Smooth typing speed' : 'Steady, readable speed'
+    : 'Runs on your computer';
   const speedLabel = !activeModel
-    ? 'Preview · add a model to estimate local speed'
+    ? 'Add a model to preview what you will get'
     : isTooLarge
-    ? `Preview · this model needs more memory than your ${hardwareLabel} provides`
-    : isTokenModel && estimatedTokPerSec > 0
-    ? `Preview · ~${estimatedTokPerSec >= 10 ? Math.round(estimatedTokPerSec) : Number(estimatedTokPerSec.toFixed(1))} tok/s on your ${hardwareLabel}`
-    : `Preview · ${activePairing?.bestQuant.speedLabel ?? 'local generation'} on your ${hardwareLabel}`;
+    ? `This model needs more memory than your ${hardwareLabel} has`
+    : `${feel} · Runs locally, private and free`;
+  const speedDetail = isTokenModel && estimatedTokPerSec > 0 && !isTooLarge ? `~${roundedSpeed} tok/s on ${hardwareLabel}` : '';
 
   const selectPrompt = (id: PromptKind) => {
     stopStream();
@@ -398,14 +420,14 @@ export function LiveWorkspacePreview({
       <div className="mb-3 flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <p className="m-0 mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--signal)]">03 · Live interactive preview</p>
-          <h3 id="atlas-live-preview-title" className="m-0">Try your workspace</h3>
+          <h3 id="atlas-live-preview-title" className="m-0">Your result, before you install</h3>
         </div>
         <a href="#/interface" className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-semibold text-[var(--signal)] hover:underline hover:underline-offset-4">
           Customize in Interface Studio <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
         </a>
       </div>
       <p className="m-0 mb-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-        Your selected interface, your actual Stack Cart, and a speed-matched sample before you install.
+        See what you will actually get: the real result, in your interface, from the models in your stack.
       </p>
 
       <div className={`min-w-0 max-w-full overflow-hidden rounded-xl border shadow-sm ${isDarkWorkspace ? 'border-[#383631] bg-[#111110]' : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'}`}>
@@ -451,7 +473,7 @@ export function LiveWorkspacePreview({
               </div>
               <div
                 ref={outputRef}
-                className={`atlas-preview-output h-[142px] overflow-y-auto whitespace-pre-wrap rounded-lg px-2.5 py-2 text-[10px] leading-relaxed [overflow-wrap:anywhere] ${interfaceId === 'opencode' ? 'border border-[#383631] bg-[#111110] font-mono text-[#d8d3c9]' : isDarkWorkspace ? 'bg-[#1a1917] text-[#e8e3d9]' : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'}`}
+                className={`atlas-preview-output h-[220px] overflow-y-auto whitespace-pre-wrap rounded-lg px-2.5 py-2 text-[10px] leading-relaxed [overflow-wrap:anywhere] ${interfaceId === 'opencode' ? 'border border-[#383631] bg-[#111110] font-mono text-[#d8d3c9]' : isDarkWorkspace ? 'bg-[#1a1917] text-[#e8e3d9]' : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'}`}
               >
                 {!activeModel ? (
                   <span className={isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}>
@@ -509,7 +531,7 @@ export function LiveWorkspacePreview({
         {isStreaming ? 'Stop Preview' : isTooLarge ? 'Choose a Model That Fits' : hasRun ? 'Run Preview Again' : 'Run Preview'}
       </button>
       <p className="m-0 mt-2 text-[10px] leading-relaxed text-[var(--text-muted)] [overflow-wrap:anywhere]" title="Illustrative sample output; generation speed is estimated from your selected model and hardware.">
-        {speedLabel} · Illustrative output
+        {speedLabel}{speedDetail ? <span className="ml-1 text-[9px] opacity-70">({speedDetail})</span> : null} · Sample result
       </p>
       <span className="sr-only" role="status">
         {isStreaming ? 'Streaming illustrative preview output.' : hasRun ? 'Illustrative preview output is ready.' : ''}

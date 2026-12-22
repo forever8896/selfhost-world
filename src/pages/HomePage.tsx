@@ -810,6 +810,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   const inCart = cartSlugSet.has(model.slug);
                   const cartFull = !inCart && cartModelSlugs.length >= 8;
                   const fit = getFitIndicator(pairing.bestStatus);
+                  const tps = pairing.bestQuant.estimatedTokPerSec;
+                  if (pairing.bestStatus === 'runs-great') fit.label = tps >= 30 ? 'Feels instant' : tps >= 12 ? 'Smooth & fast' : 'Fits comfortably';
                   return (
                     <article key={model.slug} data-selected={inCart}>
                       <div className="atlas-meta">
@@ -822,11 +824,11 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         const sc = getModelBenchmarks(model.slug)?.scores;
                         if (!sc) return null;
                         const rows = ([
-                          ['Coding', sc.coding, 'var(--forest)'],
+                          ['Coding Help', sc.coding, 'var(--forest)'],
                           ['Reasoning', sc.reasoning, 'var(--ochre)'],
-                          ['Creative', sc.multimodalOrCreative, 'var(--plum)'],
-                          ['Quality', sc.generalQuality, 'var(--signal)'],
-                          ['Speed', sc.efficiency, 'var(--signal)'],
+                          ['Voice, Vision & Art', sc.multimodalOrCreative, 'var(--plum)'],
+                          ['Writing & Clarity', sc.generalQuality, 'var(--signal)'],
+                          ['Everyday Speed', sc.efficiency, 'var(--signal)'],
                         ] as Array<[string, number | null, string]>)
                           .filter((r): r is [string, number, string] => r[1] !== null)
                           .sort((a, b) => b[1] - a[1])
