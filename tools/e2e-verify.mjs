@@ -69,6 +69,7 @@ async function run() {
       { hash: '#/compare', name: 'compare-desktop-light' },
       { hash: '#/guides', name: 'guides-desktop-light' },
       { hash: '#/guide/quantization-explained', name: 'guide-desktop-light' },
+      { hash: '#/glossary', name: 'glossary-desktop-light' },
     ];
 
     for (const r of routes) {
