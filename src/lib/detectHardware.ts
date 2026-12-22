@@ -400,27 +400,163 @@ export function getExactProbeCommand(os: HostOS): { label: string; command: stri
   if (os === 'macos') {
     return {
       label: 'macOS Terminal (1 second)',
-      command: 'sysctl -n machdep.cpu.brand_string hw.memsize',
+      command:
+        'out=$(printf "OS:macOS\\nCHIP:%s\\nRAM:%sGB\\n" "$(sysctl -n machdep.cpu.brand_string)" "$(( $(sysctl -n hw.memsize) / 1073741824 ))"); echo "$out"; echo "$out" | pbcopy',
     };
   }
   if (os === 'windows') {
     return {
-      label: 'Windows PowerShell / CMD (1 second)',
-      command: 'nvidia-smi --query-gpu=name,memory.total --format=csv,noheader',
+      label: 'Windows PowerShell (1 second)',
+      command:
+        '$g = (nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>$null); if (-not $g) { $g = (Get-CimInstance Win32_VideoController | ForEach-Object Name) }; ' +
+        '$o = @("OS:Windows", "CPU:$((Get-CimInstance Win32_Processor | Select-Object -First 1).Name)", "RAM:$([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB))GB", "GPU:$($g -join \';\')") -join "`n"; ' +
+        '$o; $o | Set-Clipboard',
     };
   }
   return {
     label: 'Linux Terminal (1 second)',
     command:
-      '(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || lspci | grep -iE \'vga|3d\'); free -g | awk \'/Mem:/{print "RAM:"$2"GB"}\'',
+      "out=$(printf 'OS:Linux\\nCPU:%s\\nRAM:%sGB\\nGPU:%s\\n' \"$(lscpu 2>/dev/null | awk -F: '/Model name/{gsub(/^ +/,\"\",$2);print $2;exit}')\" \"$(free -g | awk '/Mem:/{print $2}')\" \"$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -2 | tr '\\n' ';')\"); echo \"$out\"; echo \"$out\" | (wl-copy 2>/dev/null || xclip -sel clip 2>/dev/null || xsel -b 2>/dev/null || true)",
   };
 }
 
+export interface ExactProbeReceipt {
+  profile: HardwareProfile;
+  summary: {
+    osLabel: string;
+    cpuLabel?: string;
+    gpuLabel: string;
+    ramLabel: string;
+    backendLabel: string;
+  };
+  rawLines: number;
+}
+
+const OS_LABELS: Record<HostOS, string> = { macos: 'macOS', linux: 'Linux', windows: 'Windows' };
+const BACKEND_LABELS: Record<HardwareBackend, string> = {
+  metal: 'Metal',
+  cuda: 'CUDA',
+  rocm: 'ROCm',
+  vulkan: 'Vulkan',
+  cpu: 'CPU (llama.cpp)',
+};
+
+/** Returns a cleaned GPU name for an lspci line, 'igpu:<name>' for integrated, or null if not lspci. */
+function cleanLspciLine(line: string): string | null {
+  const m = line.match(/(?:vga compatible controller|3d controller|display controller)\s*:\s*(.+)$/i);
+  if (!m) return null;
+  const body = m[1].replace(/\(rev [^)]*\)/i, '').trim();
+  const brackets = [...body.matchAll(/\[([^\]]+)\]/g)]
+    .map((x) => x[1])
+    .filter((x) => !/^(amd\/ati|[0-9a-f]{4}:[0-9a-f]{4})$/i.test(x));
+  const name = (brackets.length ? brackets[brackets.length - 1] : body.replace(/^[^:]*?(Corporation|Inc\.?|\[AMD\/ATI\])\s*/i, '')).trim();
+  if (/intel/i.test(body) && !/\barc\b/i.test(body)) return `igpu:Intel ${name.replace(/^Intel\s*/i, '')}`;
+  if (/(radeon (vega|graphics)|renoir|cezanne|barcelo|phoenix|raphael|rembrandt)/i.test(body) && !/\brx\s?\d{4}/i.test(body)) {
+    return `igpu:AMD ${name.replace(/^AMD\s*/i, '')}`;
+  }
+  if (/intel/i.test(body)) return `Intel ${name.replace(/^Intel\s*/i, '')}`;
+  if (/nvidia/i.test(body)) return /geforce|rtx|gtx|quadro|tesla/i.test(name) ? name : `NVIDIA ${name}`;
+  if (/amd|ati|radeon/i.test(body)) return /radeon/i.test(name) ? name : `AMD Radeon ${name}`;
+  return name;
+}
+
 /**
- * Parses real terminal probe output (macOS sysctl, nvidia-smi CSV, free -g, or simple human strings)
- * into an exact ground-truth HardwareProfile. Returns null if input cannot be parsed meaningfully.
+ * Parses terminal probe output (structured OS:/CPU:/CHIP:/RAM:/GPU: lines, raw nvidia-smi, lspci,
+ * free -g/-h, macOS sysctl, or plain strings) into a verified receipt with display-ready summary.
  */
-export function parseExactHardwareOutput(
+export function parseExactHardwareReceipt(raw: string, fallbackOs: HostOS): ExactProbeReceipt | null {
+  const text = raw.trim();
+  if (!text) return null;
+  const rawLines = text.split(/\r?\n/).filter((l) => l.trim()).length;
+  const segments = text.split(/\r?\n|;/).map((l) => l.trim()).filter(Boolean);
+
+  let os: HostOS = fallbackOs;
+  let cpuLabel: string | undefined;
+  let ramGb: number | undefined;
+  const candidates: string[] = [];
+  const passthrough: string[] = [];
+  let igpuName: string | undefined;
+
+  for (const seg of segments) {
+    let m = seg.match(/^OS\s*:\s*(.+)$/i);
+    if (m) {
+      if (/mac|darwin/i.test(m[1])) os = 'macos';
+      else if (/win/i.test(m[1])) os = 'windows';
+      else if (/linux/i.test(m[1])) os = 'linux';
+      continue;
+    }
+    m = seg.match(/^(?:CPU|CHIP)\s*:\s*(.+)$/i);
+    if (m) {
+      cpuLabel = m[1].trim();
+      if (/\bM[1-4]\b/i.test(cpuLabel)) passthrough.push(cpuLabel);
+      continue;
+    }
+    m = seg.match(/^RAM\s*:\s*(\d{1,4})\s*GB/i);
+    if (m) {
+      ramGb = Number(m[1]);
+      continue;
+    }
+    m = seg.match(/^Mem:\s+(\d+(?:\.\d+)?)\s*(Ti|Gi|Mi|G|M|T)?/i);
+    if (m) {
+      const v = Number(m[1]);
+      const u = (m[2] || 'G').toLowerCase();
+      ramGb = Math.max(1, Math.round(u.startsWith('t') ? v * 1024 : u.startsWith('m') ? v / 1024 : v));
+      continue;
+    }
+    m = seg.match(/^GPU\s*:\s*(.*)$/i);
+    const body = m ? m[1].trim() : seg;
+    if (!body) continue;
+    const cleaned = cleanLspciLine(body);
+    if (cleaned === null) {
+      candidates.push(body);
+    } else if (cleaned.startsWith('igpu:')) {
+      igpuName = igpuName ?? cleaned.slice(5);
+    } else {
+      candidates.push(cleaned);
+    }
+  }
+
+  const legacyText = [...passthrough, ...candidates, ramGb ? `RAM:${ramGb}GB` : ''].filter(Boolean).join('\n');
+  let profile = legacyText ? parseLegacyExactProfile(legacyText, os) : null;
+  if (!profile && igpuName && ramGb) {
+    profile = parseLegacyExactProfile(`RAM:${ramGb}GB`, os);
+    if (profile) {
+      profile = {
+        ...profile,
+        id: `exact-igpu-${ramGb}gb`,
+        name: `${igpuName} (integrated) · ${ramGb} GB RAM`,
+        shortName: `${igpuName} · ${ramGb} GB`,
+      };
+    }
+  }
+  if (!profile) return null;
+
+  const isApple = profile.category === 'apple-silicon';
+  let gpuLabel: string;
+  if (isApple) gpuLabel = cpuLabel && /apple/i.test(cpuLabel) ? `${cpuLabel} (unified)` : profile.shortName.split(' · ')[0] + ' (unified)';
+  else if (profile.gpuCount > 0) {
+    const total = profile.vramPerGpuGb * profile.gpuCount;
+    gpuLabel = `${profile.shortName.replace(/\s*·\s*\d+\s*GB$/i, '')} · ${total} GB VRAM`;
+  } else gpuLabel = igpuName ? `${igpuName} (integrated)` : 'No dedicated GPU';
+
+  return {
+    profile,
+    summary: {
+      osLabel: OS_LABELS[profile.os],
+      cpuLabel,
+      gpuLabel,
+      ramLabel: `${profile.systemRamGb} GB`,
+      backendLabel: BACKEND_LABELS[profile.backend],
+    },
+    rawLines,
+  };
+}
+
+export function parseExactHardwareOutput(raw: string, fallbackOs: HostOS): HardwareProfile | null {
+  return parseExactHardwareReceipt(raw, fallbackOs)?.profile ?? null;
+}
+
+function parseLegacyExactProfile(
   raw: string,
   fallbackOs: HostOS
 ): HardwareProfile | null {

@@ -4,6 +4,7 @@ import {
   getExactProbeCommand,
   matchDetectedSignals,
   parseExactHardwareOutput,
+  parseExactHardwareReceipt,
 } from '../detectHardware';
 
 describe('detectHostOS (regression protection for Darwin-as-Windows bug)', () => {
@@ -168,7 +169,9 @@ describe('matchDetectedSignals (expanded exact GPU forensics)', () => {
 
 describe('getExactProbeCommand & parseExactHardwareOutput', () => {
   it('returns OS-specific 1-second probe commands', () => {
-    expect(getExactProbeCommand('macos').command).toContain('sysctl -n machdep.cpu.brand_string hw.memsize');
+    expect(getExactProbeCommand('macos').command).toContain('pbcopy');
+    expect(getExactProbeCommand('linux').command).toContain('xclip');
+    expect(getExactProbeCommand('windows').command).toContain('Set-Clipboard');
     expect(getExactProbeCommand('linux').command).toContain('nvidia-smi');
     expect(getExactProbeCommand('windows').command).toContain('nvidia-smi');
   });
@@ -213,5 +216,87 @@ describe('getExactProbeCommand & parseExactHardwareOutput', () => {
 
     expect(parseExactHardwareOutput('not real hardware text', 'linux')).toBeNull();
     expect(parseExactHardwareOutput('', 'macos')).toBeNull();
+  });
+});
+
+describe('parseExactHardwareReceipt (structured auto-clipboard output)', () => {
+  it('parses structured Linux output with an NVIDIA GPU', () => {
+    const r = parseExactHardwareReceipt(
+      ['OS:Linux', 'CPU:AMD Ryzen 9 7950X', 'RAM:62GB', 'GPU:NVIDIA GeForce RTX 4090, 24564 MiB'].join('\n'),
+      'macos'
+    );
+    expect(r).not.toBeNull();
+    expect(r!.profile.os).toBe('linux');
+    expect(r!.profile.backend).toBe('cuda');
+    expect(r!.profile.vramPerGpuGb).toBe(24);
+    expect(r!.profile.systemRamGb).toBe(62);
+    expect(r!.summary.osLabel).toBe('Linux');
+    expect(r!.summary.cpuLabel).toContain('Ryzen');
+    expect(r!.summary.backendLabel).toBe('CUDA');
+    expect(r!.rawLines).toBe(4);
+  });
+
+  it('parses structured Linux output with AMD lspci', () => {
+    const r = parseExactHardwareReceipt(
+      [
+        'OS:Linux',
+        'CPU:AMD Ryzen 7 5800X',
+        'RAM:31GB',
+        'GPU:0a:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Navi 31 [Radeon RX 7900 XTX] (rev c8);',
+      ].join('\n'),
+      'linux'
+    );
+    expect(r).not.toBeNull();
+    expect(r!.profile.gpuCount).toBe(1);
+    expect(r!.profile.systemRamGb).toBe(31);
+    expect(r!.summary.gpuLabel).toMatch(/7900/);
+  });
+
+  it('parses Intel integrated lspci plus raw free -g output', () => {
+    const r = parseExactHardwareReceipt(
+      [
+        '00:02.0 VGA compatible controller: Intel Corporation UHD Graphics 630 (rev 02)',
+        '              total        used        free',
+        'Mem:             15           4           8',
+      ].join('\n'),
+      'linux'
+    );
+    expect(r).not.toBeNull();
+    expect(r!.profile.gpuCount).toBe(0);
+    expect(r!.profile.systemRamGb).toBe(15);
+    expect(r!.summary.gpuLabel).toContain('Intel');
+    expect(r!.summary.gpuLabel).toContain('integrated');
+  });
+
+  it('parses free -h style Mem line with Gi suffix', () => {
+    const r = parseExactHardwareReceipt('NVIDIA GeForce RTX 3090, 24576 MiB\nMem:  125Gi  10Gi  100Gi', 'linux');
+    expect(r).not.toBeNull();
+    expect(r!.profile.systemRamGb).toBe(125);
+  });
+
+  it('parses structured macOS output', () => {
+    const r = parseExactHardwareReceipt('OS:macOS\nCHIP:Apple M3 Max\nRAM:64GB', 'linux');
+    expect(r).not.toBeNull();
+    expect(r!.profile.os).toBe('macos');
+    expect(r!.profile.backend).toBe('metal');
+    expect(r!.profile.systemRamGb).toBe(64);
+    expect(r!.summary.osLabel).toBe('macOS');
+    expect(r!.summary.backendLabel).toBe('Metal');
+  });
+
+  it('parses structured Windows PowerShell output (including multi-GPU joined by semicolons)', () => {
+    const r = parseExactHardwareReceipt(
+      'OS:Windows\nCPU:Intel(R) Core(TM) i9-13900K\nRAM:64GB\nGPU:NVIDIA GeForce RTX 4090, 24564 MiB;NVIDIA GeForce RTX 4090, 24564 MiB',
+      'linux'
+    );
+    expect(r).not.toBeNull();
+    expect(r!.profile.os).toBe('windows');
+    expect(r!.profile.gpuCount).toBe(2);
+    expect(r!.profile.systemRamGb).toBe(64);
+    expect(r!.summary.osLabel).toBe('Windows');
+  });
+
+  it('returns null for garbage', () => {
+    expect(parseExactHardwareReceipt('hello world', 'linux')).toBeNull();
   });
 });
