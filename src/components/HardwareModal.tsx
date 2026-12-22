@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   Check,
+  ChevronDown,
   Cpu,
+  Info,
   Radar,
   SlidersHorizontal,
   X,
-  ArrowRight,
-  Info,
 } from 'lucide-react';
 import { useWiki } from '../context/WikiContext';
 import { HARDWARE_PRESETS, getPresetById } from '../lib/hardwarePresets';
@@ -32,6 +33,9 @@ export function HardwareModal() {
     setHardwareModalOpen,
   } = useWiki();
 
+  const [selectedGroup, setSelectedGroup] = useState<string>('all');
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+
   useEffect(() => {
     if (!hardwareModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -46,9 +50,14 @@ export function HardwareModal() {
   const usableVram = getUsableVramGb(hardware, prefs);
   const usableRam = getUsableSystemRamGb(hardware);
 
+  const visibleGroups =
+    selectedGroup === 'all'
+      ? HARDWARE_CATEGORY_GROUPS
+      : HARDWARE_CATEGORY_GROUPS.filter((g) => g.id === selectedGroup);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-xs p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="hw-modal-title"
@@ -56,20 +65,25 @@ export function HardwareModal() {
         if (e.target === e.currentTarget) setHardwareModalOpen(false);
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl sm:rounded-xl">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl sm:rounded-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
-            <Cpu size={18} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--link-wiki)]">
+              <Cpu size={16} aria-hidden="true" />
+            </span>
             <div className="min-w-0">
               <h2
                 id="hw-modal-title"
-                className="truncate font-serif text-lg font-semibold text-[var(--text-primary)]"
+                className="m-0 truncate font-serif text-lg font-semibold text-[var(--text-primary)]"
               >
-                Select Your Hardware Profile
+                Choose Your Device
               </h2>
-              <p className="truncate text-xs text-[var(--text-secondary)]">
-                Active: <span className="font-mono font-medium text-[var(--text-primary)]">{hardware.name}</span>
+              <p className="m-0 truncate text-xs text-[var(--text-muted)]">
+                Active:{' '}
+                <span className="font-mono font-medium text-[var(--text-primary)]">
+                  {hardware.shortName}
+                </span>
               </p>
             </div>
           </div>
@@ -77,30 +91,30 @@ export function HardwareModal() {
             type="button"
             onClick={() => setHardwareModalOpen(false)}
             aria-label="Close hardware switcher"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
 
         {/* Scrollable Content */}
-        <div className="thin-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
-          {/* Auto-Detect Card */}
-          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5">
+        <div className="thin-scrollbar flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+          {/* Prominent Auto-Detect Action */}
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 p-3.5 sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Auto-Detect This Device
+                <p className="m-0 text-sm font-semibold text-[var(--text-primary)]">
+                  Auto-Detect My Device
                 </p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Probes WebGPU &amp; WebGL renderer strings, OS, and logical CPU cores locally in your browser.
+                <p className="m-0 text-xs text-[var(--text-secondary)]">
+                  Checks GPU, OS, and CPU cores privately in your browser.
                 </p>
               </div>
               <button
                 type="button"
                 disabled={isDetecting}
                 onClick={() => void runAutoDetect()}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--link-wiki)] px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--link-wiki)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
               >
                 <Radar size={14} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
                 <span>{isDetecting ? 'Detecting…' : 'Auto-Detect My Device'}</span>
@@ -108,21 +122,19 @@ export function HardwareModal() {
             </div>
 
             {detectionResult ? (
-              <div className="mt-3 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-xs space-y-2">
+              <div className="mt-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-xs space-y-2">
                 <div className="flex items-start gap-2">
                   <Info size={14} className="mt-0.5 shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
                   <p className="m-0 leading-relaxed text-[var(--text-secondary)]">
-                    <span className="font-semibold text-[var(--text-primary)] uppercase tracking-wide text-[10px] mr-1.5">
+                    <span className="mr-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--text-primary)]">
                       {detectionResult.confidence} confidence:
                     </span>
                     {detectionResult.explanation}
                   </p>
                 </div>
                 {detectionResult.suggestedPresetIds.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                      Quick match:
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[11px] text-[var(--text-muted)]">Closest:</span>
                     {detectionResult.suggestedPresetIds.map((pid) => {
                       const preset = getPresetById(pid);
                       if (!preset) return null;
@@ -132,7 +144,7 @@ export function HardwareModal() {
                           key={pid}
                           type="button"
                           onClick={() => setHardware(preset)}
-                          className={`rounded border px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer ${
+                          className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors cursor-pointer ${
                             isSelected
                               ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)] text-white'
                               : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -148,99 +160,88 @@ export function HardwareModal() {
             ) : null}
           </div>
 
-          {/* Context Length & KV Cache Quick Controls */}
-          <div className="grid gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                Target Context Window
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {CONTEXT_OPTIONS.map((opt) => {
-                  const active = prefs.contextLength === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => updatePrefs({ contextLength: opt.value })}
-                      className={`rounded border px-2 py-1 font-mono text-xs transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                KV Cache Quantization
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {KV_OPTIONS.map((opt) => {
-                  const active = prefs.kvCacheQuant === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
-                      title={opt.hint}
-                      className={`rounded border px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-              {hardware.unifiedMemory ? (
-                <label className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(prefs.highUnifiedLimit)}
-                    onChange={(e) => updatePrefs({ highUnifiedLimit: e.target.checked })}
-                    className="rounded border-[var(--border-strong)]"
-                  />
-                  <span>Raise macOS wired limit (85% unified pool instead of 75%)</span>
-                </label>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Active memory summary strip */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+          {/* Active Summary Strip */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3.5 py-2 text-[11.5px] text-[var(--text-secondary)]">
             <span>
-              Backend: <strong className="font-mono text-[var(--text-primary)]">{BACKEND_LABELS[hardware.backend]}</strong>
+              <strong className="font-mono font-medium text-[var(--text-primary)]">
+                {BACKEND_LABELS[hardware.backend]}
+              </strong>
             </span>
             <span>
-              Usable GPU Pool: <strong className="font-mono tabular-nums text-[var(--text-primary)]">{formatGb(usableVram)}</strong>
+              Usable GPU:{' '}
+              <strong className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                {formatGb(usableVram)}
+              </strong>
             </span>
             {!hardware.unifiedMemory ? (
               <span>
-                Offloadable RAM: <strong className="font-mono tabular-nums text-[var(--text-primary)]">{formatGb(usableRam)}</strong>
+                RAM offload:{' '}
+                <strong className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                  {formatGb(usableRam)}
+                </strong>
               </span>
             ) : null}
             <span>
-              Bandwidth: <strong className="font-mono tabular-nums text-[var(--text-primary)]">{hardware.memoryBandwidthGBs} GB/s</strong>
+              <strong className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                {hardware.memoryBandwidthGBs} GB/s
+              </strong>
             </span>
           </div>
 
-          {/* Grouped 1-tap Presets */}
-          <div className="space-y-4">
+          {/* Category Filter Pills */}
+          <div
+            className="thin-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+            role="tablist"
+            aria-label="Filter device categories"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedGroup === 'all'}
+              onClick={() => setSelectedGroup('all')}
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                selectedGroup === 'all'
+                  ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              All ({HARDWARE_PRESETS.length})
+            </button>
             {HARDWARE_CATEGORY_GROUPS.map((group) => {
+              const count = HARDWARE_PRESETS.filter((p) =>
+                group.categories.includes(p.category)
+              ).length;
+              if (count === 0) return null;
+              const active = selectedGroup === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedGroup(active ? 'all' : group.id)}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {group.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Grouped Scannable Presets */}
+          <div className="space-y-4">
+            {visibleGroups.map((group) => {
               const presets = HARDWARE_PRESETS.filter((p) =>
                 group.categories.includes(p.category)
               );
               if (presets.length === 0) return null;
               return (
                 <div key={group.id} className="space-y-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
                     {group.label}
                   </h3>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -251,29 +252,29 @@ export function HardwareModal() {
                           key={preset.id}
                           type="button"
                           onClick={() => setHardware(preset)}
-                          className={`flex items-start justify-between gap-2 rounded-md border p-2.5 text-left transition-colors cursor-pointer ${
+                          className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                             active
                               ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/8'
-                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/70'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex min-w-0 items-center gap-1.5">
                               <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
                                 {preset.shortName}
                               </span>
-                              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                              <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
                                 {preset.memoryBandwidthGBs} GB/s
                               </span>
                             </div>
-                            <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
+                            <p className="m-0 mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
                               {preset.name}
                             </p>
                           </div>
                           {active ? (
                             <Check
                               size={15}
-                              className="mt-0.5 shrink-0 text-[var(--link-wiki)]"
+                              className="shrink-0 text-[var(--link-wiki)]"
                               aria-hidden="true"
                             />
                           ) : null}
@@ -285,23 +286,108 @@ export function HardwareModal() {
               );
             })}
           </div>
+
+          {/* Collapsible Advanced Memory Settings */}
+          <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((v) => !v)}
+              aria-expanded={advancedOpen}
+              className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal size={12} aria-hidden="true" />
+                <span>Advanced memory settings</span>
+              </span>
+              <ChevronDown
+                size={14}
+                className={`transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {advancedOpen ? (
+              <div className="grid gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3.5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="block text-[11.5px] font-semibold text-[var(--text-primary)]">
+                    Target Context Window
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {CONTEXT_OPTIONS.map((opt) => {
+                      const active = prefs.contextLength === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updatePrefs({ contextLength: opt.value })}
+                          className={`rounded-md border px-2 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-[11.5px] font-semibold text-[var(--text-primary)]">
+                    KV Cache Quantization
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {KV_OPTIONS.map((opt) => {
+                      const active = prefs.kvCacheQuant === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
+                          title={opt.hint}
+                          className={`rounded-md border px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {hardware.unifiedMemory ? (
+                    <label className="mt-1.5 flex items-center gap-2 text-[11.5px] text-[var(--text-secondary)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(prefs.highUnifiedLimit)}
+                        onChange={(e) => updatePrefs({ highUnifiedLimit: e.target.checked })}
+                        className="rounded border-[var(--border-strong)]"
+                      />
+                      <span>Raise macOS wired limit (85% pool)</span>
+                    </label>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-4 py-3 sm:px-5">
           <a
             href="#/hardware"
             onClick={() => setHardwareModalOpen(false)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold wiki-link"
           >
-            <SlidersHorizontal size={13} aria-hidden="true" />
-            <span>Open Custom Hardware Builder &amp; VRAM Calculator</span>
+            <span>Open Hardware Workbench</span>
             <ArrowRight size={13} aria-hidden="true" />
           </a>
           <button
             type="button"
             onClick={() => setHardwareModalOpen(false)}
-            className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-page)] cursor-pointer"
+            className="rounded-full bg-[var(--text-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
           >
             Done
           </button>

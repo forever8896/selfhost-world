@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Plus, Scale, Trash2, X, Cpu } from 'lucide-react';
+import { Cpu, Download, Gauge, Plus, Scale, Trash2, X } from 'lucide-react';
 import type { ModelEntry } from '../types/model';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import { generateRuntimeRecipes } from '../lib/commands';
+import {
+  getFriendlyDownloadSize,
+  getFriendlyLicense,
+  getFriendlySpeedText,
+} from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { FitBadge } from '../components/FitBadge';
 import { CopyButton } from '../components/CopyButton';
@@ -28,7 +33,6 @@ export function ComparePage() {
   const [pickerSlug, setPickerSlug] = useState('');
   const [dismissedDefaults, setDismissedDefaults] = useState(false);
 
-  // If user arrives with an empty tray and hasn't explicitly cleared, pre-populate 2–3 models
   const defaultSlugs = useMemo(() => {
     return [...ALL_MODELS]
       .sort((a, b) => (a.popularity ?? 999) - (b.popularity ?? 999))
@@ -58,7 +62,6 @@ export function ComparePage() {
   const handleAddModel = (slug: string) => {
     if (!slug) return;
     if (isUsingDefaults) {
-      // Materialize defaults into compareSlugs first, then add new one if room
       for (const s of defaultSlugs) addCompare(s);
     }
     addCompare(slug);
@@ -93,334 +96,327 @@ export function ComparePage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 space-y-6">
-      {/* Header */}
-      <header className="border-b border-[var(--border-hairline)] pb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
-            Side-by-Side Reference Matrix
-          </p>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-            Compare Models
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Compare up to 4 open-weights models across VRAM footprint, speed on your hardware,
-            architecture, license, and ready-to-run commands.
-          </p>
-        </div>
+    <div className="editorial-hero-wash">
+      <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 space-y-6">
+        {/* Crisp Minimal Header */}
+        <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+              Side-by-Side Comparison
+            </p>
+            <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
+              Compare Models
+            </h1>
+            <p className="m-0 max-w-2xl text-sm text-[var(--text-secondary)]">
+              Weigh up to 4 open-weights models on download size, speed, license, and run commands.
+            </p>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setHardwareModalOpen(true)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-        >
-          <Cpu size={14} className="text-[var(--link-wiki)]" aria-hidden="true" />
-          <span>Evaluating on {hardware.shortName}</span>
-        </button>
-      </header>
-
-      {/* Model Picker Bar */}
-      <section className="wiki-surface rounded-lg p-3.5 sm:p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <label htmlFor="compare-picker" className="text-xs font-semibold text-[var(--text-primary)]">
-            Add model ({models.length}/4):
-          </label>
-          <select
-            id="compare-picker"
-            value={pickerSlug}
-            disabled={models.length >= 4 || availableToAdd.length === 0}
-            onChange={(e) => handleAddModel(e.target.value)}
-            className="min-w-[200px] flex-1 max-w-sm rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs text-[var(--text-primary)] disabled:opacity-50"
-          >
-            <option value="">
-              {models.length >= 4
-                ? 'Maximum 4 models selected'
-                : 'Select a model to add…'}
-            </option>
-            {availableToAdd.map((m) => (
-              <option key={m.slug} value={m.slug}>
-                {m.name} ({m.publisher} · {formatParams(m.totalParamsB, m.activeParamsB, m.architecture)})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {models.length > 0 ? (
           <button
             type="button"
-            onClick={handleClearAll}
-            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            onClick={() => setHardwareModalOpen(true)}
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] sm:self-auto cursor-pointer"
           >
-            <Trash2 size={13} aria-hidden="true" />
-            <span>Clear all</span>
+            <Cpu size={13} className="text-[var(--link-wiki)]" aria-hidden="true" />
+            <span className="font-mono text-[11.5px]">{hardware.shortName}</span>
+            <span className="text-[var(--text-muted)]">· Switch</span>
           </button>
-        ) : null}
-      </section>
+        </header>
 
-      {isUsingDefaults && models.length > 0 ? (
-        <p className="m-0 text-xs text-[var(--text-muted)]">
-          Showing featured models to get started. Add or swap any models above, or click{' '}
-          <strong>+ Compare</strong> on any model card across the wiki.
-        </p>
-      ) : null}
+        {/* Picker Bar + Active Model Pills */}
+        <section className="editorial-card rounded-2xl p-4 space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <label htmlFor="compare-picker" className="text-xs font-semibold text-[var(--text-primary)]">
+                Add model ({models.length}/4)
+              </label>
+              <select
+                id="compare-picker"
+                value={pickerSlug}
+                disabled={models.length >= 4 || availableToAdd.length === 0}
+                onChange={(e) => handleAddModel(e.target.value)}
+                className="min-w-0 flex-1 basis-[200px] max-w-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none disabled:opacity-50"
+              >
+                <option value="">
+                  {models.length >= 4 ? 'Maximum 4 models selected' : 'Select a model to add…'}
+                </option>
+                {availableToAdd.map((m) => (
+                  <option key={m.slug} value={m.slug}>
+                    {m.name} ({m.publisher})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-      {/* Comparison Matrix or Empty State */}
-      {models.length === 0 ? (
-        <div className="wiki-surface rounded-lg px-6 py-12 text-center space-y-3">
-          <Scale size={28} className="mx-auto text-[var(--text-muted)]" aria-hidden="true" />
-          <p className="font-serif text-xl font-semibold text-[var(--text-primary)]">
-            Your comparison tray is empty
-          </p>
-          <p className="mx-auto max-w-md text-sm text-[var(--text-secondary)]">
-            Choose models from the dropdown above, or browse the encyclopedia and click{' '}
-            <strong>+ Compare</strong> on up to 4 models.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2 pt-1">
-            {defaultSlugs.length > 0 ? (
+            {models.length > 0 ? (
               <button
                 type="button"
-                onClick={() => setDismissedDefaults(false)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--link-wiki)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+                onClick={handleClearAll}
+                className="inline-flex items-center gap-1.5 self-start rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:self-auto cursor-pointer"
               >
-                <Plus size={13} aria-hidden="true" />
-                <span>Load suggested models</span>
+                <Trash2 size={12} aria-hidden="true" />
+                <span>Clear all</span>
               </button>
             ) : null}
-            <a
-              href="#/"
-              className="inline-flex items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline hover:bg-[var(--bg-subtle)]"
-            >
-              Browse Encyclopedia
-            </a>
           </div>
-        </div>
-      ) : (
-        <div className="wiki-surface overflow-hidden rounded-lg">
-          <div className="thin-scrollbar overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-                  <th className="w-40 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] align-top">
-                    Specification
-                  </th>
-                  {models.map((m) => (
-                    <th key={m.slug} className="min-w-[210px] px-4 py-3 align-top">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <a
-                            href={`#/model/${m.slug}`}
-                            className="font-serif text-base font-semibold wiki-link"
-                          >
-                            {m.name}
-                          </a>
-                          <div className="mt-0.5 font-normal text-[11px] text-[var(--text-muted)]">
-                            {getModalityMeta(m.modality).shortLabel} · {m.publisher}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveModel(m.slug)}
-                          aria-label={`Remove ${m.name} from comparison`}
-                          className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
-                        >
-                          <X size={14} aria-hidden="true" />
-                        </button>
-                      </div>
+
+          {models.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-hairline)] pt-3">
+              {models.map((m) => (
+                <span
+                  key={m.slug}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] pl-3 pr-1.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                >
+                  <span className="max-w-[180px] truncate">{m.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveModel(m.slug)}
+                    aria-label={`Remove ${m.name} from comparison`}
+                    className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <X size={11} aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+              {isUsingDefaults ? (
+                <span className="ml-1 text-[11px] text-[var(--text-muted)]">
+                  Suggested picks — swap anytime
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
+        {/* Matrix or Empty State */}
+        {models.length === 0 ? (
+          <div className="editorial-card rounded-2xl px-6 py-14 text-center space-y-3">
+            <Scale size={26} className="mx-auto text-[var(--text-muted)]" aria-hidden="true" />
+            <p className="m-0 font-serif text-xl font-semibold text-[var(--text-primary)]">
+              Nothing selected to compare
+            </p>
+            <p className="mx-auto m-0 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
+              Add models from the selector above or click <strong>Compare</strong> anywhere in the
+              library.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              {defaultSlugs.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setDismissedDefaults(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--link-wiki)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  <span>Load suggested models</span>
+                </button>
+              ) : null}
+              <a
+                href="#/library"
+                className="inline-flex items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline hover:bg-[var(--bg-subtle)]"
+              >
+                Browse Model Library
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div className="editorial-card overflow-hidden rounded-2xl">
+            <div className="thin-scrollbar overflow-x-auto">
+              <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70">
+                    <th className="w-40 px-4 py-4 align-top font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                      Overview
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
-                {/* Hardware Fit */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Fit on {hardware.shortName}
-                  </th>
-                  {models.map((m) => {
-                    const pair = pairingMap[m.slug];
-                    return (
-                      <td key={m.slug} className="px-4 py-3 align-top space-y-1">
-                        {pair ? (
-                          <>
-                            <FitBadge status={pair.bestStatus} size="sm" />
-                            <p className="m-0 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                              {pair.bestQuant.reason}
-                            </p>
-                          </>
-                        ) : null}
-                      </td>
-                    );
-                  })}
-                </tr>
+                    {models.map((m) => {
+                      const pair = pairingMap[m.slug];
+                      const friendlyLicense = getFriendlyLicense(m.licenseCategory, m.license);
+                      return (
+                        <th key={m.slug} className="min-w-[220px] px-4 py-4 align-top font-normal">
+                          <div className="space-y-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <a
+                                  href={`#/model/${m.slug}`}
+                                  className="font-serif text-lg font-semibold leading-snug text-[var(--text-primary)] no-underline hover:text-[var(--link-wiki)]"
+                                >
+                                  {m.name}
+                                </a>
+                                <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                                  {getModalityMeta(m.modality).shortLabel} · {m.publisher}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveModel(m.slug)}
+                                aria-label={`Remove ${m.name} from comparison`}
+                                className="rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                              >
+                                <X size={13} aria-hidden="true" />
+                              </button>
+                            </div>
 
-                {/* Best Quant & Total Memory */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Best Quant &amp; Memory
-                  </th>
-                  {models.map((m) => {
-                    const pair = pairingMap[m.slug];
-                    return (
-                      <td key={m.slug} className="px-4 py-3 align-top font-mono tabular-nums">
-                        {pair ? (
-                          <div className="space-y-0.5">
-                            <div className="font-semibold text-[var(--text-primary)]">
-                              {pair.bestQuant.format} · {formatGb(pair.bestQuant.memory.totalNeededGb)}
-                            </div>
-                            <div className="text-[11px] text-[var(--text-muted)]">
-                              Weights {formatGb(pair.bestQuant.memory.weightsGb)} + KV{' '}
-                              {formatGb(pair.bestQuant.memory.kvCacheGb)}
-                            </div>
+                            {/* Plain-English At-a-Glance Summary */}
+                            {pair ? (
+                              <div className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+                                <FitBadge status={pair.bestStatus} size="xs" />
+                                <div className="flex items-center gap-1.5 pt-0.5 text-[11.5px] text-[var(--text-primary)]">
+                                  <Gauge size={11} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+                                  <span className="font-medium">
+                                    {getFriendlySpeedText(pair.bestQuant, m.modality)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--text-secondary)]">
+                                  <Download size={11} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                                  <span>{getFriendlyDownloadSize(pair.bestQuant.diskGb)}</span>
+                                </div>
+                                <div className="text-[11px] text-[var(--text-muted)]">
+                                  {friendlyLicense.label}
+                                </div>
+                              </div>
+                            ) : null}
                           </div>
-                        ) : null}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Memory Needed
+                    </th>
+                    {models.map((m) => {
+                      const pair = pairingMap[m.slug];
+                      return (
+                        <td key={m.slug} className="px-4 py-3 align-top font-mono tabular-nums">
+                          {pair ? (
+                            <div className="space-y-0.5">
+                              <div className="font-semibold text-[var(--text-primary)]">
+                                {pair.bestQuant.format} · {formatGb(pair.bestQuant.memory.totalNeededGb)}
+                              </div>
+                              <div className="text-[11px] text-[var(--text-muted)]">
+                                Weights {formatGb(pair.bestQuant.memory.weightsGb)} + KV{' '}
+                                {formatGb(pair.bestQuant.memory.kvCacheGb)}
+                              </div>
+                            </div>
+                          ) : null}
+                        </td>
+                      );
+                    })}
+                  </tr>
+
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Architecture
+                    </th>
+                    {models.map((m) => (
+                      <td key={m.slug} className="px-4 py-3 align-top text-[var(--text-secondary)]">
+                        {m.architectureDetail}
                       </td>
-                    );
-                  })}
-                </tr>
+                    ))}
+                  </tr>
 
-                {/* Speed Tier */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Est. Speed
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top font-mono text-[var(--text-primary)]">
-                      {pairingMap[m.slug]?.bestQuant.speedLabel ?? '—'}
-                    </td>
-                  ))}
-                </tr>
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Parameters
+                    </th>
+                    {models.map((m) => (
+                      <td key={m.slug} className="px-4 py-3 align-top font-mono tabular-nums text-[var(--text-primary)]">
+                        {formatParams(m.totalParamsB, m.activeParamsB, m.architecture)}
+                      </td>
+                    ))}
+                  </tr>
 
-                {/* Publisher & Release */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Publisher &amp; Release
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top text-[var(--text-primary)]">
-                      <div>{m.publisher}</div>
-                      <div className="font-mono text-[11px] text-[var(--text-muted)]">
-                        {m.releaseDate} ({m.family})
-                      </div>
-                    </td>
-                  ))}
-                </tr>
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Max Context
+                    </th>
+                    {models.map((m) => (
+                      <td key={m.slug} className="px-4 py-3 align-top font-mono tabular-nums text-[var(--text-primary)]">
+                        {m.contextLength > 0
+                          ? `${formatContext(m.contextLength)} (${m.contextLength.toLocaleString()})`
+                          : 'N/A'}
+                      </td>
+                    ))}
+                  </tr>
 
-                {/* Architecture */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Architecture
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top text-[var(--text-secondary)]">
-                      {m.architectureDetail}
-                    </td>
-                  ))}
-                </tr>
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      License
+                    </th>
+                    {models.map((m) => {
+                      const friendly = getFriendlyLicense(m.licenseCategory, m.license);
+                      return (
+                        <td key={m.slug} className="px-4 py-3 align-top space-y-1">
+                          <div className="font-semibold text-[var(--text-primary)]">
+                            {friendly.label}
+                          </div>
+                          <div className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                            {m.license}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
 
-                {/* Total / Active Params */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Parameters
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top font-mono tabular-nums text-[var(--text-primary)]">
-                      {formatParams(m.totalParamsB, m.activeParamsB, m.architecture)}
-                    </td>
-                  ))}
-                </tr>
-
-                {/* Context Length */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Max Context
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top font-mono tabular-nums text-[var(--text-primary)]">
-                      {m.contextLength > 0
-                        ? `${formatContext(m.contextLength)} (${m.contextLength.toLocaleString()})`
-                        : 'N/A'}
-                    </td>
-                  ))}
-                </tr>
-
-                {/* License */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    License
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top space-y-1">
-                      <div className="font-mono font-medium text-[var(--text-primary)]">
-                        {m.license}
-                      </div>
-                      <div className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                        {m.commercialUse}
-                      </div>
-                    </td>
-                  ))}
-                </tr>
-
-                {/* Good For */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Good For
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top">
-                      <ul className="m-0 space-y-1.5 pl-3.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)] list-disc">
-                        {m.goodFor.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </td>
-                  ))}
-                </tr>
-
-                {/* Trade-offs */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Trade-offs
-                  </th>
-                  {models.map((m) => (
-                    <td key={m.slug} className="px-4 py-3 align-top">
-                      <ul className="m-0 space-y-1.5 pl-3.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)] list-disc">
-                        {m.tradeOffs.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </td>
-                  ))}
-                </tr>
-
-                {/* Primary Run Command */}
-                <tr>
-                  <th className="bg-[var(--bg-subtle)]/50 px-4 py-3 font-semibold text-[var(--text-secondary)] align-top">
-                    Primary Run Command
-                  </th>
-                  {models.map((m) => {
-                    const primary = getPrimaryCmd(m);
-                    return (
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Best For
+                    </th>
+                    {models.map((m) => (
                       <td key={m.slug} className="px-4 py-3 align-top">
-                        <div className="space-y-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-code)] p-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[10.5px] font-medium text-[var(--text-muted)]">
-                              {primary.label}
-                            </span>
-                            <CopyButton text={primary.cmd} size="xs" />
-                          </div>
-                          <pre className="thin-scrollbar max-w-[260px] overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--text-primary)] m-0">
-                            <code>{primary.cmd}</code>
-                          </pre>
-                        </div>
+                        <ul className="m-0 list-disc space-y-1 pl-3.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                          {m.goodFor.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
                       </td>
-                    );
-                  })}
-                </tr>
-              </tbody>
-            </table>
+                    ))}
+                  </tr>
+
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Trade-offs
+                    </th>
+                    {models.map((m) => (
+                      <td key={m.slug} className="px-4 py-3 align-top">
+                        <ul className="m-0 list-disc space-y-1 pl-3.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                          {m.tradeOffs.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </td>
+                    ))}
+                  </tr>
+
+                  <tr>
+                    <th className="bg-[var(--bg-subtle)]/40 px-4 py-3 align-top font-semibold text-[var(--text-secondary)]">
+                      Run Command
+                    </th>
+                    {models.map((m) => {
+                      const primary = getPrimaryCmd(m);
+                      return (
+                        <td key={m.slug} className="px-4 py-3 align-top">
+                          <div className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-code)] p-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] font-medium text-[var(--text-muted)]">
+                                {primary.label}
+                              </span>
+                              <CopyButton text={primary.cmd} size="xs" />
+                            </div>
+                            <pre className="thin-scrollbar m-0 max-w-[260px] overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                              <code>{primary.cmd}</code>
+                            </pre>
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

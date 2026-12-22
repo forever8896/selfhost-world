@@ -3,10 +3,11 @@ import { ArrowRight, BookA, BookOpen, FileText, Search, X } from 'lucide-react';
 import { ALL_MODELS } from '../data/models';
 import { ALL_GUIDES } from '../data/guides';
 import { GLOSSARY_ENTRIES } from '../data/glossary';
+import type { FitStatus } from '../types/hardware';
 import { searchGuides, searchModels } from '../lib/search';
+import { getFriendlyDownloadSize } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
-import { FitBadge } from './FitBadge';
-import { formatParams, getModalityMeta } from './formatters';
+import { getModalityMeta } from './formatters';
 
 interface SearchResultItem {
   kind: 'model' | 'guide' | 'glossary';
@@ -15,7 +16,23 @@ interface SearchResultItem {
   subtitle: string;
   meta: string;
   slug: string;
+  fitStatus?: FitStatus;
+  downloadLabel?: string;
 }
+
+const FIT_DOT_CLASS: Record<FitStatus, string> = {
+  'runs-great': 'bg-emerald-500',
+  'tight-fit': 'bg-amber-500',
+  'partial-offload': 'bg-orange-500',
+  'wont-fit': 'bg-rose-500',
+};
+
+const FIT_LABEL_SHORT: Record<FitStatus, string> = {
+  'runs-great': 'Great fit',
+  'tight-fit': 'Tight fit',
+  'partial-offload': 'Spills to RAM',
+  'wont-fit': 'Too large',
+};
 
 export function SearchModal() {
   const { searchModalOpen, setSearchModalOpen, pairingMap, hardware } = useWiki();
@@ -31,36 +48,41 @@ export function SearchModal() {
     }
   }, [searchModalOpen]);
 
-  const results = useMemo<SearchResultItem[]>(() => {
+  const { modelItems, guideItems, glossaryItems, flatResults } = useMemo(() => {
     const q = query.trim();
     const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
 
-    const matchedModels = (q
+    const models: SearchResultItem[] = (q
       ? searchModels(ALL_MODELS, q)
       : [...ALL_MODELS].sort((a, b) => (a.popularity ?? 999) - (b.popularity ?? 999))
     )
-      .slice(0, 10)
-      .map((m) => ({
-        kind: 'model' as const,
-        href: `#/model/${m.slug}`,
-        title: m.name,
-        subtitle: m.summary,
-        meta: `${m.publisher} · ${getModalityMeta(m.modality).shortLabel} · ${formatParams(m.totalParamsB, m.activeParamsB, m.architecture)}`,
-        slug: m.slug,
-      }));
+      .slice(0, q ? 8 : 6)
+      .map((m) => {
+        const pair = pairingMap[m.slug];
+        return {
+          kind: 'model' as const,
+          href: `#/model/${m.slug}`,
+          title: m.name,
+          subtitle: m.summary,
+          meta: `${m.publisher} · ${getModalityMeta(m.modality).shortLabel}`,
+          slug: m.slug,
+          fitStatus: pair?.bestStatus,
+          downloadLabel: pair ? getFriendlyDownloadSize(pair.bestQuant.diskGb).replace(' download', '') : undefined,
+        };
+      });
 
-    const matchedGuides = (q ? searchGuides(ALL_GUIDES, q) : ALL_GUIDES)
-      .slice(0, 6)
+    const guides: SearchResultItem[] = (q ? searchGuides(ALL_GUIDES, q) : ALL_GUIDES)
+      .slice(0, q ? 4 : 3)
       .map((g) => ({
         kind: 'guide' as const,
         href: `#/guide/${g.slug}`,
         title: g.title,
         subtitle: g.summary,
-        meta: `Guide · ${g.category} · ${g.readingTimeMin} min read`,
+        meta: `${g.category} · ${g.readingTimeMin} min read`,
         slug: g.slug,
       }));
 
-    const matchedGlossary = GLOSSARY_ENTRIES.filter((entry) => {
+    const glossary: SearchResultItem[] = GLOSSARY_ENTRIES.filter((entry) => {
       if (tokens.length === 0) return true;
       const hay = `${entry.term} ${entry.slug} ${entry.category} ${entry.shortDef} ${entry.explanation}`.toLowerCase();
       return tokens.every((t) => hay.includes(t));
@@ -73,18 +95,23 @@ export function SearchModal() {
         if (aExact !== bExact) return bExact - aExact;
         return a.term.localeCompare(b.term);
       })
-      .slice(0, q ? 6 : 4)
+      .slice(0, q ? 4 : 3)
       .map((entry) => ({
         kind: 'glossary' as const,
         href: '#/glossary',
         title: entry.term,
         subtitle: entry.shortDef,
-        meta: `Glossary · ${entry.category}`,
+        meta: entry.category,
         slug: entry.slug,
       }));
 
-    return [...matchedModels, ...matchedGuides, ...matchedGlossary];
-  }, [query]);
+    return {
+      modelItems: models,
+      guideItems: guides,
+      glossaryItems: glossary,
+      flatResults: [...models, ...guides, ...glossary],
+    };
+  }, [query, pairingMap]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -97,27 +124,100 @@ export function SearchModal() {
         setSearchModalOpen(false);
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIndex((i) => (results.length > 0 ? (i + 1) % results.length : 0));
+        setActiveIndex((i) => (flatResults.length > 0 ? (i + 1) % flatResults.length : 0));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIndex((i) =>
-          results.length > 0 ? (i - 1 + results.length) % results.length : 0
+          flatResults.length > 0 ? (i - 1 + flatResults.length) % flatResults.length : 0
         );
-      } else if (e.key === 'Enter' && results[activeIndex]) {
+      } else if (e.key === 'Enter' && flatResults[activeIndex]) {
         e.preventDefault();
-        window.location.hash = results[activeIndex].href;
+        window.location.hash = flatResults[activeIndex].href;
         setSearchModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchModalOpen, results, activeIndex, setSearchModalOpen]);
+  }, [searchModalOpen, flatResults, activeIndex, setSearchModalOpen]);
 
   if (!searchModalOpen) return null;
 
+  const renderGroup = (
+    heading: string,
+    items: SearchResultItem[],
+    startOffset: number
+  ) => {
+    if (items.length === 0) return null;
+    return (
+      <div className="py-1.5">
+        <div className="px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          {heading}
+        </div>
+        <div className="space-y-0.5 px-2">
+          {items.map((item, localIdx) => {
+            const idx = startOffset + localIdx;
+            const isActive = idx === activeIndex;
+            return (
+              <a
+                key={`${item.kind}-${item.slug}`}
+                href={item.href}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => setSearchModalOpen(false)}
+                className={`flex min-w-0 items-center justify-between gap-3 rounded-xl px-2.5 py-2 no-underline transition-colors ${
+                  isActive ? 'bg-[var(--bg-subtle)]' : 'hover:bg-[var(--bg-subtle)]/65'
+                }`}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-muted)]">
+                    {item.kind === 'model' ? (
+                      <BookOpen size={13} aria-hidden="true" />
+                    ) : item.kind === 'guide' ? (
+                      <FileText size={13} aria-hidden="true" />
+                    ) : (
+                      <BookA size={13} aria-hidden="true" />
+                    )}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                        {item.title}
+                      </span>
+                      {item.fitStatus ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${FIT_DOT_CLASS[item.fitStatus]}`}
+                            aria-hidden="true"
+                          />
+                          <span className="hidden sm:inline">{FIT_LABEL_SHORT[item.fitStatus]}</span>
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="m-0 truncate text-[11.5px] text-[var(--text-muted)]">
+                      {item.meta}
+                      {item.downloadLabel ? ` · ${item.downloadLabel}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <ArrowRight
+                  size={13}
+                  className={`shrink-0 transition-opacity ${
+                    isActive ? 'text-[var(--link-wiki)] opacity-100' : 'text-[var(--text-muted)] opacity-0 sm:opacity-40'
+                  }`}
+                  aria-hidden="true"
+                />
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-14 sm:px-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 backdrop-blur-xs px-3 pt-12 sm:px-4 sm:pt-20"
       role="dialog"
       aria-modal="true"
       aria-label="Instant encyclopedia search"
@@ -125,16 +225,16 @@ export function SearchModal() {
         if (e.target === e.currentTarget) setSearchModalOpen(false);
       }}
     >
-      <div className="flex max-h-[78vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
-        {/* Search Input */}
-        <div className="flex items-center gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3">
-          <Search size={17} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+      <div className="flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
+        {/* Input Bar */}
+        <div className="flex items-center gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3.5">
+          <Search size={16} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search models, guides, runtimes, or glossary terms…"
+            placeholder="Search models, guides, or terms…"
             className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {query ? (
@@ -142,7 +242,7 @@ export function SearchModal() {
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search query"
-              className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -151,82 +251,42 @@ export function SearchModal() {
             type="button"
             onClick={() => setSearchModalOpen(false)}
             aria-label="Close search"
-            className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="shrink-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            ESC
+            esc
           </button>
         </div>
 
-        {/* Results */}
-        <div className="thin-scrollbar flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]">
-          {results.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-[var(--text-secondary)]">
-              No models, guides, or glossary terms matched{' '}
-              <span className="font-mono text-[var(--text-primary)]">"{query}"</span>.
+        {/* Grouped Minimal Results */}
+        <div className="thin-scrollbar flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]/70">
+          {flatResults.length === 0 ? (
+            <div className="px-4 py-12 text-center space-y-1">
+              <p className="m-0 text-sm font-medium text-[var(--text-primary)]">
+                No matches for &ldquo;{query}&rdquo;
+              </p>
+              <p className="m-0 text-xs text-[var(--text-muted)]">
+                Try searching a model name, task, runtime, or concept.
+              </p>
             </div>
           ) : (
-            results.map((item, idx) => {
-              const isActive = idx === activeIndex;
-              const pairing = item.kind === 'model' ? pairingMap[item.slug] : null;
-              return (
-                <a
-                  key={`${item.kind}-${item.slug}`}
-                  href={item.href}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => setSearchModalOpen(false)}
-                  className={`flex items-start justify-between gap-3 px-4 py-3 no-underline transition-colors ${
-                    isActive ? 'bg-[var(--bg-subtle)]' : 'hover:bg-[var(--bg-subtle)]/60'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
-                      {item.kind === 'model' ? (
-                        <BookOpen size={15} aria-hidden="true" />
-                      ) : item.kind === 'guide' ? (
-                        <FileText size={15} aria-hidden="true" />
-                      ) : (
-                        <BookA size={15} aria-hidden="true" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-serif text-base font-semibold text-[var(--text-primary)]">
-                          {item.title}
-                        </span>
-                        {pairing ? (
-                          <FitBadge
-                            status={pairing.bestStatus}
-                            size="xs"
-                            detail={pairing.bestQuant.format}
-                          />
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                        {item.meta}
-                      </p>
-                      <p className="mt-1 line-clamp-1 text-xs text-[var(--text-secondary)]">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    size={14}
-                    className="mt-1 shrink-0 text-[var(--text-muted)]"
-                    aria-hidden="true"
-                  />
-                </a>
-              );
-            })
+            <>
+              {renderGroup('Models', modelItems, 0)}
+              {renderGroup('Guides', guideItems, modelItems.length)}
+              {renderGroup('Glossary', glossaryItems, modelItems.length + guideItems.length)}
+            </>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-[11px] text-[var(--text-muted)]">
-          <span>
-            Live fit badges shown for <strong className="font-mono text-[var(--text-primary)]">{hardware.shortName}</strong>
+        {/* Minimal Command Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
+          <span className="truncate">
+            Paired to{' '}
+            <strong className="font-mono font-medium text-[var(--text-primary)]">
+              {hardware.shortName}
+            </strong>
           </span>
-          <span className="hidden sm:inline font-mono">
-            ↑↓ Navigate · ↵ Open · Esc Close
+          <span className="hidden sm:inline font-mono text-[10.5px]">
+            ↑↓ navigate · ↵ open · esc close
           </span>
         </div>
       </div>
