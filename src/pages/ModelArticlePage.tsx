@@ -7,18 +7,32 @@ import {
   ChevronDown,
   ChevronRight,
   Cpu,
+  Download,
   ExternalLink,
+  Gauge,
   Plus,
   Scale,
+  Sparkles,
   Tag,
+  Terminal,
 } from 'lucide-react';
 import type { ModelEntry } from '../types/model';
-import { getModelBySlug } from '../data/models';
+import { ALL_MODELS, getModelBySlug } from '../data/models';
 import { useWiki } from '../context/WikiContext';
 import { evaluateQuantFit } from '../lib/pairing';
+import {
+  findFittingAlternatives,
+  getFriendlyDownloadSize,
+  getFriendlyFitSummary,
+  getFriendlyLicense,
+  getFriendlySpeedText,
+  getOneLineRunCommand,
+} from '../lib/plainEnglish';
+import { CopyButton } from '../components/CopyButton';
 import { FitBadge } from '../components/FitBadge';
 import { MemoryBar } from '../components/MemoryBar';
 import { RuntimeRecipes } from '../components/RuntimeRecipes';
+import { TermHint } from '../components/TermHint';
 import {
   CONTEXT_OPTIONS,
   KV_OPTIONS,
@@ -81,6 +95,36 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         .map((s) => getModelBySlug(s))
         .filter((m): m is ModelEntry => Boolean(m)),
     [model.relatedSlugs]
+  );
+
+  const friendlyFit = useMemo(
+    () => getFriendlyFitSummary(model, selectedEval, hardware),
+    [model, selectedEval, hardware]
+  );
+  const friendlySpeed = useMemo(
+    () => getFriendlySpeedText(selectedEval, model.modality),
+    [selectedEval, model.modality]
+  );
+  const friendlyDownload = useMemo(
+    () => getFriendlyDownloadSize(selectedQuant.diskGb),
+    [selectedQuant.diskGb]
+  );
+  const friendlyLicense = useMemo(
+    () => getFriendlyLicense(model.licenseCategory, model.license),
+    [model.licenseCategory, model.license]
+  );
+  const oneLineCmd = useMemo(
+    () => getOneLineRunCommand(model, selectedQuant, hardware),
+    [model, selectedQuant, hardware]
+  );
+  const showAlternatives =
+    selectedEval.status === 'wont-fit' || selectedEval.status === 'partial-offload';
+  const fittingAlternatives = useMemo(
+    () =>
+      showAlternatives
+        ? findFittingAlternatives(model, ALL_MODELS, hardware, prefs, 3)
+        : [],
+    [showAlternatives, model, hardware, prefs]
   );
 
   const isComparing = compareSlugs.includes(model.slug);
@@ -148,7 +192,12 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           </dd>
         </div>
         <div className="grid grid-cols-[110px_1fr] gap-2 px-4 py-2">
-          <dt className="font-medium text-[var(--text-muted)]">Architecture</dt>
+          <dt className="font-medium text-[var(--text-muted)]">
+            <TermHint
+              termSlug={model.architecture === 'moe' ? 'moe' : 'architecture'}
+              label="Architecture"
+            />
+          </dt>
           <dd className="text-[var(--text-primary)]">{model.architectureDetail}</dd>
         </div>
         <div className="grid grid-cols-[110px_1fr] gap-2 px-4 py-2">
@@ -158,21 +207,31 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           </dd>
         </div>
         <div className="grid grid-cols-[110px_1fr] gap-2 px-4 py-2">
-          <dt className="font-medium text-[var(--text-muted)]">Active Params</dt>
+          <dt className="font-medium text-[var(--text-muted)]">
+            {model.architecture === 'moe' ? (
+              <TermHint termSlug="moe" label="Active Params" />
+            ) : (
+              'Active Params'
+            )}
+          </dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
             {formatParams(model.activeParamsB)}
             {model.architecture === 'moe' ? ' (MoE)' : ' (Dense)'}
           </dd>
         </div>
         <div className="grid grid-cols-[110px_1fr] gap-2 px-4 py-2">
-          <dt className="font-medium text-[var(--text-muted)]">Max Context</dt>
+          <dt className="font-medium text-[var(--text-muted)]">
+            <TermHint termSlug="context-length" label="Max Context" />
+          </dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
             {isTokenModel ? `${model.contextLength.toLocaleString()} (${formatContext(model.contextLength)})` : 'N/A'}
           </dd>
         </div>
         {model.kvCacheGbPer8k > 0 ? (
           <div className="grid grid-cols-[110px_1fr] gap-2 px-4 py-2">
-            <dt className="font-medium text-[var(--text-muted)]">KV Cache / 8K</dt>
+            <dt className="font-medium text-[var(--text-muted)]">
+              <TermHint termSlug="kv-cache" label="KV Cache / 8K" />
+            </dt>
             <dd className="font-mono tabular-nums text-[var(--text-primary)]">
               ~{formatGb(model.kvCacheGbPer8k)} (FP16)
             </dd>
@@ -350,8 +409,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               </div>
             </div>
 
-            {/* Live Status Banner */}
-            <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-2">
+            {/* Warm Plain-English Verdict Banner */}
+            <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <FitBadge status={selectedEval.status} size="md" detail={selectedQuant.format} />
@@ -365,15 +424,84 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   {selectedEval.speedLabel}
                 </span>
               </div>
-              <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {selectedEval.reason}
-              </p>
+
+              <div className="space-y-1">
+                <p className="m-0 font-serif text-lg font-semibold leading-snug text-[var(--text-primary)]">
+                  {friendlyFit.headline}
+                </p>
+                <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {friendlyFit.subtext}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-2.5 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
+                  <Gauge size={12} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+                  <span>{friendlySpeed}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
+                  <Download size={12} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+                  <span>{friendlyDownload}</span>
+                </span>
+              </div>
+
+              {selectedEval.status === 'runs-great' || selectedEval.status === 'tight-fit' ? (
+                <div className="flex min-w-0 items-center justify-between gap-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-code)] px-2.5 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Terminal size={12} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span className="hidden shrink-0 font-mono text-[10.5px] font-medium text-[var(--text-muted)] sm:inline">
+                      {oneLineCmd.runtimeLabel}:
+                    </span>
+                    <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[11.5px] text-[var(--text-primary)]">
+                      {oneLineCmd.command}
+                    </code>
+                  </div>
+                  <CopyButton text={oneLineCmd.command} size="xs" />
+                </div>
+              ) : null}
             </div>
+
+            {/* Smart Fitting Alternatives when too large or spilling to RAM */}
+            {showAlternatives && fittingAlternatives.length > 0 ? (
+              <div className="rounded-md border border-[var(--link-wiki)]/35 bg-[var(--link-wiki)]/5 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles size={14} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+                  <h3 className="m-0 font-serif text-base font-semibold text-[var(--text-primary)]">
+                    Models Like This That Run Smoothly on Your {hardware.shortName}
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {fittingAlternatives.map(({ model: alt, pairing: altPairing }) => (
+                    <a
+                      key={alt.slug}
+                      href={`#/model/${alt.slug}`}
+                      className="flex min-w-0 flex-col justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 no-underline transition-colors hover:border-[var(--link-wiki)]"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <span className="font-serif text-sm font-semibold leading-snug text-[var(--text-primary)]">
+                            {alt.name}
+                          </span>
+                          <FitBadge status={altPairing.bestStatus} size="xs" />
+                        </div>
+                        <p className="m-0 font-mono text-[10.5px] text-[var(--text-muted)]">
+                          {formatParams(alt.totalParamsB, alt.activeParamsB, alt.architecture)} ·{' '}
+                          {getFriendlyDownloadSize(altPairing.bestQuant.diskGb)}
+                        </p>
+                      </div>
+                      <p className="m-0 text-[11px] font-medium text-[var(--text-secondary)]">
+                        {getFriendlySpeedText(altPairing.bestQuant, alt.modality)}
+                      </p>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {/* Quantization Tier Selector */}
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                Select Quantization Tier
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                <TermHint termSlug="quantization" label="Select Quantization Tier" />
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {allQuantEvals.map((qe) => {
@@ -415,8 +543,11 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             {isTokenModel ? (
               <div className="grid gap-3 border-t border-[var(--border-hairline)] pt-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                    Context Window (max {formatContext(model.contextLength)})
+                  <span className="flex items-center gap-1 text-xs font-semibold text-[var(--text-primary)]">
+                    <TermHint
+                      termSlug="context-length"
+                      label={`Context Window (max ${formatContext(model.contextLength)})`}
+                    />
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {availableContexts.map((opt) => {
@@ -440,8 +571,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                    KV Cache Precision
+                  <span className="flex items-center gap-1 text-xs font-semibold text-[var(--text-primary)]">
+                    <TermHint termSlug="kv-cache" label="KV Cache Precision" />
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {KV_OPTIONS.map((opt) => {
@@ -560,8 +691,9 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           {/* Quantization & Memory Matrix */}
           <section id="quantization-matrix" className="space-y-3 scroll-mt-20">
             <div className="border-b border-[var(--border-hairline)] pb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-serif text-2xl font-semibold text-[var(--text-primary)]">
-                Quantization &amp; Memory Matrix
+              <h2 className="flex flex-wrap items-center gap-2 font-serif text-2xl font-semibold text-[var(--text-primary)]">
+                <span>Quantization &amp; Memory Matrix</span>
+                <TermHint termSlug="quantization" className="text-xs font-sans font-normal" />
               </h2>
               <span className="text-xs text-[var(--text-muted)]">
                 Click any row to update the memory chart &amp; run commands above
@@ -661,11 +793,19 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             </div>
             <div className="wiki-subtle flex items-start gap-2.5 rounded-lg p-3.5 text-xs">
               <Scale size={15} className="mt-0.5 shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <p className="m-0 font-semibold text-[var(--text-primary)]">
-                  License: {model.license}
-                </p>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="m-0 font-semibold text-[var(--text-primary)]">
+                    {friendlyLicense.label}
+                  </p>
+                  <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
+                    {model.license}
+                  </span>
+                </div>
                 <p className="m-0 leading-relaxed text-[var(--text-secondary)]">
+                  {friendlyLicense.detail}
+                </p>
+                <p className="m-0 leading-relaxed text-[var(--text-muted)]">
                   {model.commercialUse}
                 </p>
               </div>
