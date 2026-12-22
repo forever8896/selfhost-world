@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(process.cwd());
 const SCREENSHOT_DIR = path.join(ROOT, '.qa-screenshots');
-const PORT = 4179;
+const PORT = Number(process.env.E2E_PORT || 4191);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
