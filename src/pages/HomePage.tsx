@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Modality, ModelEntry } from '../types/model';
-import type { FitStatus } from '../types/hardware';
+import type { FitStatus, HostOS } from '../types/hardware';
 import { INTERFACE_CHOICES, type InterfaceChoiceId } from '../types/cart';
 import { ALL_MODELS, MODEL_BY_SLUG, getModelsByModality } from '../data/models';
 import { useWiki } from '../context/WikiContext';
@@ -124,6 +124,226 @@ const CATALOG_CATEGORIES: CatalogCategory[] = [
 ];
 
 const VALID_CATALOG_CATEGORIES = new Set<string>(CATALOG_CATEGORIES.map((c) => c.id));
+
+const OS_OPTIONS: { id: HostOS; label: string }[] = [
+  { id: 'macos', label: 'macOS' },
+  { id: 'linux', label: 'Linux' },
+  { id: 'windows', label: 'Windows' },
+];
+
+interface StackColorTheme {
+  topEdge: string;
+  hoverGlow: string;
+  iconTile: string;
+  ifaceBadge: string;
+  capPill: string;
+}
+
+const DEFAULT_STACK_THEME: StackColorTheme = {
+  topEdge: 'border-t-[3px] border-t-blue-500',
+  hoverGlow:
+    'hover:border-blue-500/40 hover:shadow-[0_14px_34px_-14px_rgba(37,99,235,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(59,130,246,0.28)]',
+  iconTile:
+    'border-blue-500/20 bg-blue-500/10 text-blue-600 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-400',
+  ifaceBadge:
+    'border-blue-500/20 bg-blue-500/[0.08] text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-300',
+  capPill:
+    'border-blue-500/15 bg-blue-500/[0.05] text-blue-800 dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-200',
+};
+
+const STACK_THEME_MAP: Record<string, StackColorTheme> = {
+  'everyday-complete': DEFAULT_STACK_THEME,
+  'coding-studio': {
+    topEdge: 'border-t-[3px] border-t-emerald-500',
+    hoverGlow:
+      'hover:border-emerald-500/40 hover:shadow-[0_14px_34px_-14px_rgba(5,150,105,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(16,185,129,0.28)]',
+    iconTile:
+      'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-400',
+    ifaceBadge:
+      'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300',
+    capPill:
+      'border-emerald-500/15 bg-emerald-500/[0.05] text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-200',
+  },
+  'private-research': {
+    topEdge: 'border-t-[3px] border-t-amber-500',
+    hoverGlow:
+      'hover:border-amber-500/40 hover:shadow-[0_14px_34px_-14px_rgba(217,119,6,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(245,158,11,0.28)]',
+    iconTile:
+      'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-400',
+    ifaceBadge:
+      'border-amber-500/20 bg-amber-500/[0.08] text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300',
+    capPill:
+      'border-amber-500/15 bg-amber-500/[0.06] text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200',
+  },
+  'creator-multimodal': {
+    topEdge: 'border-t-[3px] border-t-rose-500',
+    hoverGlow:
+      'hover:border-rose-500/40 hover:shadow-[0_14px_34px_-14px_rgba(225,29,72,0.2)] dark:hover:shadow-[0_16px_38px_-14px_rgba(244,63,94,0.26)]',
+    iconTile:
+      'border-rose-500/20 bg-rose-500/10 text-rose-600 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-400',
+    ifaceBadge:
+      'border-rose-500/20 bg-rose-500/[0.08] text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300',
+    capPill:
+      'border-rose-500/15 bg-rose-500/[0.05] text-rose-800 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-200',
+  },
+  'build-your-own': {
+    topEdge: 'border-t-[3px] border-t-cyan-500',
+    hoverGlow:
+      'hover:border-cyan-500/40 hover:shadow-[0_14px_34px_-14px_rgba(13,148,136,0.22)] dark:hover:shadow-[0_16px_38px_-14px_rgba(6,182,212,0.28)]',
+    iconTile:
+      'border-cyan-500/20 bg-cyan-500/10 text-cyan-600 dark:border-cyan-400/25 dark:bg-cyan-500/15 dark:text-cyan-400',
+    ifaceBadge:
+      'border-cyan-500/20 bg-cyan-500/[0.08] text-cyan-800 dark:border-cyan-400/25 dark:bg-cyan-500/15 dark:text-cyan-300',
+    capPill:
+      'border-cyan-500/15 bg-cyan-500/[0.05] text-cyan-800 dark:border-cyan-400/20 dark:bg-cyan-500/10 dark:text-cyan-200',
+  },
+};
+
+interface CategoryColorTheme {
+  dot: string;
+  activeTab: string;
+  inactiveHover: string;
+  cardHover: string;
+}
+
+const CATEGORY_COLOR_MAP: Record<CatalogCategoryId, CategoryColorTheme> = {
+  llm: {
+    dot: 'bg-blue-500',
+    activeTab: 'border-blue-600 bg-blue-600 text-white shadow-xs shadow-blue-600/25',
+    inactiveHover: 'hover:border-blue-500/40 hover:text-blue-700 dark:hover:text-blue-300',
+    cardHover: 'hover:border-blue-500/40',
+  },
+  coding: {
+    dot: 'bg-emerald-500',
+    activeTab: 'border-emerald-600 bg-emerald-600 text-white shadow-xs shadow-emerald-600/25',
+    inactiveHover: 'hover:border-emerald-500/40 hover:text-emerald-700 dark:hover:text-emerald-300',
+    cardHover: 'hover:border-emerald-500/40',
+  },
+  reasoning: {
+    dot: 'bg-indigo-500',
+    activeTab: 'border-indigo-600 bg-indigo-600 text-white shadow-xs shadow-indigo-600/25',
+    inactiveHover: 'hover:border-indigo-500/40 hover:text-indigo-700 dark:hover:text-indigo-300',
+    cardHover: 'hover:border-indigo-500/40',
+  },
+  vision: {
+    dot: 'bg-teal-500',
+    activeTab: 'border-teal-600 bg-teal-600 text-white shadow-xs shadow-teal-600/25',
+    inactiveHover: 'hover:border-teal-500/40 hover:text-teal-700 dark:hover:text-teal-300',
+    cardHover: 'hover:border-teal-500/40',
+  },
+  audio: {
+    dot: 'bg-amber-500',
+    activeTab: 'border-amber-600 bg-amber-600 text-white shadow-xs shadow-amber-600/25',
+    inactiveHover: 'hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-300',
+    cardHover: 'hover:border-amber-500/40',
+  },
+  image: {
+    dot: 'bg-rose-500',
+    activeTab: 'border-rose-600 bg-rose-600 text-white shadow-xs shadow-rose-600/25',
+    inactiveHover: 'hover:border-rose-500/40 hover:text-rose-700 dark:hover:text-rose-300',
+    cardHover: 'hover:border-rose-500/40',
+  },
+  embedding: {
+    dot: 'bg-cyan-500',
+    activeTab: 'border-cyan-600 bg-cyan-600 text-white shadow-xs shadow-cyan-600/25',
+    inactiveHover: 'hover:border-cyan-500/40 hover:text-cyan-700 dark:hover:text-cyan-300',
+    cardHover: 'hover:border-cyan-500/40',
+  },
+  video: {
+    dot: 'bg-orange-500',
+    activeTab: 'border-orange-600 bg-orange-600 text-white shadow-xs shadow-orange-600/25',
+    inactiveHover: 'hover:border-orange-500/40 hover:text-orange-700 dark:hover:text-orange-300',
+    cardHover: 'hover:border-orange-500/40',
+  },
+};
+
+const TERMINAL_CMD_TOKENS = new Set([
+  'ollama',
+  'brew',
+  'winget',
+  'curl',
+  'uvx',
+  'pip',
+  'npm',
+  'python3',
+  'open',
+  'echo',
+  'command',
+  'sh',
+  'pull',
+  'install',
+  'serve',
+  'run',
+  'i',
+  'opencode',
+]);
+
+const TERMINAL_MODEL_TOKENS = new Set([
+  'faster-whisper',
+  'kokoro',
+  'soundfile',
+  'open-webui',
+  'opencode-ai',
+  'lm-studio',
+  'anythingllm',
+  'Ollama.Ollama',
+  '"LM',
+  'Studio"',
+  '"AnythingLLM"',
+  'http.server',
+]);
+
+function renderHighlightedCommand(command: string) {
+  const parts = command.split(/(\s+)/);
+  return parts.map((part, idx) => {
+    if (!part || /^\s+$/.test(part)) {
+      return <span key={idx}>{part}</span>;
+    }
+    if (part === '&&' || part === '||' || part === '|' || part === '&' || part === '>/dev/null') {
+      return (
+        <span key={idx} className="text-slate-500">
+          {part}
+        </span>
+      );
+    }
+    if (part.includes('http://') || part.includes('https://') || part.startsWith('OLLAMA_')) {
+      return (
+        <span key={idx} className="text-teal-300">
+          {part}
+        </span>
+      );
+    }
+    if (TERMINAL_CMD_TOKENS.has(part)) {
+      return (
+        <span key={idx} className="font-medium text-sky-300">
+          {part}
+        </span>
+      );
+    }
+    if (
+      TERMINAL_MODEL_TOKENS.has(part) ||
+      (part.includes(':') && !part.startsWith('-'))
+    ) {
+      return (
+        <span key={idx} className="text-amber-300">
+          {part}
+        </span>
+      );
+    }
+    if (part.startsWith('-')) {
+      return (
+        <span key={idx} className="text-slate-400">
+          {part}
+        </span>
+      );
+    }
+    return (
+      <span key={idx} className="text-slate-200">
+        {part}
+      </span>
+    );
+  });
+}
 
 const STACK_GRAPHIC_MAP: Record<string, PlaybookGraphicKind> = {
   'everyday-complete': 'message',
@@ -319,6 +539,7 @@ function triggerTextDownload(filename: string, content: string, mimeType: string
 export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageProps) {
   const {
     hardware,
+    setHardware,
     prefs,
     pairingMap,
     cartModelSlugs,
@@ -504,15 +725,21 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
         />
 
         <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-9 text-center sm:px-6 sm:pt-16 sm:pb-12">
-          <p className="ow-animate-in inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 px-3.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--text-secondary)] shadow-2xs sm:text-[11px] sm:tracking-[0.11em]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+          <p className="ow-animate-in inline-flex max-w-full items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/[0.07] px-3.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-blue-700 shadow-2xs dark:border-blue-400/25 dark:bg-blue-500/[0.12] dark:text-blue-300 sm:text-[11px] sm:tracking-[0.11em]">
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
             <span className="min-w-0">
               OPENWEIGHTS · {ALL_MODELS.length} OPEN MODELS · 9 MODALITIES · 100% LOCAL
             </span>
           </p>
 
           <h1 className="ow-animate-in mx-auto mt-5 max-w-4xl font-display text-4xl font-bold tracking-[-0.04em] leading-[1.02] text-[var(--text-primary)] sm:text-6xl lg:text-[64px]">
-            The Open-Source AI Atlas.
+            The Open-Source{' '}
+            <span className="bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-teal-300 dark:to-emerald-400">
+              AI Atlas.
+            </span>
           </h1>
 
           <p className="ow-animate-in mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-lg">
@@ -539,7 +766,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
         <div className="mb-10 sm:mb-12">
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-600 dark:text-blue-400">
                 STEP 1 · RECOMMENDED LOCAL STACKS FOR YOUR COMPUTER
               </p>
               <h2 className="mt-1.5 font-display text-2xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[30px]">
@@ -556,6 +783,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             {recommendedStacks.map((stack, index) => {
               const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
               const graphicKind = STACK_GRAPHIC_MAP[stack.id] ?? 'message';
+              const stackTheme = STACK_THEME_MAP[stack.id] ?? DEFAULT_STACK_THEME;
               const resolvedModels = stack.modelSlugs
                 .map((slug) => MODEL_BY_SLUG[slug])
                 .filter((m): m is ModelEntry => Boolean(m));
@@ -570,17 +798,25 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 <div
                   key={stack.id}
                   className={`editorial-card ow-card-hover flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:p-5 ${
-                    index < 3 ? 'lg:col-span-2' : 'lg:col-span-3'
-                  } ${active ? 'ow-selected-ring bg-[var(--bg-surface)]' : ''}`}
+                    stackTheme.topEdge
+                  } ${stackTheme.hoverGlow} ${index < 3 ? 'lg:col-span-2' : 'lg:col-span-3'} ${
+                    active
+                      ? 'ring-2 ring-emerald-500/35 bg-[var(--bg-surface)] dark:ring-emerald-400/35'
+                      : ''
+                  }`}
                 >
                   <div>
                     {/* Header row: miniature graphic + interface/size pill */}
                     <div className="flex items-start justify-between gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 text-[var(--text-primary)]">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${stackTheme.iconTile}`}
+                      >
                         <PlaybookMiniGraphic kind={graphicKind} className="h-8 w-8" />
                       </span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold ${stackTheme.ifaceBadge}`}
+                        >
                           {ifaceName}
                         </span>
                         <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-muted)] tabular-nums">
@@ -602,7 +838,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       {stack.includes.map((cap) => (
                         <span
                           key={cap}
-                          className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${stackTheme.capPill}`}
                         >
                           {cap}
                         </span>
@@ -642,8 +878,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       onClick={() => loadStackIntoCart(stack.modelSlugs, stack.interfaceId)}
                       className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
                         active
-                          ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300'
-                          : 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:opacity-90'
+                          ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 shadow-2xs dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'ow-btn-primary'
                       }`}
                     >
                       {active ? (
@@ -674,7 +910,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             <div className="editorial-card rounded-2xl p-4 sm:p-6">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-teal-600 dark:text-teal-400">
                     STEP 2 · CUSTOMIZE YOUR STACK
                   </p>
                   <h3 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
@@ -683,14 +919,14 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 </div>
                 <a
                   href={`#/library?modality=${activeCategory}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--link-wiki)] no-underline hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 no-underline hover:underline dark:text-blue-400"
                 >
                   <span>Browse all {ALL_MODELS.length} models</span>
                   <ArrowRight size={13} aria-hidden="true" />
                 </a>
               </div>
 
-              {/* Clean Category Tabs (wraps cleanly at 390px mobile — zero overflow) */}
+              {/* Clean Category Tabs with Cartographic Color Dots (wraps cleanly at 390px mobile) */}
               <div
                 role="tablist"
                 aria-label="Model categories"
@@ -699,6 +935,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 {CATALOG_CATEGORIES.map((cat) => {
                   const isSelected = activeCategory === cat.id;
                   const countInCart = cartCountByCategory[cat.id];
+                  const catTheme = CATEGORY_COLOR_MAP[cat.id];
                   const Icon = cat.Icon;
                   return (
                     <button
@@ -709,17 +946,23 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       onClick={() => setActiveCategory(cat.id)}
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
                         isSelected
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-2xs'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          ? catTheme.activeTab
+                          : `border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 text-[var(--text-secondary)] ${catTheme.inactiveHover}`
                       }`}
                     >
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          isSelected ? 'bg-white/90' : catTheme.dot
+                        }`}
+                        aria-hidden="true"
+                      />
                       <Icon size={13} aria-hidden="true" />
                       <span>{cat.label}</span>
                       {countInCart > 0 ? (
                         <span
                           className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold tabular-nums ${
                             isSelected
-                              ? 'bg-emerald-500 text-white'
+                              ? 'bg-white/25 text-white'
                               : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
@@ -746,14 +989,15 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   const cartFull = !inCart && cartModelSlugs.length >= 8;
                   const fit = getFitIndicator(pairing.bestStatus);
                   const downloadLabel = formatDownloadShort(pairing.bestQuant.diskGb);
+                  const activeCatTheme = CATEGORY_COLOR_MAP[activeCategory];
 
                   return (
                     <article
                       key={model.slug}
                       className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-all duration-150 ${
                         inCart
-                          ? 'border-emerald-500/40 bg-emerald-500/[0.035] dark:border-emerald-400/35 dark:bg-emerald-500/[0.06]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-page)]/60 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
+                          ? 'border-emerald-500/45 bg-emerald-500/[0.045] shadow-2xs dark:border-emerald-400/40 dark:bg-emerald-500/[0.08]'
+                          : `border-[var(--border-hairline)] bg-[var(--bg-page)]/65 hover:bg-[var(--bg-surface)] hover:shadow-xs ${activeCatTheme.cardHover}`
                       }`}
                     >
                       <div className="min-w-0">
@@ -761,7 +1005,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                           <div className="min-w-0">
                             <a
                               href={`#/model/${model.slug}`}
-                              className="block truncate font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--text-primary)] no-underline hover:text-[var(--link-wiki)] hover:underline"
+                              className="block truncate font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--text-primary)] no-underline hover:text-blue-600 hover:underline dark:hover:text-blue-400"
                             >
                               {model.name}
                             </a>
@@ -797,8 +1041,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                           onClick={() => toggleCart(model.slug)}
                           className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
                             inCart
-                              ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:border-emerald-400/30 dark:text-emerald-300'
-                              : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-[var(--accent-primary-fg)]'
+                              ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/22 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
+                              : 'border border-blue-500/30 bg-blue-500/[0.08] text-blue-700 hover:border-blue-600 hover:bg-blue-600 hover:text-white dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-500 dark:hover:text-white'
                           }`}
                         >
                           {inCart ? (
@@ -826,11 +1070,11 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             aria-label="Your Local AI Stack Cart"
             className="min-w-0 lg:sticky lg:top-20 lg:col-span-5"
           >
-            <div className="studio-surface overflow-hidden rounded-2xl">
+            <div className="studio-surface overflow-hidden rounded-2xl border-t-[3px] border-t-blue-600">
               {/* Cart Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-5">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-gradient-to-r from-blue-500/[0.06] via-transparent to-teal-500/[0.05] px-4 py-3.5 sm:px-5">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-teal-600 text-white shadow-xs shadow-blue-600/25">
                     <Layers size={14} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -838,7 +1082,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       Your Local AI Stack
                     </h3>
                   </div>
-                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 font-mono text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-blue-500/25 bg-blue-500/10 px-1.5 font-mono text-[11px] font-semibold text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 tabular-nums">
                     {cartModels.length}
                   </span>
                 </div>
@@ -875,7 +1119,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                               recommendedStacks[0].interfaceId
                             )
                           }
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+                          className="ow-btn-primary mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                         >
                           <Plus size={12} aria-hidden="true" />
                           <span>Load Complete Personal Stack</span>
@@ -902,7 +1146,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                               />
                               <a
                                 href={`#/model/${model.slug}`}
-                                className="truncate text-xs font-semibold text-[var(--text-primary)] no-underline hover:text-[var(--link-wiki)] hover:underline"
+                                className="truncate text-xs font-semibold text-[var(--text-primary)] no-underline hover:text-blue-600 hover:underline dark:hover:text-blue-400"
                               >
                                 {model.name}
                               </a>
@@ -961,7 +1205,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 {/* 2. Choose Your Interaction Interface */}
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="m-0 font-mono text-[10.5px] font-medium uppercase tracking-[0.09em] text-[var(--text-muted)]">
+                    <p className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-[0.09em] text-teal-700 dark:text-teal-400">
                       CHOOSE YOUR INTERACTION INTERFACE
                     </p>
                   </div>
@@ -986,22 +1230,28 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                           onClick={() => setCartInterface(choice.id)}
                           className={`flex w-full min-w-0 items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-all duration-150 cursor-pointer ${
                             selected
-                              ? 'border-[var(--accent-cobalt)] bg-[color-mix(in_srgb,var(--accent-cobalt)_7%,var(--bg-surface))]'
-                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/50'
+                              ? 'border-blue-500/60 bg-blue-500/[0.08] shadow-2xs dark:border-blue-400/55 dark:bg-blue-500/[0.14]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-blue-500/35 hover:bg-[var(--bg-subtle)]/50'
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
                             <span
                               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
                                 selected
-                                  ? 'border-[var(--accent-cobalt)]/30 bg-[var(--accent-cobalt)]/12 text-[var(--accent-cobalt)]'
+                                  ? 'border-blue-500/30 bg-blue-500/15 text-blue-600 dark:border-blue-400/35 dark:text-blue-300'
                                   : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                               }`}
                             >
                               <Icon size={13} aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
-                              <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                              <div
+                                className={`truncate text-xs font-semibold ${
+                                  selected
+                                    ? 'text-blue-700 dark:text-blue-300'
+                                    : 'text-[var(--text-primary)]'
+                                }`}
+                              >
                                 {choice.name}
                               </div>
                               <div className="truncate text-[11px] text-[var(--text-muted)]">
@@ -1013,7 +1263,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                               selected
-                                ? 'border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)] text-white'
+                                ? 'border-emerald-500 bg-emerald-500 text-white'
                                 : 'border-[var(--border-strong)] bg-transparent'
                             }`}
                             aria-hidden="true"
@@ -1026,14 +1276,14 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   </div>
                 </div>
 
-                {/* 3. Live Launch Output — Tabbed Dark macOS-Style Terminal */}
-                <div className="ow-terminal-surface overflow-hidden rounded-xl text-zinc-100">
-                  {/* Terminal top chrome bar + tabs */}
+                {/* 3. Live Launch Output — Tabbed Dark Midnight Terminal + Live OS Switcher */}
+                <div className="ow-terminal-surface overflow-hidden rounded-xl text-slate-100">
+                  {/* Terminal top chrome bar + mode tabs */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-3 py-2">
                     <div className="flex items-center gap-1.5" aria-hidden="true">
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-rose-400/75" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400/75" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/75" />
                     </div>
 
                     <div
@@ -1048,8 +1298,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         onClick={() => setLaunchTab('setup')}
                         className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                           launchTab === 'setup'
-                            ? 'bg-white text-zinc-950 shadow-2xs'
-                            : 'text-zinc-400 hover:text-zinc-100'
+                            ? 'bg-blue-600 text-white shadow-2xs'
+                            : 'text-slate-400 hover:text-slate-100'
                         }`}
                       >
                         One-Command Setup
@@ -1061,8 +1311,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         onClick={() => setLaunchTab('custom-ui')}
                         className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                           launchTab === 'custom-ui'
-                            ? 'bg-white text-zinc-950 shadow-2xs'
-                            : 'text-zinc-400 hover:text-zinc-100'
+                            ? 'bg-blue-600 text-white shadow-2xs'
+                            : 'text-slate-400 hover:text-slate-100'
                         }`}
                       >
                         Build Your Own UI
@@ -1070,24 +1320,57 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     </div>
                   </div>
 
+                  {/* Live OS Switcher Bar (macOS · Linux · Windows) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-3 py-2">
+                    <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-slate-400">
+                      {hardware.os === 'windows' ? 'PowerShell' : 'Shell'} · Target OS
+                    </span>
+
+                    <div
+                      role="group"
+                      aria-label="Target operating system"
+                      className="inline-flex rounded-full border border-white/10 bg-white/[0.05] p-0.5"
+                    >
+                      {OS_OPTIONS.map((opt) => {
+                        const activeOs = hardware.os === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={activeOs}
+                            onClick={() => setHardware({ ...hardware, os: opt.id })}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer ${
+                              activeOs
+                                ? 'bg-blue-600 text-white shadow-2xs'
+                                : 'text-slate-400 hover:text-slate-100'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Tab 1 — One-Command Setup */}
                   {launchTab === 'setup' ? (
                     <div className="p-3.5">
                       <div className="flex items-center justify-between gap-2 pb-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
-                          {hardware.os === 'windows' ? 'PowerShell' : 'Terminal'} · Models + Interface
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
+                          Models + Interface
                         </span>
                         <CopyButton
                           text={stackBundle.oneLineCommand}
                           label="Copy"
                           size="xs"
-                          className="!border-white/15 !bg-white/10 !text-zinc-100 hover:!border-white/30 hover:!bg-white/15"
+                          className="!border-white/15 !bg-white/10 !text-slate-100 hover:!border-white/30 hover:!bg-white/15"
                         />
                       </div>
 
-                      <div className="thin-scrollbar max-h-36 overflow-auto rounded-lg border border-white/10 bg-black/50 p-3 font-mono text-[11.5px] leading-relaxed text-emerald-300">
+                      <div className="thin-scrollbar max-h-36 overflow-auto rounded-lg border border-white/10 bg-black/55 p-3 font-mono text-[11.5px] leading-relaxed text-slate-100">
                         <code className="block break-words whitespace-pre-wrap">
-                          {stackBundle.oneLineCommand}
+                          <span className="mr-1.5 select-none font-bold text-emerald-400">$</span>
+                          {renderHighlightedCommand(stackBundle.oneLineCommand)}
                         </code>
                       </div>
 
@@ -1095,11 +1378,11 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         <button
                           type="button"
                           onClick={handleDownloadInstaller}
-                          className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-zinc-950 transition-opacity hover:opacity-90 cursor-pointer"
+                          className="ow-btn-primary inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
                         >
                           {downloadedKey === 'script' ? (
                             <>
-                              <Check size={13} className="text-emerald-600" aria-hidden="true" />
+                              <Check size={13} className="text-emerald-200" aria-hidden="true" />
                               <span>Downloaded {stackBundle.scriptFilename}</span>
                             </>
                           ) : (
@@ -1114,10 +1397,10 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       </div>
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11.5px]">
-                        <span className="shrink-0 text-zinc-400">Then open:</span>
-                        <span className="inline-flex min-w-0 items-center gap-1.5 font-mono font-medium text-zinc-100">
+                        <span className="shrink-0 text-slate-400">Then open:</span>
+                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-teal-400/25 bg-teal-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-teal-300">
                           <span className="truncate">{stackBundle.openTarget}</span>
-                          <ExternalLink size={11} className="shrink-0 text-zinc-400" aria-hidden="true" />
+                          <ExternalLink size={11} className="shrink-0 text-teal-300" aria-hidden="true" />
                         </span>
                       </div>
                     </div>
@@ -1125,18 +1408,18 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     /* Tab 2 — Build Your Own UI */
                     <div className="p-3.5">
                       <div className="flex items-center justify-between gap-2 pb-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
                           Local OpenAI-Compatible API
                         </span>
                         <CopyButton
                           text={stackBundle.apiSnippet}
                           label="Copy"
                           size="xs"
-                          className="!border-white/15 !bg-white/10 !text-zinc-100 hover:!border-white/30 hover:!bg-white/15"
+                          className="!border-white/15 !bg-white/10 !text-slate-100 hover:!border-white/30 hover:!bg-white/15"
                         />
                       </div>
 
-                      <div className="thin-scrollbar max-h-48 overflow-auto rounded-lg border border-white/10 bg-black/50 p-3 font-mono text-[11px] leading-relaxed text-zinc-200">
+                      <div className="thin-scrollbar max-h-48 overflow-auto rounded-lg border border-white/10 bg-black/55 p-3 font-mono text-[11px] leading-relaxed text-sky-200">
                         <pre className="m-0 whitespace-pre-wrap break-words">
                           <code>{stackBundle.apiSnippet}</code>
                         </pre>
@@ -1146,11 +1429,11 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         <button
                           type="button"
                           onClick={handleDownloadStarterHtml}
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-zinc-950 transition-opacity hover:opacity-90 cursor-pointer"
+                          className="ow-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer"
                         >
                           {downloadedKey === 'html' ? (
                             <>
-                              <Check size={13} className="text-emerald-600" aria-hidden="true" />
+                              <Check size={13} className="text-emerald-200" aria-hidden="true" />
                               <span>Downloaded local-ai.html</span>
                             </>
                           ) : (
@@ -1162,7 +1445,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         </button>
                       </div>
 
-                      <p className="mt-2.5 mb-0 text-[11px] leading-relaxed text-zinc-400">
+                      <p className="mt-2.5 mb-0 text-[11px] leading-relaxed text-slate-400">
                         Double-click or serve this single HTML file to chat with your local models
                         in a clean interface you completely own.
                       </p>
@@ -1186,7 +1469,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           {/* Embedded Concierge Guide */}
           <div>
             <div className="mb-4">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-emerald-600 dark:text-emerald-400">
                 ASK THE ATLAS GUIDE
               </p>
               <h2 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
@@ -1200,7 +1483,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           <div>
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-600 dark:text-blue-400">
                   INSTANT ATLAS SEARCH
                 </p>
                 <h2 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
@@ -1217,7 +1500,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             <div className="relative">
               <Search
                 size={16}
-                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[var(--text-muted)]"
+                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-blue-500/80 dark:text-blue-400"
                 aria-hidden="true"
               />
               <input
@@ -1226,7 +1509,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search all 54 models in the Atlas"
                 placeholder="Search all 54 models in the Atlas (DeepSeek, Qwen, Llama, Whisper, Flux)..."
-                className="w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-3.5 pr-10 pl-11 text-sm text-[var(--text-primary)] shadow-[var(--shadow-card)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-cobalt)] focus:outline-none"
+                className="w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-3.5 pr-10 pl-11 text-sm text-[var(--text-primary)] shadow-[var(--shadow-card)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none"
               />
               {trimmedSearch ? (
                 <button
@@ -1308,8 +1591,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                               onClick={() => toggleCart(model.slug)}
                               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
                                 inCart
-                                  ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-300'
-                                  : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-[var(--accent-primary-fg)]'
+                                  ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                  : 'border border-blue-500/30 bg-blue-500/[0.08] text-blue-700 hover:border-blue-600 hover:bg-blue-600 hover:text-white dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-500 dark:hover:text-white'
                               }`}
                             >
                               {inCart ? (
@@ -1336,45 +1619,51 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <a
                   href="#/library"
-                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline"
+                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-blue-500/40"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Layers size={15} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                      <Layers size={14} aria-hidden="true" />
+                    </span>
                     <span className="truncate">Explore full {ALL_MODELS.length}-model Library</span>
                   </span>
                   <ArrowRight
                     size={15}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]"
+                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
                     aria-hidden="true"
                   />
                 </a>
 
                 <a
                   href="#/guides"
-                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline"
+                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-emerald-500/40"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <BookOpen size={15} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                      <BookOpen size={14} aria-hidden="true" />
+                    </span>
                     <span className="truncate">Read Guides &amp; Glossary</span>
                   </span>
                   <ArrowRight
                     size={15}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]"
+                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
                     aria-hidden="true"
                   />
                 </a>
 
                 <a
                   href="#/compare"
-                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline"
+                  className="editorial-card editorial-card-interactive ow-card-hover group flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] no-underline hover:border-amber-500/40"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <SlidersHorizontal size={15} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                      <SlidersHorizontal size={14} aria-hidden="true" />
+                    </span>
                     <span className="truncate">Compare Models</span>
                   </span>
                   <ArrowRight
                     size={15}
-                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]"
+                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-400"
                     aria-hidden="true"
                   />
                 </a>

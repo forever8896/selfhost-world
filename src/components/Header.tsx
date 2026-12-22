@@ -34,12 +34,12 @@ const FRIENDLY_HEADER_NAMES: Record<string, string> = {
 function BrandMark() {
   return (
     <span
-      className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-2xs transition-transform duration-200 group-hover:scale-[1.03]"
+      className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-teal-600 text-white shadow-xs shadow-blue-600/25 transition-transform duration-200 group-hover:scale-[1.04]"
       aria-hidden="true"
     >
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
         <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.75" />
-        <circle cx="8" cy="8" r="2" fill="#10b981" />
+        <circle cx="8" cy="8" r="2.1" fill="#6ee7b7" />
       </svg>
     </span>
   );
@@ -105,7 +105,7 @@ export function Header({ currentPath }: HeaderProps) {
                 href={item.href}
                 className={`inline-flex items-center rounded-full px-3.5 py-1 text-[13px] font-medium transition-all duration-150 no-underline ${
                   active
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs ring-1 ring-black/[0.04] dark:ring-white/[0.08]'
+                    ? 'bg-[var(--bg-surface)] text-blue-700 shadow-2xs ring-1 ring-blue-500/20 dark:text-blue-300 dark:ring-blue-400/25'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -165,11 +165,11 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setCartDrawerOpen(true)}
             aria-label="Open Stack Cart"
             title={`Stack Cart (${cartCount})`}
-            className="relative inline-flex h-7.5 w-7.5 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+            className="relative inline-flex h-7.5 w-7.5 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-blue-500/25 bg-blue-500/[0.07] sm:px-2.5 text-xs font-medium text-blue-700 transition-colors duration-150 hover:border-blue-500/45 hover:bg-blue-500/[0.12] dark:border-blue-400/25 dark:bg-blue-500/[0.12] dark:text-blue-200 dark:hover:border-blue-400/45 cursor-pointer"
           >
-            <Layers size={13} className="shrink-0 text-[var(--accent-cobalt)]" aria-hidden="true" />
+            <Layers size={13} className="shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             <span className="hidden xl:inline">Stack</span>
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-cobalt)] px-1 font-mono text-[9.5px] font-semibold leading-none text-white tabular-nums absolute -top-1 -right-1 sm:static">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-b from-blue-600 to-blue-700 px-1 font-mono text-[9.5px] font-semibold leading-none text-white shadow-xs shadow-blue-600/35 tabular-nums absolute -top-1 -right-1 sm:static">
               {cartCount}
             </span>
           </button>
@@ -180,10 +180,10 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setHardwareModalOpen(true)}
             aria-label={`Change active device (${hardware.name})`}
             title={`Matched to ${hardware.name} — Click to switch device`}
-            className="inline-flex h-7.5 sm:h-8 min-w-0 max-w-[82px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+            className="inline-flex h-7.5 sm:h-8 min-w-0 max-w-[82px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-emerald-500/40 hover:bg-emerald-500/[0.05] cursor-pointer"
           >
             <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25"
               aria-hidden="true"
             />
             <span className="truncate text-[10.5px] sm:text-xs">{devicePillLabel}</span>

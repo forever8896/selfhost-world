@@ -10,79 +10,116 @@
 }
 
 :root {
-  /* 2026 Minimalist Porcelain Light Mode */
-  --bg-page: #fafafa;
+  /* 2026 Luminous Cartographic Atlas Light Mode */
+  --bg-page: #f8fafc;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3f3f6;
-  --bg-code: #f4f4f7;
-  --border-hairline: #e7e7ec;
-  --border-strong: #d4d4dc;
-  --text-primary: #09090b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --link-wiki: #0066ff;
-  --link-wiki-hover: #0052cc;
+  --bg-subtle: #f1f5f9;
+  --bg-code: #f1f5f9;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --link-wiki: #2563eb;
+  --link-wiki-hover: #1d4ed8;
 
-  /* Functional 2026 accents */
-  --accent-primary: #09090b;
+  /* 2026 Cartographic Atlas Color System */
+  --accent-primary: #2563eb;
   --accent-primary-fg: #ffffff;
-  --accent-cobalt: #0066ff;
+  --accent-cobalt: #2563eb;
+  --accent-sapphire: #2563eb;
   --accent-emerald: #059669;
+  --accent-teal: #0d9488;
   --accent-ochre: #d97706;
+  --accent-amber: #d97706;
+  --accent-rose: #e11d48;
+  --accent-indigo: #4f46e5;
 
-  /* Tactile soft shadows */
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.08);
-  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.05), 0 18px 40px -14px rgba(0, 0, 0, 0.12);
+  /* Tactile soft shadows with cool atmospheric depth */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 2px 8px rgba(15, 23, 42, 0.06), 0 18px 40px -14px rgba(37, 99, 235, 0.14);
   --shadow-studio:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 20px 52px -20px rgba(9, 9, 11, 0.12),
-    0 0 0 1px rgba(9, 9, 11, 0.03);
-  --hero-wash: radial-gradient(
-    ellipse 70% 50% at 50% 0%,
-    rgba(9, 9, 11, 0.032) 0%,
-    rgba(9, 9, 11, 0.01) 48%,
-    rgba(250, 250, 250, 0) 78%
-  );
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 22px 54px -20px rgba(37, 99, 235, 0.14),
+    0 0 0 1px rgba(37, 99, 235, 0.05);
+  --hero-wash:
+    radial-gradient(
+      ellipse 56% 42% at 16% 0%,
+      rgba(37, 99, 235, 0.09) 0%,
+      rgba(37, 99, 235, 0.025) 48%,
+      rgba(248, 250, 252, 0) 78%
+    ),
+    radial-gradient(
+      ellipse 52% 40% at 84% 4%,
+      rgba(13, 148, 136, 0.08) 0%,
+      rgba(13, 148, 136, 0.02) 48%,
+      rgba(248, 250, 252, 0) 76%
+    ),
+    radial-gradient(
+      ellipse 46% 36% at 52% 14%,
+      rgba(245, 158, 11, 0.07) 0%,
+      rgba(245, 158, 11, 0.015) 50%,
+      rgba(248, 250, 252, 0) 78%
+    );
 }
 
 .dark {
-  /* 2026 True Obsidian Dark Mode */
-  --bg-page: #09090b;
-  --bg-surface: #111114;
-  --bg-subtle: #18181b;
-  --bg-code: #0c0c0f;
-  --border-hairline: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --link-wiki: #3b82f6;
-  --link-wiki-hover: #60a5fa;
+  /* 2026 Midnight-Slate Obsidian Dark Mode */
+  --bg-page: #080a10;
+  --bg-surface: #0f131d;
+  --bg-subtle: #161c2a;
+  --bg-code: #0b0f18;
+  --border-hairline: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --link-wiki: #60a5fa;
+  --link-wiki-hover: #93c5fd;
 
-  --accent-primary: #fafafa;
-  --accent-primary-fg: #09090b;
+  --accent-primary: #2563eb;
+  --accent-primary-fg: #ffffff;
   --accent-cobalt: #3b82f6;
+  --accent-sapphire: #3b82f6;
   --accent-emerald: #10b981;
+  --accent-teal: #14b8a6;
   --accent-ochre: #f59e0b;
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+  --accent-indigo: #6366f1;
 
   --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 1px 2px rgba(0, 0, 0, 0.4),
-    0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 14px 34px -12px rgba(0, 0, 0, 0.7);
   --shadow-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 2px 8px rgba(0, 0, 0, 0.48),
-    0 20px 44px -14px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 10px rgba(0, 0, 0, 0.52),
+    0 22px 46px -14px rgba(37, 99, 235, 0.24);
   --shadow-studio:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 28px 64px -24px rgba(0, 0, 0, 0.85);
-  --hero-wash: radial-gradient(
-    ellipse 70% 50% at 50% 0%,
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.012) 48%,
-    rgba(9, 9, 11, 0) 78%
-  );
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 28px 66px -22px rgba(0, 0, 0, 0.88),
+    0 0 0 1px rgba(59, 130, 246, 0.12);
+  --hero-wash:
+    radial-gradient(
+      ellipse 56% 42% at 18% 0%,
+      rgba(59, 130, 246, 0.16) 0%,
+      rgba(59, 130, 246, 0.04) 48%,
+      rgba(8, 10, 16, 0) 78%
+    ),
+    radial-gradient(
+      ellipse 52% 40% at 84% 4%,
+      rgba(20, 184, 166, 0.12) 0%,
+      rgba(20, 184, 166, 0.03) 48%,
+      rgba(8, 10, 16, 0) 76%
+    ),
+    radial-gradient(
+      ellipse 44% 34% at 52% 14%,
+      rgba(245, 158, 11, 0.08) 0%,
+      rgba(245, 158, 11, 0.018) 50%,
+      rgba(8, 10, 16, 0) 78%
+    );
 }
 
 html {
@@ -340,21 +377,90 @@ input[type="range"].wiki-range {
   transform: translateY(0) scale(0.99);
 }
 
-/* Museum-grade obsidian terminal chrome (works in both light & dark modes) */
+/* Museum-grade midnight-obsidian terminal chrome (works in both light & dark modes) */
 .ow-terminal-surface {
-  background: linear-gradient(180deg, #131317 0%, #0b0b0e 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #101625 0%, #090d16 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 32px -14px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 36px -14px rgba(15, 23, 42, 0.55);
 }
 
 .dark .ow-terminal-surface {
-  background: linear-gradient(180deg, #0f0f13 0%, #08080a 100%);
-  border-color: rgba(255, 255, 255, 0.11);
+  background: linear-gradient(180deg, #0d1220 0%, #070a12 100%);
+  border-color: rgba(148, 163, 184, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 16px 36px -16px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 40px -16px rgba(0, 0, 0, 0.85);
+}
+
+/* Vibrant Sapphire Primary CTA Button */
+.ow-btn-primary {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  border: 1px solid rgba(29, 78, 216, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 2px rgba(29, 78, 216, 0.25),
+    0 8px 20px -8px rgba(37, 99, 235, 0.45);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.ow-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 2px 4px rgba(29, 78, 216, 0.3),
+    0 12px 24px -8px rgba(37, 99, 235, 0.58);
+}
+
+.ow-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.dark .ow-btn-primary {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  border-color: rgba(96, 165, 250, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 10px 24px -8px rgba(37, 99, 235, 0.55);
+}
+
+/* Subtle tinted surface elevation */
+.ow-surface-tinted {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-sapphire) 3.5%, var(--bg-surface)) 0%,
+    var(--bg-surface) 100%
+  );
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+
+/* Crisp colored top accent edges for Cartographic Atlas cards */
+.ow-top-edge-sapphire {
+  border-top: 3px solid #2563eb;
+}
+
+.ow-top-edge-emerald {
+  border-top: 3px solid #059669;
+}
+
+.ow-top-edge-amber {
+  border-top: 3px solid #d97706;
+}
+
+.ow-top-edge-rose {
+  border-top: 3px solid #e11d48;
+}
+
+.ow-top-edge-cyan {
+  border-top: 3px solid #0d9488;
 }
 
 /* Subtle active ring for selected stack/interface cards */
@@ -362,7 +468,7 @@ input[type="range"].wiki-range {
   border-color: var(--accent-cobalt);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--accent-cobalt) 45%, transparent),
-    0 8px 24px -14px color-mix(in srgb, var(--accent-cobalt) 35%, transparent);
+    0 12px 28px -14px color-mix(in srgb, var(--accent-cobalt) 35%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -381,7 +487,10 @@ input[type="range"].wiki-range {
 
   .ow-card-hover,
   .ow-card-hover:hover,
-  .ow-card-hover:active {
+  .ow-card-hover:active,
+  .ow-btn-primary,
+  .ow-btn-primary:hover,
+  .ow-btn-primary:active {
     transition: none !important;
     transform: none !important;
   }
