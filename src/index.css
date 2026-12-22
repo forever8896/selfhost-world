@@ -340,6 +340,31 @@ input[type="range"].wiki-range {
   transform: translateY(0) scale(0.99);
 }
 
+/* Museum-grade obsidian terminal chrome (works in both light & dark modes) */
+.ow-terminal-surface {
+  background: linear-gradient(180deg, #131317 0%, #0b0b0e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px -14px rgba(0, 0, 0, 0.45);
+}
+
+.dark .ow-terminal-surface {
+  background: linear-gradient(180deg, #0f0f13 0%, #08080a 100%);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 36px -16px rgba(0, 0, 0, 0.8);
+}
+
+/* Subtle active ring for selected stack/interface cards */
+.ow-selected-ring {
+  border-color: var(--accent-cobalt);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-cobalt) 45%, transparent),
+    0 8px 24px -14px color-mix(in srgb, var(--accent-cobalt) 35%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
