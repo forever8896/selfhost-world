@@ -1,9 +1,3 @@
-import {
-  CheckCircle2,
-  AlertTriangle,
-  Layers,
-  XCircle,
-} from 'lucide-react';
 import type { FitStatus } from '../types/hardware';
 import { formatFitLabel } from '../lib/pairing';
 
@@ -19,56 +13,59 @@ const STATUS_STYLES: Record<
   {
     container: string;
     dot: string;
-    Icon: typeof CheckCircle2;
+    ring: string;
   }
 > = {
   'runs-great': {
     container:
-      'bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
-    dot: 'text-emerald-600 dark:text-emerald-400',
-    Icon: CheckCircle2,
+      'bg-emerald-500/[0.09] text-emerald-800 border-emerald-500/25 dark:bg-emerald-400/[0.11] dark:text-emerald-300 dark:border-emerald-400/25',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
+    ring: 'ring-emerald-500/25 dark:ring-emerald-400/25',
   },
   'tight-fit': {
     container:
-      'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70',
-    dot: 'text-amber-600 dark:text-amber-400',
-    Icon: AlertTriangle,
+      'bg-amber-500/[0.10] text-amber-900 border-amber-500/30 dark:bg-amber-400/[0.11] dark:text-amber-300 dark:border-amber-400/25',
+    dot: 'bg-amber-500 dark:bg-amber-400',
+    ring: 'ring-amber-500/25 dark:ring-amber-400/25',
   },
   'partial-offload': {
     container:
-      'bg-orange-50 text-orange-900 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800/70',
-    dot: 'text-orange-600 dark:text-orange-400',
-    Icon: Layers,
+      'bg-orange-500/[0.10] text-orange-900 border-orange-500/30 dark:bg-orange-400/[0.11] dark:text-orange-300 dark:border-orange-400/25',
+    dot: 'bg-orange-500 dark:bg-orange-400',
+    ring: 'ring-orange-500/25 dark:ring-orange-400/25',
   },
   'wont-fit': {
     container:
-      'bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/45 dark:text-rose-300 dark:border-rose-800/70',
-    dot: 'text-rose-600 dark:text-rose-400',
-    Icon: XCircle,
+      'bg-rose-500/[0.09] text-rose-800 border-rose-500/25 dark:bg-rose-400/[0.11] dark:text-rose-300 dark:border-rose-400/25',
+    dot: 'bg-rose-500 dark:bg-rose-400',
+    ring: 'ring-rose-500/25 dark:ring-rose-400/25',
   },
 };
 
 export function FitBadge({ status, size = 'sm', detail, className = '' }: FitBadgeProps) {
-  const { container, dot, Icon } = STATUS_STYLES[status];
+  const { container, dot, ring } = STATUS_STYLES[status];
   const label = formatFitLabel(status);
 
   const sizeClasses =
     size === 'xs'
-      ? 'px-1.5 py-0.5 text-[11px] gap-1'
+      ? 'px-2 py-0.5 text-[11px] gap-1.5'
       : size === 'md'
-      ? 'px-2.5 py-1 text-xs gap-1.5'
-      : 'px-2 py-0.5 text-xs gap-1';
+      ? 'px-3 py-1 text-xs gap-2'
+      : 'px-2.5 py-0.5 text-[11.5px] gap-1.5';
 
-  const iconSize = size === 'xs' ? 11 : size === 'md' ? 14 : 12;
+  const dotSize = size === 'md' ? 'h-2 w-2 ring-2' : 'h-1.5 w-1.5 ring-2';
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-medium leading-tight whitespace-nowrap ${container} ${sizeClasses} ${className}`}
+      className={`inline-flex items-center rounded-full border font-medium tracking-[-0.01em] leading-tight whitespace-nowrap ${container} ${sizeClasses} ${className}`}
     >
-      <Icon size={iconSize} className={`shrink-0 ${dot}`} aria-hidden="true" />
+      <span
+        className={`shrink-0 rounded-full ${dotSize} ${dot} ${ring}`}
+        aria-hidden="true"
+      />
       <span>{label}</span>
       {detail ? (
-        <span className="font-mono text-[11px] opacity-80 before:content-['·'] before:mr-1">
+        <span className="font-mono text-[10.5px] tabular-nums opacity-75 before:content-['·'] before:mr-1.5">
           {detail}
         </span>
       ) : null}
