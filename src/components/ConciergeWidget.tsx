@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Compass,
   Cpu,
   Download,
   FileText,
+  Layers,
   Send,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -40,7 +41,7 @@ interface ConciergePanelProps {
 }
 
 function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
-  const { hardware, setHardware, prefs } = useWiki();
+  const { hardware, setHardware, prefs, loadStackIntoCart, setCartDrawerOpen } = useWiki();
   const [input, setInput] = useState('');
   const [lastQuery, setLastQuery] = useState('');
   const [result, setResult] = useState<ConciergeRecommendation | null>(null);
@@ -133,6 +134,25 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
   const showSwitchDevice =
     result?.detectedHardware && result.detectedHardware.id !== hardware.id;
 
+  const recommendedStackSlugs = result
+    ? Array.from(
+        new Set([
+          ...result.models.map((item) => item.model.slug),
+          ...result.playbooks.flatMap((pb) => [
+            pb.primaryModelSlug,
+            ...(pb.supportingModelSlugs ?? []),
+          ]),
+        ])
+      ).slice(0, 6)
+    : [];
+
+  const handleLoadRecommendedStack = () => {
+    if (recommendedStackSlugs.length === 0) return;
+    loadStackIntoCart(recommendedStackSlugs);
+    onNavigate?.();
+    setCartDrawerOpen(true);
+  };
+
   return (
     <div className="min-w-0 space-y-3">
       {/* Prompt Input Bar */}
@@ -143,7 +163,7 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
         }}
         className="flex items-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 pl-3.5 shadow-sm transition-colors focus-within:border-[var(--link-wiki)]"
       >
-        <Sparkles
+        <Compass
           size={16}
           className="shrink-0 text-[var(--link-wiki)]"
           aria-hidden="true"
@@ -193,7 +213,7 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                 }`}
               >
-                <Sparkles size={10} aria-hidden="true" />
+                <Compass size={10} aria-hidden="true" />
                 {result.mode === 'webgpu-llm'
                   ? 'On-Device Qwen2.5 0.5B · WebGPU'
                   : 'Instant Guide'}
@@ -205,7 +225,8 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
                   onClick={() => void handleUpgradeToWebGpu()}
                   className="inline-flex items-center gap-1 rounded-full border border-[var(--link-wiki)]/40 bg-[var(--link-wiki)]/8 px-2.5 py-0.5 text-[11px] font-medium text-[var(--link-wiki)] transition-colors hover:bg-[var(--link-wiki)]/15 cursor-pointer"
                 >
-                  <span>✨ Upgrade to Live In-Browser AI (Free · ~350 MB)</span>
+                  <Cpu size={11} aria-hidden="true" />
+                  <span>Run Free In-Browser AI (WebGPU)</span>
                 </button>
               ) : null}
             </div>
@@ -380,6 +401,27 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
             </div>
           ) : null}
 
+          {/* Add Recommended Stack to Cart Action */}
+          {recommendedStackSlugs.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
+              <div className="min-w-0 text-xs text-[var(--text-secondary)]">
+                Bundle{' '}
+                <strong className="font-semibold text-[var(--text-primary)]">
+                  {recommendedStackSlugs.length} recommended model{recommendedStackSlugs.length === 1 ? '' : 's'}
+                </strong>{' '}
+                into your personal setup script.
+              </div>
+              <button
+                type="button"
+                onClick={handleLoadRecommendedStack}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+              >
+                <Layers size={12} aria-hidden="true" />
+                <span>Add Recommended Stack to Cart</span>
+              </button>
+            </div>
+          ) : null}
+
           {/* Guide Link & Follow-Up Chips */}
           <div className="flex flex-col gap-2.5 border-t border-[var(--border-hairline)] pt-3">
             {result.guides[0] ? (
@@ -446,7 +488,7 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
           <div className="flex max-h-[82vh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl sm:w-[440px]">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
               <div className="flex min-w-0 items-center gap-2">
-                <Sparkles size={15} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+                <Compass size={15} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
                 <span className="truncate font-serif text-base font-semibold text-[var(--text-primary)]">
                   Ask AI Guide
                 </span>
@@ -475,7 +517,7 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
           aria-label="Open AI Guide"
           className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--text-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] shadow-lg transition-transform hover:scale-[1.02] cursor-pointer sm:fixed sm:bottom-5 sm:right-5 sm:z-40"
         >
-          <Sparkles size={14} aria-hidden="true" />
+          <Compass size={14} aria-hidden="true" />
           <span>Ask AI Guide</span>
         </button>
       </div>

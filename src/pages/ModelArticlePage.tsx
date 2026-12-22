@@ -11,6 +11,7 @@ import {
   Download,
   ExternalLink,
   Gauge,
+  Layers,
   Plus,
   Scale,
   SlidersHorizontal,
@@ -117,6 +118,9 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
     pairingMap,
     compareSlugs,
     toggleCompare,
+    cartModelSlugs,
+    toggleCart,
+    setCartDrawerOpen,
     setHardwareModalOpen,
   } = useWiki();
 
@@ -192,6 +196,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   );
 
   const isComparing = compareSlugs.includes(model.slug);
+  const isInStack = cartModelSlugs.includes(model.slug);
   const modMeta = getModalityMeta(model.modality);
   const isTokenModel = model.contextLength > 0;
   const availableContexts = useMemo(() => {
@@ -366,6 +371,38 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
       <div className="flex flex-col gap-2 rounded-b-2xl border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5">
         <button
           type="button"
+          onClick={() => toggleCart(model.slug)}
+          aria-pressed={isInStack}
+          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+            isInStack
+              ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-2xs'
+              : 'border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]'
+          }`}
+        >
+          {isInStack ? (
+            <>
+              <Check size={14} aria-hidden="true" />
+              <span>In Stack ({cartModelSlugs.length})</span>
+            </>
+          ) : (
+            <>
+              <Layers size={14} aria-hidden="true" />
+              <span>+ Add to Stack</span>
+            </>
+          )}
+        </button>
+        {isInStack ? (
+          <button
+            type="button"
+            onClick={() => setCartDrawerOpen(true)}
+            className="text-center text-xs font-medium wiki-link cursor-pointer bg-transparent border-0 p-0"
+          >
+            Open stack cart &amp; setup script →
+          </button>
+        ) : null}
+
+        <button
+          type="button"
           onClick={() => toggleCompare(model.slug)}
           className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
             isComparing
@@ -442,6 +479,66 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             <p className="m-0 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base">
               {model.subtitle}
             </p>
+
+            {/* Primary header actions */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => toggleCart(model.slug)}
+                aria-pressed={isInStack}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  isInStack
+                    ? 'border-emerald-600/40 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                    : 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90'
+                }`}
+              >
+                {isInStack ? (
+                  <>
+                    <Check size={13} aria-hidden="true" />
+                    <span>In Stack</span>
+                  </>
+                ) : (
+                  <>
+                    <Layers size={13} aria-hidden="true" />
+                    <span>+ Add to Stack</span>
+                  </>
+                )}
+              </button>
+
+              {isInStack ? (
+                <button
+                  type="button"
+                  onClick={() => setCartDrawerOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
+                >
+                  <span>Open Stack Cart</span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => toggleCompare(model.slug)}
+                aria-pressed={isComparing}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  isComparing
+                    ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isComparing ? (
+                  <>
+                    <Check size={13} aria-hidden="true" />
+                    <span>Comparing</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus size={13} aria-hidden="true" />
+                    <span>Compare</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             {/* Clean jump-to pill bar */}
             <nav
