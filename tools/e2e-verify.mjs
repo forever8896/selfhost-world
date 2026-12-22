@@ -64,6 +64,7 @@ async function run() {
 
     const routes = [
       { hash: '#/', name: 'home-desktop-light' },
+      { hash: '#/playbook/offline-meeting-transcripts', name: 'playbook-desktop-light' },
       { hash: '#/library', name: 'library-desktop-light' },
       { hash: '#/model/qwen3-32b', name: 'model-desktop-light' },
       { hash: '#/hardware', name: 'hardware-desktop-light' },

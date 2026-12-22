@@ -31,6 +31,7 @@ import { evaluateModelPairing } from '../lib/pairing';
 import { useWiki } from '../context/WikiContext';
 import { CopyButton } from '../components/CopyButton';
 import { NotFoundPage } from './NotFoundPage';
+import { PlaybookMiniGraphic } from '../components/VisualGraphics';
 
 interface PlaybookPageProps {
   slug: string;
@@ -205,7 +206,6 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
     return <NotFoundPage missingPath={`#/playbook/${slug}`} />;
   }
 
-  const PlaybookIcon = getPlaybookIcon(playbook.icon);
   const friendlyDevice = FRIENDLY_DEVICE_TITLES[hardware.id] ?? hardware.shortName;
   const fullCliCommand = `${playbook.quickCli.installCmd} && ${playbook.quickCli.runCmd}`;
 
@@ -281,8 +281,8 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
           </div>
 
           <div className="flex items-start gap-3.5 sm:gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs sm:h-12 sm:w-12">
-              <PlaybookIcon size={21} strokeWidth={1.9} aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs sm:h-14 sm:w-14">
+              <PlaybookMiniGraphic kind={playbook.icon} className="h-10 w-10 sm:h-11 sm:w-11" />
             </div>
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-[-0.035em] leading-[1.08] text-[var(--text-primary)] sm:text-4xl">

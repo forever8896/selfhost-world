@@ -6,10 +6,8 @@ import {
   ChevronDown,
   Code2,
   Eye,
-  FileText,
   Film,
   Image as ImageIcon,
-  Keyboard,
   Loader2,
   MessageSquare,
   Mic,
@@ -17,13 +15,10 @@ import {
   Radar,
   Search,
   SlidersHorizontal,
-  Sparkles,
-  Volume2,
   X,
 } from 'lucide-react';
 import type { Modality, ModelEntry, QuantTier, RuntimeId } from '../types/model';
 import type { FitStatus, HardwareProfile, QuantFitEvaluation } from '../types/hardware';
-import type { PlaybookEntry } from '../types/playbook';
 import { ALL_MODELS, getModelsByModality } from '../data/models';
 import { PLAYBOOKS } from '../data/playbooks';
 import { useWiki } from '../context/WikiContext';
@@ -33,6 +28,8 @@ import { getOneLineRunCommand } from '../lib/plainEnglish';
 import { searchModels } from '../lib/search';
 import { CopyButton } from '../components/CopyButton';
 import { ConciergeWidget } from '../components/ConciergeWidget';
+import { DeviceWizard } from '../components/DeviceWizard';
+import { PlaybookMiniGraphic } from '../components/VisualGraphics';
 
 type GoalId = 'llm' | 'coding' | 'image' | 'audio' | 'reasoning' | 'vision' | 'video';
 type SpotlightMode = 'best' | 'fastest' | 'strongest';
@@ -398,29 +395,6 @@ function buildTerminalTabs(
   return tabs;
 }
 
-function getPlaybookCardIcon(icon: PlaybookEntry['icon']) {
-  switch (icon) {
-    case 'mic':
-      return Mic;
-    case 'volume':
-      return Volume2;
-    case 'file-text':
-      return FileText;
-    case 'keyboard':
-      return Keyboard;
-    case 'message':
-      return MessageSquare;
-    case 'code':
-      return Code2;
-    case 'eye':
-      return Eye;
-    case 'image':
-      return ImageIcon;
-    default:
-      return Sparkles;
-  }
-}
-
 export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageProps) {
   const {
     hardware,
@@ -667,9 +641,9 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   return (
     <div className="editorial-hero-wash">
-      {/* Section 1 — Minimalist 2026 Hero + Interactive On-Page AI Concierge */}
-      <section className="mx-auto max-w-5xl px-4 pt-10 pb-8 text-center sm:px-6 sm:pt-16 sm:pb-10">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-medium text-[var(--text-secondary)] shadow-2xs">
+      {/* Section 1 — Minimalist 2026 Hero + 100% Certainty DeviceWizard + Interactive AI Concierge */}
+      <section className="ow-dot-grid relative mx-auto max-w-5xl px-4 pt-9 pb-8 text-center sm:px-6 sm:pt-14 sm:pb-10">
+        <div className="ow-animate-in inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-medium text-[var(--text-secondary)] shadow-2xs">
           <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-65" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -677,16 +651,21 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           <span>Free · Private · Runs on the laptop you already own</span>
         </div>
 
-        <h1 className="mt-5 font-display text-4xl font-bold tracking-[-0.04em] leading-[1.03] text-[var(--text-primary)] sm:text-6xl">
+        <h1 className="ow-animate-in mt-5 font-display text-4xl font-bold tracking-[-0.04em] leading-[1.03] text-[var(--text-primary)] sm:text-6xl">
           Private AI you actually own.
         </h1>
 
-        <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+        <p className="ow-animate-in mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
           Transcribe meetings, narrate books, chat with private PDFs — free, offline, and matched to your computer.
         </p>
 
+        {/* 100% Certainty 1–2 Tap Hardware Confirmation */}
+        <div className="ow-animate-in mx-auto mt-6 w-full max-w-3xl text-left">
+          <DeviceWizard />
+        </div>
+
         {/* On-page interactive AI Guide / Concierge */}
-        <div className="mx-auto mt-7 w-full max-w-3xl text-left">
+        <div className="ow-animate-in mx-auto mt-4 w-full max-w-3xl text-left">
           <ConciergeWidget variant="inline" />
         </div>
       </section>
@@ -746,19 +725,18 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           }`}
         >
           {filteredPlaybooks.map((playbook) => {
-            const Icon = getPlaybookCardIcon(playbook.icon);
             const firstReplaced = playbook.replacesTools[0];
             return (
               <a
                 key={playbook.slug}
                 href={`#/playbook/${playbook.slug}`}
-                className="editorial-card editorial-card-interactive group flex min-w-0 flex-col justify-between rounded-2xl p-5 no-underline"
+                className="editorial-card editorial-card-interactive ow-card-hover group flex min-w-0 flex-col justify-between rounded-2xl p-5 no-underline"
               >
                 <div>
-                  {/* Top icon + pills */}
+                  {/* Top bespoke animated vector graphic + pills */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors group-hover:border-[var(--border-strong)]">
-                      <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 text-[var(--text-primary)] transition-colors group-hover:border-[var(--border-strong)] group-hover:bg-[var(--bg-surface)]">
+                      <PlaybookMiniGraphic kind={playbook.icon} className="h-9 w-9" />
                     </span>
 
                     <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
