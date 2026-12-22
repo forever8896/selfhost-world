@@ -83,7 +83,7 @@ async function run() {
       if (overflow.textLen < 80) {
         throw new Error(`Route ${r.hash} rendered too little content (${overflow.textLen} chars)`);
       }
-      if (overflow.scrollWidth > overflow.innerWidth + 1) {
+      if (overflow.scrollWidth > overflow.innerWidth) {
         throw new Error(
           `Desktop horizontal overflow on ${r.hash}: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`
         );
@@ -144,7 +144,7 @@ async function run() {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
       }));
-      if (ov.scrollWidth > ov.innerWidth + 1) {
+      if (ov.scrollWidth > ov.innerWidth) {
         throw new Error(
           `Mobile horizontal overflow on ${r.hash}: scrollWidth=${ov.scrollWidth} > innerWidth=${ov.innerWidth}`
         );
@@ -164,7 +164,7 @@ async function run() {
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
     }));
-    if (hwOv.scrollWidth > hwOv.innerWidth + 1) {
+    if (hwOv.scrollWidth > hwOv.innerWidth) {
       throw new Error(
         `Mobile horizontal overflow on #/hardware: scrollWidth=${hwOv.scrollWidth} > innerWidth=${hwOv.innerWidth}`
       );
