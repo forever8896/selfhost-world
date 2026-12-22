@@ -101,7 +101,7 @@ export function ComparePage() {
         {/* Crisp Minimal Header */}
         <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--plum)]">
               Side-by-Side Comparison
             </p>
             <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">

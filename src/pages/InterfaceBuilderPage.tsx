@@ -60,11 +60,11 @@ const IFACE_META: Record<
 };
 
 const ACCENTS = [
-  { id: 'sapphire', label: 'Sapphire', hex: '#2563eb' },
-  { id: 'emerald', label: 'Emerald', hex: '#059669' },
-  { id: 'amber', label: 'Amber', hex: '#d97706' },
-  { id: 'rose', label: 'Rose', hex: '#e11d48' },
-  { id: 'cyan', label: 'Cyan', hex: '#0891b2' },
+  { id: 'vermilion', label: 'International Vermilion', hex: '#c84b28' },
+  { id: 'forest', label: 'Botanical Forest', hex: '#1b5e4b' },
+  { id: 'ochre', label: 'Burnished Ochre', hex: '#a9711b' },
+  { id: 'ultramarine', label: 'Editorial Ultramarine', hex: '#1e3f8a' },
+  { id: 'plum', label: 'Oxblood Plum', hex: '#7f2f4c' },
 ] as const;
 type AccentId = (typeof ACCENTS)[number]['id'];
 
@@ -140,15 +140,16 @@ function buildLocalAiHtml(c: CustomConfig): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(c.title)}</title>
 <style>
-  :root { --accent: ${c.accentHex}; --bg: #0f1218; --panel: #171b24; --text: #e8ebf2; --muted: #8b93a7; }
+  :root { --accent: ${c.accentHex}; --bg: #111110; --panel: #1a1917; --text: #f4f1ea; --muted: #aaa59b; }
   * { box-sizing: border-box; }
   body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-  header { display: flex; gap: 12px; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--accent); }
-  header h1 { flex: 1; margin: 0; font-size: 17px; }
-  select, input, button { font: inherit; border-radius: 8px; border: 1px solid #2a3040; background: var(--bg); color: var(--text); padding: 8px 10px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--accent); }
+  header h1 { flex: 1 1 180px; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 17px; }
+  header select { flex: 0 1 180px; max-width: 100%; min-width: 0; }
+  select, input, button { font: inherit; border-radius: 8px; border: 1px solid #383631; background: var(--bg); color: var(--text); padding: 8px 10px; }
   button { background: var(--accent); border-color: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
   #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 800px; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; background: var(--panel); }
+  .msg { max-width: min(800px, 100%); padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); }
   .user { align-self: flex-end; background: var(--accent); color: #fff; }
   form { display: flex; gap: 8px; padding: 12px 16px; background: var(--panel); }
   form input { flex: 1; min-width: 0; }
@@ -290,7 +291,7 @@ function InterfacePreview(p: PreviewProps) {
   const [draft, setDraft] = useState('');
   const [sent, setSent] = useState<string[]>([]);
   const active = p.models[p.activeIdx];
-  const accent = p.id === 'custom-web-ui' ? p.accent : '#2563eb';
+  const accent = p.id === 'custom-web-ui' ? p.accent : 'var(--signal)';
   const meta = IFACE_META[p.id];
   const Icon = meta.icon;
   const modelName = active?.name ?? 'No model selected';
@@ -367,23 +368,23 @@ function InterfacePreview(p: PreviewProps) {
   let body: React.ReactNode;
   if (p.id === 'opencode') {
     body = (
-      <div className="min-h-[220px] space-y-1.5 bg-[#0b0f17] p-3 font-mono text-[11px] leading-relaxed text-slate-300">
-        <p className="m-0 text-emerald-400">$ opencode</p>
-        <p className="m-0 text-slate-500">provider: ollama  model: {active?.tag ?? 'none'}</p>
+      <div className="min-h-[220px] space-y-1.5 bg-[#111110] p-3 font-mono text-[11px] leading-relaxed text-[#d8d3c9]">
+        <p className="m-0 text-[#3db893]">$ opencode</p>
+        <p className="m-0 break-words text-[#8f8a81]">provider: ollama  model: {active?.tag ?? 'none'}</p>
         <p className="m-0 break-words">&gt; explain what src/index.ts does</p>
-        <p className="m-0 break-words text-teal-300">
+        <p className="m-0 break-words text-[#648df5]">
           Reading src/index.ts ... it wires the router, then starts the server.
         </p>
         <p className="m-0 break-words">&gt; add input validation to the login handler</p>
-        <p className="m-0 text-amber-300">Editing 2 files with {modelName}</p>
-        <p className="m-0 text-slate-500">
+        <p className="m-0 break-words text-[#e0a84b]">Editing 2 files with {modelName}</p>
+        <p className="m-0 text-[#8f8a81]">
           {p.models.length} local model{p.models.length === 1 ? '' : 's'} available
         </p>
       </div>
     );
   } else if (p.id === 'custom-web-ui') {
     body = (
-      <div className="bg-[#0f1218] text-slate-100">
+      <div className="bg-[#111110] text-[#f4f1ea]">
         <div
           className="flex flex-wrap items-center gap-2 border-b-2 px-3 py-2"
           style={{ borderColor: accent }}
@@ -392,8 +393,8 @@ function InterfacePreview(p: PreviewProps) {
           <ModelSelect {...p} accent={accent} />
         </div>
         <div className="min-h-[140px] space-y-2 p-3 text-xs">
-          <p className="m-0 line-clamp-2 break-words text-slate-400">System: {p.prompt || '(empty)'}</p>
-          <div className="max-w-[85%] rounded-xl bg-[#171b24] px-3 py-2">
+          <p className="m-0 line-clamp-2 break-words text-[#aaa59b]">System: {p.prompt || '(empty)'}</p>
+          <div className="max-w-[85%] break-words rounded-xl bg-[#1a1917] px-3 py-2">
             Hello. I am {modelName}.
           </div>
           {sent.map((s, i) => (
@@ -471,7 +472,7 @@ export function InterfaceBuilderPage() {
 
   const [os, setOs] = useState<HostOS>(hardware.os);
   const [title, setTitle] = useState('My Local Studio');
-  const [accentId, setAccentId] = useState<AccentId>('sapphire');
+  const [accentId, setAccentId] = useState<AccentId>('vermilion');
   const [promptId, setPromptId] = useState<PromptId>('everyday');
   const [customPrompt, setCustomPrompt] = useState('You are my private assistant.');
   const [port, setPort] = useState<number>(5500);
@@ -528,7 +529,7 @@ export function InterfaceBuilderPage() {
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 sm:px-6 lg:py-12">
       <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
-        <p className="m-0 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+        <p className="m-0 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-[var(--signal)]">
           <Sparkles size={13} aria-hidden="true" /> Interface Studio
         </p>
         <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
@@ -567,7 +568,7 @@ export function InterfaceBuilderPage() {
                   <span className="min-w-0 flex-1 text-sm font-semibold text-[var(--text-primary)]">
                     {c.name}
                   </span>
-                  {on ? <Check size={15} className="text-emerald-500" aria-hidden="true" /> : null}
+                  {on ? <Check size={15} className="shrink-0 text-[var(--forest)]" aria-hidden="true" /> : null}
                 </span>
                 <span className="block text-xs text-[var(--text-secondary)]">{c.tagline}</span>
                 <span className="block text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -749,14 +750,14 @@ export function InterfaceBuilderPage() {
           </div>
           <p className="m-0 text-xs text-[var(--text-secondary)]">{bundle.verdictLabel}</p>
 
-          <div className="min-w-0 rounded-lg bg-[#0b0f17] p-3">
+          <div className="min-w-0 rounded-lg bg-[#111110] p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-slate-400">
+              <span className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-[#aaa59b]">
                 <Terminal size={12} aria-hidden="true" /> One-line launch
               </span>
               <CopyButton text={bundle.oneLineCommand} />
             </div>
-            <pre className="m-0 max-w-full overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-emerald-300">
+            <pre className="m-0 max-w-full overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[#3db893]">
               {bundle.oneLineCommand}
             </pre>
           </div>
@@ -792,7 +793,7 @@ export function InterfaceBuilderPage() {
           </div>
 
           <p className="m-0 flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-            <Rocket size={14} className="mt-0.5 shrink-0 text-amber-500" aria-hidden="true" />
+            <Rocket size={14} className="mt-0.5 shrink-0 text-[var(--ochre)]" aria-hidden="true" />
             <span className="min-w-0 break-words">
               When it finishes, open <strong>{isCustom ? previewUrl : bundle.openTarget}</strong>.
               {isCustom

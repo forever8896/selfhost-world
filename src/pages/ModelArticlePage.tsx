@@ -52,18 +52,18 @@ interface ModelArticlePageProps {
   model: ModelEntry;
 }
 
-const STATUS_TOP_ACCENT: Record<FitStatus, string> = {
-  'runs-great': 'from-emerald-500/70 via-emerald-400/50 to-transparent',
-  'tight-fit': 'from-amber-500/70 via-amber-400/50 to-transparent',
-  'partial-offload': 'from-orange-500/70 via-orange-400/50 to-transparent',
-  'wont-fit': 'from-rose-500/70 via-rose-400/50 to-transparent',
+const STATUS_TOP_COLOR: Record<FitStatus, string> = {
+  'runs-great': 'var(--forest)',
+  'tight-fit': 'var(--ochre)',
+  'partial-offload': 'var(--signal)',
+  'wont-fit': 'var(--plum)',
 };
 
 const QUANT_DOT_COLOR: Record<FitStatus, string> = {
-  'runs-great': 'bg-emerald-500 dark:bg-emerald-400',
-  'tight-fit': 'bg-amber-500 dark:bg-amber-400',
-  'partial-offload': 'bg-orange-500 dark:bg-orange-400',
-  'wont-fit': 'bg-rose-500 dark:bg-rose-400',
+  'runs-great': 'bg-[var(--forest)]',
+  'tight-fit': 'bg-[var(--ochre)]',
+  'partial-offload': 'bg-[var(--signal)]',
+  'wont-fit': 'bg-[var(--plum)]',
 };
 
 function InlineDarkCopyButton({ text }: { text: string }) {
@@ -92,8 +92,8 @@ function InlineDarkCopyButton({ text }: { text: string }) {
       aria-label={copied ? 'Copied to clipboard' : 'Copy run command'}
       className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all duration-150 cursor-pointer ${
         copied
-          ? 'border-emerald-400/35 bg-emerald-400/15 text-emerald-300'
-          : 'border-white/10 bg-white/[0.06] text-zinc-300 hover:border-white/20 hover:bg-white/[0.12] hover:text-white'
+          ? 'border-[#3db893]/35 bg-[#3db893]/15 text-[#3db893]'
+          : 'border-white/10 bg-white/[0.06] text-[#d8d3c9] hover:border-white/20 hover:bg-white/[0.12] hover:text-[#f4f1ea]'
       }`}
     >
       {copied ? (
@@ -460,7 +460,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           {/* Article Title Header */}
           <header className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-              <span className="font-medium text-[var(--text-secondary)]">{model.publisher}</span>
+              <span className="font-medium text-[var(--ultra)]">{model.publisher}</span>
               <span aria-hidden="true" className="opacity-40">
                 ·
               </span>
@@ -473,7 +473,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               </span>
             </div>
 
-            <h1 className="m-0 font-serif text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.65rem]">
+            <h1 className="editorial-headline m-0 font-serif text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.65rem]">
               {model.name}
             </h1>
 
@@ -489,7 +489,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 aria-pressed={isInStack}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   isInStack
-                    ? 'border-emerald-600/40 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                    ? 'border-[var(--forest)]/40 bg-[var(--forest)]/10 text-[var(--forest)]'
                     : 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90'
                 }`}
               >
@@ -567,7 +567,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             {/* Subtle top status hairline accent */}
             <div className="overflow-hidden rounded-t-2xl" aria-hidden="true">
               <div
-                className={`h-[3px] w-full bg-gradient-to-r ${STATUS_TOP_ACCENT[selectedEval.status]}`}
+                className="h-[3px] w-full"
+                style={{ backgroundColor: STATUS_TOP_COLOR[selectedEval.status] }}
               />
             </div>
 
@@ -640,13 +641,13 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
                 {/* Instant 1-line dark run bar when model fits */}
                 {selectedEval.status === 'runs-great' || selectedEval.status === 'tight-fit' ? (
-                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0f1014] px-3 py-2.5 text-zinc-100 shadow-xs">
+                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111110] px-3 py-2.5 text-[#f4f1ea] shadow-xs">
                     <div className="flex min-w-0 items-center gap-2">
-                      <Terminal size={13} className="shrink-0 text-emerald-400" aria-hidden="true" />
-                      <span className="hidden shrink-0 font-mono text-[11px] text-zinc-500 sm:inline">
+                      <Terminal size={13} className="shrink-0 text-[#3db893]" aria-hidden="true" />
+                      <span className="hidden shrink-0 font-mono text-[11px] text-[#8f8a81] sm:inline">
                         {oneLineCmd.runtimeLabel}
                       </span>
-                      <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-zinc-100">
+                      <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-[#f4f1ea]">
                         {oneLineCmd.command}
                       </code>
                     </div>
@@ -887,7 +888,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="wiki-surface space-y-3 rounded-2xl p-5">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-400">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--forest)]/10 text-[var(--forest)]">
                     <CheckCircle2 size={15} aria-hidden="true" />
                   </span>
                   <h3 className="m-0 text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
@@ -898,7 +899,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   {model.goodFor.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
                       <span
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400"
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -909,7 +910,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
               <div className="wiki-surface space-y-3 rounded-2xl p-5">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--ochre)]/10 text-[var(--ochre)]">
                     <AlertCircle size={15} aria-hidden="true" />
                   </span>
                   <h3 className="m-0 text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
@@ -920,7 +921,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   {model.tradeOffs.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
                       <span
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400"
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ochre)]"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -1023,14 +1024,14 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               const bench = getModelBenchmarks(model.slug);
               if (!bench) return null;
               const dims = [
-                { label: 'General Quality', value: bench.scores.generalQuality, color: '#2563eb' },
-                { label: 'Coding', value: bench.scores.coding, color: '#10b981' },
-                { label: 'Reasoning', value: bench.scores.reasoning, color: '#f59e0b' },
-                { label: 'Multimodal / Creative', value: bench.scores.multimodalOrCreative, color: '#f43f5e' },
-                { label: 'Efficiency', value: bench.scores.efficiency, color: '#14b8a6' },
+                { label: 'General Quality', value: bench.scores.generalQuality, color: 'var(--ultra)' },
+                { label: 'Coding', value: bench.scores.coding, color: 'var(--forest)' },
+                { label: 'Reasoning', value: bench.scores.reasoning, color: 'var(--ochre)' },
+                { label: 'Multimodal / Creative', value: bench.scores.multimodalOrCreative, color: 'var(--plum)' },
+                { label: 'Efficiency', value: bench.scores.efficiency, color: 'var(--signal)' },
               ].filter((d): d is { label: string; value: number; color: string } => d.value !== null);
               return (
-                <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 sm:p-5">
+                <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
                   <h3 className="m-0 font-display text-base font-semibold text-[var(--text-primary)]">
                     Capability Profile &amp; Published Benchmarks
                   </h3>
