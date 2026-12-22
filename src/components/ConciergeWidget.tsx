@@ -467,16 +467,18 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
         </div>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-label="Open AI Guide"
-        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--text-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] shadow-lg transition-transform hover:scale-[1.02] cursor-pointer sm:bottom-5 sm:right-5"
-      >
-        <Sparkles size={14} aria-hidden="true" />
-        <span>Ask AI Guide</span>
-      </button>
+      <div className="mx-auto flex max-w-4xl justify-center px-4 pb-6 sm:block sm:p-0">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label="Open AI Guide"
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--text-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] shadow-lg transition-transform hover:scale-[1.02] cursor-pointer sm:fixed sm:bottom-5 sm:right-5 sm:z-40"
+        >
+          <Sparkles size={14} aria-hidden="true" />
+          <span>Ask AI Guide</span>
+        </button>
+      </div>
     </>
   );
 }
