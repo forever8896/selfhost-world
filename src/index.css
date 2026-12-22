@@ -201,3 +201,163 @@ body {
 input[type="range"].wiki-range {
   accent-color: var(--link-wiki);
 }
+
+/* 2026 Precision Surface & Motion Utilities */
+.ow-dot-grid {
+  background-image: radial-gradient(
+    rgba(9, 9, 11, 0.055) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+}
+
+.dark .ow-dot-grid {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.055) 1px,
+    transparent 1px
+  );
+}
+
+.ow-dot-grid-fade {
+  -webkit-mask-image: radial-gradient(ellipse 88% 85% at 50% 28%, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 88% 85% at 50% 28%, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+}
+
+@keyframes ow-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ow-animate-in {
+  animation: ow-fade-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ow-wave {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.ow-wave-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ow-wave 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes ow-pulse-ring {
+  0% {
+    opacity: 0.68;
+    transform: scale(0.86);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+.ow-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ow-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes ow-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+
+.ow-scan-beam {
+  animation: ow-scan 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes ow-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+.ow-blink {
+  animation: ow-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes ow-key-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.ow-key-pulse {
+  animation: ow-key-pulse 2s ease-in-out infinite;
+}
+
+.ow-card-hover {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ow-card-hover:hover {
+  transform: translateY(-2px);
+}
+
+.ow-card-hover:active {
+  transform: translateY(0) scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ow-animate-in,
+  .ow-wave-bar,
+  .ow-pulse-ring,
+  .ow-scan-beam,
+  .ow-blink,
+  .ow-key-pulse {
+    animation: none !important;
+  }
+
+  .ow-card-hover,
+  .ow-card-hover:hover,
+  .ow-card-hover:active {
+    transition: none !important;
+    transform: none !important;
+  }
+}

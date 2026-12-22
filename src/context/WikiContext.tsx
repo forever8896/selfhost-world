@@ -25,6 +25,7 @@ export type ThemeMode = 'light' | 'dark';
 
 const STORAGE_KEYS = {
   hardware: 'oww_hardware_v1',
+  hardwareConfirmed: 'ow_hw_confirmed_v1',
   prefs: 'oww_prefs_v1',
   theme: 'oww_theme',
   compare: 'oww_compare_v1',
@@ -99,9 +100,17 @@ function loadInitialCompare(): string[] {
     .slice(0, 4);
 }
 
+function loadInitialHardwareConfirmed(): boolean {
+  const saved = readJson<unknown>(STORAGE_KEYS.hardwareConfirmed, false);
+  return saved === true;
+}
+
 interface WikiContextValue {
   hardware: HardwareProfile;
   setHardware: (hw: HardwareProfile) => void;
+  hardwareConfirmed: boolean;
+  confirmHardware: (hw: HardwareProfile) => void;
+  resetHardwareConfirmation: () => void;
   prefs: PairingPreferences;
   setPrefs: (prefs: PairingPreferences) => void;
   updatePrefs: (patch: Partial<PairingPreferences>) => void;
@@ -127,6 +136,9 @@ const WikiContext = createContext<WikiContextValue | null>(null);
 
 export function WikiProvider({ children }: { children: ReactNode }) {
   const [hardware, setHardwareState] = useState<HardwareProfile>(loadInitialHardware);
+  const [hardwareConfirmed, setHardwareConfirmedState] = useState<boolean>(
+    loadInitialHardwareConfirmed
+  );
   const [prefs, setPrefsState] = useState<PairingPreferences>(loadInitialPrefs);
   const [theme, setThemeState] = useState<ThemeMode>(loadInitialTheme);
   const [compareSlugs, setCompareSlugs] = useState<string[]>(loadInitialCompare);
@@ -152,9 +164,23 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
+  const confirmHardware = useCallback((hw: HardwareProfile) => {
+    setHardwareState(hw);
+    writeJson(STORAGE_KEYS.hardware, hw);
+    setHardwareConfirmedState(true);
+    writeJson(STORAGE_KEYS.hardwareConfirmed, true);
+  }, []);
+
+  const resetHardwareConfirmation = useCallback(() => {
+    setHardwareConfirmedState(false);
+    writeJson(STORAGE_KEYS.hardwareConfirmed, false);
+  }, []);
+
   const setHardware = useCallback((hw: HardwareProfile) => {
     setHardwareState(hw);
     writeJson(STORAGE_KEYS.hardware, hw);
+    setHardwareConfirmedState(true);
+    writeJson(STORAGE_KEYS.hardwareConfirmed, true);
   }, []);
 
   const setPrefs = useCallback((next: PairingPreferences) => {
@@ -224,12 +250,56 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       const result = await detectBrowserHardware();
       setDetectionResult(result);
       writeJson(STORAGE_KEYS.detection, result);
-      setHardwareState(result.profile);
-      writeJson(STORAGE_KEYS.hardware, result.profile);
+      if (result.certaintyMode === 'confirmed') {
+        setHardwareState(result.profile);
+        writeJson(STORAGE_KEYS.hardware, result.profile);
+        setHardwareConfirmedState(true);
+        writeJson(STORAGE_KEYS.hardwareConfirmed, true);
+      } else {
+        if (result.certaintyMode === 'needs-ram' && result.detectedFamily === 'apple') {
+          setHardwareState(result.profile);
+          writeJson(STORAGE_KEYS.hardware, result.profile);
+        }
+        setHardwareConfirmedState(false);
+        writeJson(STORAGE_KEYS.hardwareConfirmed, false);
+      }
       return result;
     } finally {
       setIsDetecting(false);
     }
+  }, []);
+
+  // Passive first-load detection when hardware has not been confirmed yet
+  useEffect(() => {
+    if (hardwareConfirmed) return;
+    let cancelled = false;
+    setIsDetecting(true);
+    void detectBrowserHardware()
+      .then((result) => {
+        if (cancelled) return;
+        setDetectionResult(result);
+        writeJson(STORAGE_KEYS.detection, result);
+        if (result.certaintyMode === 'confirmed') {
+          setHardwareState(result.profile);
+          writeJson(STORAGE_KEYS.hardware, result.profile);
+          setHardwareConfirmedState(true);
+          writeJson(STORAGE_KEYS.hardwareConfirmed, true);
+        } else if (result.certaintyMode === 'needs-ram' && result.detectedFamily === 'apple') {
+          setHardwareState(result.profile);
+          writeJson(STORAGE_KEYS.hardware, result.profile);
+        }
+      })
+      .catch(() => {
+        // Silent failure: DeviceWizard falls back to the 2-tap chooser
+      })
+      .finally(() => {
+        if (!cancelled) setIsDetecting(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Intentionally run once on initial mount when not yet confirmed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Pre-compute pairing results for every model whenever hardware or prefs change
@@ -278,6 +348,9 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     () => ({
       hardware,
       setHardware,
+      hardwareConfirmed,
+      confirmHardware,
+      resetHardwareConfirmation,
       prefs,
       setPrefs,
       updatePrefs,
@@ -301,6 +374,9 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     [
       hardware,
       setHardware,
+      hardwareConfirmed,
+      confirmHardware,
+      resetHardwareConfirmation,
       prefs,
       setPrefs,
       updatePrefs,

@@ -96,11 +96,34 @@ export interface ModelPairingResult {
   fitScore: number;
 }
 
+export type HardwareCertaintyMode =
+  | 'confirmed'
+  | 'needs-ram'
+  | 'needs-vram'
+  | 'mobile-visitor'
+  | 'needs-device';
+
+export type DetectedHardwareFamily =
+  | 'apple'
+  | 'nvidia'
+  | 'amd'
+  | 'cpu'
+  | 'mobile'
+  | 'unknown';
+
 export interface HardwareDetectionResult {
   /** Matched or synthesized hardware profile */
   profile: HardwareProfile;
   /** Confidence level of browser auto-detection */
   confidence: 'high' | 'medium' | 'low';
+  /** How certain the detection is and what single confirmation step (if any) is needed */
+  certaintyMode?: HardwareCertaintyMode;
+  /** True when the visitor appears to be browsing from a phone or tablet */
+  isMobileDevice?: boolean;
+  /** High-level hardware family detected from browser signals */
+  detectedFamily?: DetectedHardwareFamily;
+  /** Plain-English 3-second hint explaining how to check RAM or VRAM on the visitor's OS */
+  quickHelpHint?: string;
   /** Raw detected signals for full transparency */
   signals: {
     gpuRenderer?: string;
@@ -110,6 +133,9 @@ export interface HardwareDetectionResult {
     deviceMemoryGb?: number;
     hardwareConcurrency?: number;
     os: HostOS;
+    isMobile?: boolean;
+    platformHint?: string;
+    architectureHint?: string;
   };
   /** Plain-English summary shown to user explaining what was detected vs assumed */
   explanation: string;
