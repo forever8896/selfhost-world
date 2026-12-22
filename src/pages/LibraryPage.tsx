@@ -183,7 +183,7 @@ export function LibraryPage({
         {/* Crisp Header */}
         <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--ultra)]">
               Catalog · {ALL_MODELS.length} Open-Weights Models
             </p>
             <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
@@ -249,7 +249,7 @@ export function LibraryPage({
                 aria-pressed={fitsOnly}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   fitsOnly
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500/70 dark:bg-emerald-950/45 dark:text-emerald-200'
+                    ? 'border-[var(--forest)]/45 bg-[var(--forest)]/10 text-[var(--forest)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                 }`}
               >
