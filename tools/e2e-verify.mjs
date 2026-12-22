@@ -1,0 +1,187 @@
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(process.cwd());
+const SCREENSHOT_DIR = path.join(ROOT, '.qa-screenshots');
+const PORT = 4179;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+
+fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+function waitForServer(url, timeoutMs = 15000) {
+  const start = Date.now();
+  return new Promise((resolve, reject) => {
+    const attempt = async () => {
+      try {
+        const res = await fetch(url);
+        if (res.ok) return resolve();
+      } catch {
+        // retry
+      }
+      if (Date.now() - start > timeoutMs) {
+        return reject(new Error(`Server did not respond at ${url} within ${timeoutMs}ms`));
+      }
+      setTimeout(attempt, 250);
+    };
+    attempt();
+  });
+}
+
+async function run() {
+  const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
+    cwd: ROOT,
+    stdio: 'ignore',
+  });
+
+  let browser;
+  const pageErrors = [];
+  const consoleErrors = [];
+
+  try {
+    await waitForServer(BASE_URL);
+
+    browser = await chromium.launch({
+      executablePath: '/usr/bin/google-chrome',
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    });
+
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+
+    page.on('pageerror', (err) => pageErrors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        // Ignore font CDN offline/blocked errors if any, fail on any app error
+        if (!text.includes('fonts.googleapis.com') && !text.includes('fonts.gstatic.com')) {
+          consoleErrors.push(`console.error: ${text}`);
+        }
+      }
+    });
+
+    const routes = [
+      { hash: '#/', name: 'home-desktop-light' },
+      { hash: '#/model/qwen3-32b', name: 'model-desktop-light' },
+      { hash: '#/hardware', name: 'hardware-desktop-light' },
+      { hash: '#/compare', name: 'compare-desktop-light' },
+      { hash: '#/guides', name: 'guides-desktop-light' },
+      { hash: '#/guide/quantization-explained', name: 'guide-desktop-light' },
+    ];
+
+    for (const r of routes) {
+      await page.goto(`${BASE_URL}/${r.hash}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        textLen: document.body.innerText.trim().length,
+      }));
+      if (overflow.textLen < 80) {
+        throw new Error(`Route ${r.hash} rendered too little content (${overflow.textLen} chars)`);
+      }
+      if (overflow.scrollWidth > overflow.innerWidth + 1) {
+        throw new Error(
+          `Desktop horizontal overflow on ${r.hash}: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`
+        );
+      }
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${r.name}.png`), fullPage: false });
+    }
+
+    // Verify 404 route handles gracefully
+    await page.goto(`${BASE_URL}/#/model/does-not-exist-xyz`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(200);
+    const notFoundText = await page.evaluate(() => document.body.innerText.toLowerCase());
+    if (!notFoundText.includes('not found') && !notFoundText.includes('no article')) {
+      throw new Error('Unknown model route did not display a clean not-found message');
+    }
+
+    // Test interactive search, modality filter & dark mode on Home
+    await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+
+    // Search test
+    const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
+    await searchInput.waitFor({ state: 'visible', timeout: 5000 });
+    await searchInput.fill('DeepSeek');
+    await page.waitForTimeout(250);
+    const filteredText = await page.evaluate(() => document.body.innerText);
+    if (!filteredText.includes('DeepSeek')) {
+      throw new Error('Search for "DeepSeek" did not show DeepSeek models');
+    }
+    await searchInput.fill('');
+    await page.waitForTimeout(200);
+
+    // Dark mode toggle test
+    const themeBtn = page.locator('button[aria-label*="theme" i], button[aria-label*="dark" i], button[aria-label*="mode" i]').first();
+    await themeBtn.click();
+    await page.waitForTimeout(250);
+    const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+    if (!isDark) {
+      throw new Error('Clicking theme toggle did not activate .dark class on <html>');
+    }
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-desktop-dark.png'), fullPage: false });
+
+    await page.goto(`${BASE_URL}/#/model/qwen3-32b`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'model-desktop-dark.png'), fullPage: false });
+
+    // Switch back to light for mobile screenshots (and also capture mobile dark)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+
+    const mobileRoutes = [
+      { hash: '#/', name: 'home-mobile-dark' },
+      { hash: '#/model/qwen3-32b', name: 'model-mobile-dark' },
+    ];
+    for (const r of mobileRoutes) {
+      await page.goto(`${BASE_URL}/${r.hash}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(250);
+      const ov = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      if (ov.scrollWidth > ov.innerWidth + 1) {
+        throw new Error(
+          `Mobile horizontal overflow on ${r.hash}: scrollWidth=${ov.scrollWidth} > innerWidth=${ov.innerWidth}`
+        );
+      }
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${r.name}.png`), fullPage: false });
+    }
+
+    // Mobile light mode
+    await themeBtn.click();
+    await page.waitForTimeout(250);
+    await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-mobile-light.png'), fullPage: false });
+    await page.goto(`${BASE_URL}/#/hardware`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    const hwOv = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    if (hwOv.scrollWidth > hwOv.innerWidth + 1) {
+      throw new Error(
+        `Mobile horizontal overflow on #/hardware: scrollWidth=${hwOv.scrollWidth} > innerWidth=${hwOv.innerWidth}`
+      );
+    }
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hardware-mobile-light.png'), fullPage: false });
+
+    if (pageErrors.length > 0 || consoleErrors.length > 0) {
+      throw new Error([...pageErrors, ...consoleErrors].join('\n'));
+    }
+
+    console.log('E2E_VERIFY_PASS: All routes, search, dark mode, desktop & mobile checks passed.');
+  } finally {
+    if (browser) await browser.close();
+    server.kill('SIGTERM');
+  }
+}
+
+run().catch((err) => {
+  console.error('E2E_VERIFY_FAIL:', err);
+  process.exit(1);
+});
