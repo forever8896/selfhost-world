@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import {
+  BookOpen,
+  Cpu,
+  Menu,
+  Moon,
+  Search,
+  Sun,
+  X,
+} from 'lucide-react';
+import { useWiki } from '../context/WikiContext';
+
+interface HeaderProps {
+  currentPath: string;
+}
+
+export function Header({ currentPath }: HeaderProps) {
+  const {
+    hardware,
+    theme,
+    toggleTheme,
+    compareSlugs,
+    setHardwareModalOpen,
+    setSearchModalOpen,
+  } = useWiki();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navItems = [
+    { label: 'Encyclopedia', href: '#/', match: (p: string) => p === '/' || p.startsWith('/model/') },
+    { label: 'Hardware Pairing', href: '#/hardware', match: (p: string) => p === '/hardware' },
+    { label: 'Guides', href: '#/guides', match: (p: string) => p === '/guides' || p.startsWith('/guide/') },
+    { label: 'Compare', href: '#/compare', match: (p: string) => p === '/compare', badge: compareSlugs.length },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+        {/* Left: Wordmark + Desktop Nav */}
+        <div className="flex min-w-0 items-center gap-5">
+          <a
+            href="#/"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex shrink-0 items-center gap-2 text-[var(--text-primary)] no-underline hover:opacity-85"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
+              <BookOpen size={15} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="font-serif text-[17px] font-semibold tracking-tight sm:text-xl">
+              OpenWeights<span className="hidden sm:inline"> Wiki</span>
+            </span>
+          </a>
+
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1">
+            {navItems.map((item) => {
+              const active = item.match(currentPath);
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors no-underline ${
+                    active
+                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.badge && item.badge > 0 ? (
+                    <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[var(--link-wiki)] px-1 font-mono text-[10px] font-semibold text-white">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </a>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Right: Instant Search + Active Hardware Pill + Theme + Mobile Menu */}
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          {/* Desktop Search trigger */}
+          <button
+            type="button"
+            onClick={() => setSearchModalOpen(true)}
+            aria-label="Open instant search"
+            className="hidden md:inline-flex items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <Search size={13} aria-hidden="true" />
+            <span className="hidden xl:inline">Search models &amp; guides…</span>
+            <span className="xl:hidden">Search…</span>
+            <kbd className="ml-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.25 font-mono text-[10px] text-[var(--text-muted)]">
+              /
+            </kbd>
+          </button>
+
+          {/* Mobile Search icon button */}
+          <button
+            type="button"
+            onClick={() => setSearchModalOpen(true)}
+            aria-label="Open instant search"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
+          >
+            <Search size={15} aria-hidden="true" />
+          </button>
+
+          {/* Active Hardware Pill */}
+          <button
+            type="button"
+            onClick={() => setHardwareModalOpen(true)}
+            aria-label={`Change active hardware profile (${hardware.name})`}
+            title={`Active hardware: ${hardware.name} — Click to switch`}
+            className="inline-flex h-8 max-w-[132px] sm:max-w-[200px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+          >
+            <Cpu size={13} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+            <span className="truncate font-mono text-[11px] sm:text-xs">{hardware.shortName}</span>
+          </button>
+
+          {/* Light / Dark Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            {theme === 'light' ? (
+              <Moon size={15} aria-hidden="true" />
+            ) : (
+              <Sun size={15} aria-hidden="true" />
+            )}
+          </button>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
+          >
+            {mobileMenuOpen ? (
+              <X size={16} aria-hidden="true" />
+            ) : (
+              <Menu size={16} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Responsive Mobile Navigation Drawer */}
+      {mobileMenuOpen ? (
+        <nav
+          aria-label="Mobile navigation"
+          className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden"
+        >
+          <div className="flex flex-col gap-1">
+            {navItems.map((item) => {
+              const active = item.match(currentPath);
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium no-underline ${
+                    active
+                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.badge && item.badge > 0 ? (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--link-wiki)] px-1.5 font-mono text-[11px] font-semibold text-white">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </a>
+              );
+            })}
+          </div>
+        </nav>
+      ) : null}
+    </header>
+  );
+}
