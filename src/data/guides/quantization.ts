@@ -1,30 +1,228 @@
 import type { GuideEntry } from '../../types/guide';
 
-// Seed guide for Milestone 0 — Task 03 replaces this file with the complete reference article.
-export const GUIDE_QUANTIZATION: GuideEntry | null = {
+export const GUIDE_QUANTIZATION: GuideEntry = {
   slug: 'quantization-explained',
   title: 'Quantization Explained: GGUF, MLX, FP8, AWQ & EXL2',
-  subtitle: 'How weight compression lets 32B–70B models run on consumer hardware — and where quality actually drops.',
+  subtitle:
+    'How weight compression lets 32B–671B models run on consumer hardware — and where quality actually drops.',
   category: 'Fundamentals',
-  readingTimeMin: 8,
-  updatedDate: '2026-04',
+  readingTimeMin: 14,
+  updatedDate: '2026-12',
   summary:
-    'A practical encyclopedia reference on neural-network weight quantization formats, bits-per-weight math, importance matrices (imatrix), and which format to pick for your runtime.',
+    'A practical reference on neural-network weight quantization: the GGUF K-quant ladder (Q8_0 through IQ4_XS and importance-matrix quants), Apple MLX 4-bit/8-bit, FP8, AWQ and EXL2, how to decode Hugging Face filenames, and which tasks tolerate heavy compression.',
   keyTakeaways: [
-    'Q4_K_M (~4.85 bpw) is the universal sweet spot for consumer GPUs and Macs.',
-    'Q8_0 / FP8 is effectively lossless for almost every real-world task.',
-    'Avoid going below 4-bit (Q3/Q2) for coding, math, or strict JSON tool calling.',
+    'Q4_K_M (~4.5–4.85 bits per weight) is the universal sweet spot for consumer GPUs and Macs: roughly 30–60% of BF16 size with negligible loss for chat and summarization.',
+    'Q8_0, FP8, and 8-bit MLX are effectively lossless for almost every real-world task and should be used whenever memory allows.',
+    'Avoid going below 4-bit (Q3/Q2/IQ2) for coding, math, and strict JSON tool calling; these tasks are the first to show degradation.',
+    'FP8, AWQ, and EXL2 are GPU-serving formats tied to specific kernels (vLLM, TensorRT-LLM, ExLlamaV2); GGUF and MLX are the portable CPU/Apple-Silicon formats.',
+    'Read Hugging Face filenames from right to left: filename prefix tells you the format, the quant token tells you the precision, and imatrix / UD flags tell you how carefully it was calibrated.',
   ],
   sections: [
     {
-      id: 'what-is-quantization',
+      id: 'why-quantization-matters',
       heading: 'What Quantization Actually Does',
       paragraphs: [
-        'Open-weights models are typically trained and published in 16-bit floating point (BF16 or FP16), where every parameter occupies 2 bytes. A 32-billion-parameter model therefore needs roughly 64 GB just to store its weights — well beyond any single consumer GPU.',
-        'Quantization maps groups of floating-point weights onto lower-precision integer or compact floating-point scales (8-bit, 6-bit, 4-bit), slashing both VRAM footprint and memory-bandwidth requirements per generated token.',
+        'Open-weights models are trained and published in 16-bit floating point (BF16 or FP16), where every parameter occupies 2 bytes. A 32-billion-parameter model therefore needs roughly 64 GB just to store its weights, and a 70-billion-parameter model needs roughly 140 GB — well beyond any single consumer GPU.',
+        'Quantization maps groups of floating-point weights onto lower-precision integer or compact floating-point representations (8-bit, 6-bit, 5-bit, 4-bit and below), storing a small scale and sometimes a zero-point or minimum per block of weights. The model still executes in 16-bit on the GPU, but it reads 4× fewer bytes from VRAM or unified memory per generated token.',
+        'This has two effects that matter equally: the model fits in memory, and generation gets faster because autoregressive decoding is memory-bandwidth bound. Quantizing a 32B model from BF16 to Q4_K_M shrinks it from ~65 GB to ~20 GB, which is the difference between “needs a data-center GPU” and “runs on a 24 GB RTX 4090 or a 32 GB Mac.”',
+        'The key metric is bits per weight (bpw). Dividing by 8 gives bytes per parameter, so a 70B model at 4.85 bpw occupies about 70 × 4.85 / 8 ≈ 42.4 GB, before KV cache and runtime overhead. Every quant format is ultimately a trade between bpw, calibration effort, and hardware support.',
+      ],
+      bullets: [
+        'BF16 / FP16 = 16 bpw (baseline quality, 2 bytes per weight).',
+        'FP8 / Q8_0 / MLX 8-bit ≈ 8–8.5 bpw (near-lossless).',
+        'Q6_K ≈ 6.56 bpw, Q5_K_M ≈ 5.69 bpw, Q4_K_M ≈ 4.85 bpw.',
+        'IQ4_XS ≈ 4.25 bpw, Q3_K_M ≈ 3.91 bpw, IQ2_XXS ≈ 2.06 bpw (emergency-only territory).',
       ],
     },
+    {
+      id: 'gguf-k-quants',
+      heading: 'The GGUF Ladder: Q8_0 to IQ4_XS and imatrix',
+      paragraphs: [
+        'GGUF is the container format used by llama.cpp, Ollama, LM Studio, and most local desktop tools. Its K-quants group weights into super-blocks and mix precision across tensors: attention output and feed-forward down-projection weights often get more bits than less sensitive tensors, which is why Q4_K_M is meaningfully better than a flat 4-bit format at only slightly higher size.',
+        'The “_0” suffix (Q8_0, Q4_0) denotes legacy block quantizers with no K-quant mixing; “_K_S/M/L” are K-quants with small, medium, or large size profiles. The “IQ” family (IQ4_XS, IQ3_XXS, IQ2_XXS) uses codebook/lattice quantizers that squeeze more quality out of very low bitrates but decode more slowly on CPU and depend heavily on importance-matrix calibration.',
+        'An importance matrix (imatrix) is generated by running a calibration text corpus through the model and measuring how much each weight affects the output. Quantizers such as IQ4_XS and those tagged “imatrix” use those statistics to protect the weights that matter, typically recovering a noticeable chunk of quality at 4 bits and below. A well-made imatrix Q4_K_M or IQ4_XS is almost always better than an uncalibrated Q3_K_M.',
+      ],
+      table: {
+        caption: 'GGUF quantization tiers compared (sizes are approximate, using a 32B model as example)',
+        headers: [
+          'Format',
+          'Bits/weight',
+          '32B size',
+          'Quality vs BF16',
+          'When to use',
+        ],
+        rows: [
+          [
+            'Q8_0',
+            '8.5',
+            '~34 GB',
+            'Indistinguishable on benchmarks',
+            'You have plenty of VRAM/RAM; reference runs',
+          ],
+          [
+            'Q6_K',
+            '6.56',
+            '~26 GB',
+            'Near-lossless for all tasks',
+            '24 GB GPU with a small model, or 32 GB Mac',
+          ],
+          [
+            'Q5_K_M',
+            '5.69',
+            '~23 GB',
+            'Lossless in practice for chat/coding',
+            'Sweet spot when Q4_K_M is slightly too large',
+          ],
+          [
+            'Q4_K_M',
+            '4.85',
+            '~20 GB',
+            'Very small degradation; excellent all-rounder',
+            'Default choice for 16–24 GB GPUs and 24–32 GB Macs',
+          ],
+          [
+            'IQ4_XS',
+            '4.25',
+            '~17.5 GB',
+            'Slightly below Q4_K_M, close with imatrix',
+            'Tight memory (16 GB GPU, 24 GB Mac); needs imatrix',
+          ],
+          [
+            'Q3_K_M',
+            '3.91',
+            '~16 GB',
+            'Noticeable on hard reasoning and code',
+            'Last resort for large chat models',
+          ],
+          [
+            'IQ2_XXS / Q2_K',
+            '2.06–2.6',
+            '~9–11 GB',
+            'Heavy degradation; fluent but unreliable',
+            'Experimentation only; never for agents or math',
+          ],
+        ],
+      },
+      callout: {
+        kind: 'tip',
+        title: 'Prefer Q4_K_M over IQ4_XS unless memory is tight',
+        body: 'Q4_K_M decodes faster on CPU and GPU, has broader kernel support, and is often the same size within 10–15%. Choose IQ4_XS when that last 2–3 GB is what lets the model fit alongside a long KV cache.',
+      },
+    },
+    {
+      id: 'non-gguf-formats',
+      heading: 'MLX, FP8, AWQ, GPTQ, and EXL2',
+      paragraphs: [
+        'GGUF is not the only ecosystem. Apple’s MLX framework has its own quantization scheme that runs natively on M-series unified memory, while NVIDIA-oriented serving stacks prefer FP8, AWQ, GPTQ, and EXL2. The weights are not interchangeable across these formats: a GGUF file will not load in vLLM, and an AWQ checkpoint will not load in Ollama.',
+        'MLX 4-bit and 8-bit quantization groups weights per channel and stores scales/biases alongside packed integers; mlx-community publishes ready-to-run 4-bit and 8-bit conversions of almost every popular model. MLX is generally fastest on Apple Silicon for small batches and supports fused attention and KV cache quantization, but it is Apple-only.',
+        'FP8 (E4M3/E5M2) is a hardware-native floating-point format on NVIDIA Hopper (H100), Ada Lovelace (RTX 4090, L40S) and newer Blackwell GPUs. At 8 bits it preserves dynamic range better than uniform integer quantization, needs essentially no calibration for weights, and is the default for high-throughput vLLM serving. On RTX 30-series (Ampere) there is no FP8 hardware, so use AWQ/GPTQ or BF16 there.',
+        'AWQ (Activation-aware Weight Quantization) and GPTQ are 4-bit weight-only formats for GPU inference, usually paired with vLLM or ExLlamaV2. AWQ protects salient channels identified by activation magnitudes and tends to be strong at INT4 with group size 128. GPTQ is older and widely available, but quality varies by calibration dataset. EXL2 is ExLlamaV2’s variable-bit format (2–8 bpw, often 4.0–6.0 bpw) that lets you pick a size that exactly fits your VRAM; it remains fast on consumer GPUs but has a smaller ecosystem than vLLM or llama.cpp.',
+      ],
+      table: {
+        caption: 'Quantization formats by ecosystem and hardware',
+        headers: ['Format', 'Typical bpw', 'Runtime / hardware', 'Best for'],
+        rows: [
+          ['GGUF K-quants', '4.0–8.5', 'llama.cpp, Ollama, LM Studio; CPU, CUDA, Metal, Vulkan', 'Portable local inference on any hardware'],
+          ['MLX 4-bit / 8-bit', '4.5 / 8.5', 'mlx-lm / MLX on Apple Silicon only', 'Fastest native Mac inference, unified memory'],
+          ['FP8 (E4M3)', '8', 'vLLM / TensorRT-LLM on Hopper, Ada, Blackwell', 'High-throughput serving with near-lossless quality'],
+          ['AWQ (INT4)', '4–4.5', 'vLLM, SGLang, TGI on NVIDIA GPUs', 'Lean 4-bit GPU serving on 24 GB cards'],
+          ['GPTQ (INT4)', '4–4.5', 'vLLM, ExLlamaV2, TGI on NVIDIA GPUs', 'Mature 4-bit checkpoints with broad availability'],
+          ['EXL2', '2.0–8.0 (variable)', 'ExLlamaV2 / TabbyAPI on NVIDIA GPUs', 'Exact-fit VRAM sizing with fast single-user decode'],
+        ],
+      },
+    },
+    {
+      id: 'reading-hf-filenames',
+      heading: 'How to Read Hugging Face Quant Filenames',
+      paragraphs: [
+        'Hugging Face repositories often contain a dozen quant files with cryptic names. The good news is that the naming is mostly systematic. Read the string before the first dash as the model or publisher prefix, the quant token as the precision recipe, and the trailing keywords as production details.',
+        'For example, `Qwen3-32B-Q4_K_M.gguf` is a 4-bit K-quant, medium profile. `DeepSeek-R1-Distill-Qwen-32B-IQ4_XS-imatrix.gguf` is an importance-matrix-calibrated IQ4_XS. `Qwen3-30B-A3B-UD-Q4_K_XL.gguf` uses Unsloth Dynamic (“UD”) quantization, which selectively raises precision on sensitive tensors; “XL” indicates a larger dynamic profile than standard Q4_K_M. Split models add `-00001-of-0000X.gguf`, meaning all parts must be in the same directory and you point the loader at the first part.',
+        'Vision models have extra projector files (`mmproj-*.gguf` or `*mmproj*.gguf`) that must accompany the language GGUF. For MLX you will see folders such as `mlx-community/Qwen3-32B-4bit` or `...-8bit`, sometimes with `-DWQ` for distilled weight quantization. On the GPU side, `model-AWQ`, `model-GPTQ-Int4`, and `model-FP8` follow similar precision naming but are loaded by vLLM rather than llama.cpp.',
+      ],
+      bullets: [
+        '`Q4_K_M` — 4-bit K-quant, medium profile; default consumer choice.',
+        '`Q5_K_S` / `Q5_K_M` / `Q6_K` — progressively higher precision.',
+        '`IQ4_XS` — 4-bit codebook quant; expect smaller size and slightly slower decode.',
+        '`imatrix` — calibrated with an importance matrix; usually a quality upgrade.',
+        '`UD-Q4_K_XL` — Unsloth Dynamic quant with extra precision on sensitive layers.',
+        '`-00001-of-00003.gguf` — shard 1 of 3; download all shards.',
+        '`mmproj-F16.gguf` — vision projector for multimodal models.',
+        '`BF16` / `F16` — unquantized; use as the reference or for requantizing.',
+      ],
+      callout: {
+        kind: 'warning',
+        title: 'Check shard completeness before blaming the model',
+        body: 'If llama.cpp reports a tensor size mismatch or fails mid-load, verify that every `-0000X-of-0000Y` shard is present and not a partially downloaded `.part` file. A missing shard can look like a template or chat bug once the model runs in an incomplete state.',
+      },
+    },
+    {
+      id: 'where-quality-degrades',
+      heading: 'Where Quality Actually Degrades',
+      paragraphs: [
+        'Quantization loss is not uniform. Most benchmarks and user reports agree that fluent chat, summarization, translation, and general knowledge survive 4-bit quantization remarkably well. The first casualties are tasks that need precise token-level decisions over long horizons: multi-file coding, tool-calling with strict JSON schemas, multi-step math, and long-context retrieval.',
+        'Why? Quantization noise accumulates in the forward pass and slightly shifts logits. For chat that just nudges word choice; for structured output it can flip a quote, break a closing brace, or cause the model to emit prose instead of a valid tool call. Similarly, chain-of-thought math and code that must track exact identifiers have little tolerance for small probability shifts.',
+        'At 4-bit with a K-quant or imatrix, degradation is typically small but measurable: hard benchmark scores may drop a few points while human impressions look identical. At 3-bit and below, failures become qualitative — models forget instructions, hallucinate APIs, or loop. A useful rule is to spend memory on precision for your task, not on parameter count you cannot run well: a Q5_K_M 32B usually beats a Q3_K_M 70B for coding and agentic workflows.',
+      ],
+      table: {
+        caption: 'Task sensitivity to aggressive quantization',
+        headers: ['Task', 'Tolerates 4-bit?', 'Tolerates 3-bit?', 'Recommendation'],
+        rows: [
+          ['General chat / roleplay', 'Yes, easily', 'Usually', 'Q4_K_M or IQ4_XS is plenty'],
+          ['Summarization / translation', 'Yes', 'Mostly', 'Q4_K_M; Q5_K_M if memory allows'],
+          ['Long-context RAG QA', 'Yes, with enough KV precision', 'Degrades', 'Q5_K_M or Q6_K; keep KV cache at Q8_0/BF16'],
+          ['Code generation (single file)', 'Mostly', 'Noticeable losses', 'Q5_K_M / Q6_K preferred; at minimum imatrix Q4'],
+          ['Agentic coding / tool calls', 'Risky at Q4', 'No', 'Q6_K or Q8_0; verify JSON parser configuration'],
+          ['Multi-step math / reasoning', 'Risky at Q4', 'No', 'Q5_K_M+ or 8-bit; run with low temperature'],
+          ['Strict JSON / structured output', 'Risky at Q4', 'No', 'Q6_K+ and grammar/JSON-schema constraints'],
+        ],
+      },
+    },
+    {
+      id: 'choosing-and-downloading',
+      heading: 'Choosing a Quant and Downloading It Safely',
+      paragraphs: [
+        'Start with the memory budget for weights after reserving space for KV cache, compute buffers, and OS overhead (see the VRAM & KV cache math guide). If you are on a 24 GB GPU with a 32B model, plan around 20 GB of weights and a few GB of cache. If you are on a 16 GB machine, either pick a smaller model at Q4_K_M/Q5_K_M or a larger model at IQ4_XS, and keep context lengths modest.',
+        'Download GGUF files with the Hugging Face CLI, using `--include` to fetch only the quantization you need instead of the whole repository. Always verify shard counts and file sizes, and prefer repositories maintained by the original publisher or well-known quantizers. For MLX, `mlx_lm.convert` can quantize a locally downloaded model directly on your Mac.',
+      ],
+      codeBlock: {
+        label: 'Download a specific quant and run it with llama.cpp',
+        language: 'bash',
+        code: `# Install the Hugging Face CLI
+pip install -U "huggingface_hub[cli]"
+
+# Download only the Q4_K_M file from a GGUF repo (all shards matched by glob)
+hf download bartowski/Qwen3-32B-GGUF \\
+  --include "*Q4_K_M*.gguf" \\
+  --local-dir ~/models/Qwen3-32B-Q4_K_M
+
+# Run a quick chat with the downloaded GGUF via llama.cpp
+llama-cli -m ~/models/Qwen3-32B-Q4_K_M/*Q4_K_M*.gguf \\
+  -ngl 99 -c 8192 \\
+  -p "Explain the difference between Q4_K_M and IQ4_XS in two sentences."
+
+# Convert a local HF model to MLX 4-bit on Apple Silicon
+mlx_lm.convert --hf-path ./Qwen3-32B --mlx-path ./Qwen3-32B-4bit -q --q-bits 4`,
+      },
+      callout: {
+        kind: 'note',
+        title: 'Quantize once, reuse everywhere',
+        body: 'Keep a single canonical GGUF per model and quantization. Re-downloading a different quant for every runtime wastes disk and makes A/B comparisons unreliable. Record the source repo and commit hash next to the file so you can reproduce a result later.',
+      },
+    },
   ],
-  relatedModelSlugs: ['qwen3-32b', 'qwen2.5-coder-32b'],
-  relatedGuideSlugs: [],
+  relatedModelSlugs: [
+    'qwen3-32b',
+    'qwen2-5-coder-32b',
+    'llama-3-3-70b',
+    'deepseek-r1-671b',
+    'deepseek-v3-0324',
+    'mistral-small-3-1-24b',
+    'gemma-3-27b',
+    'qwen3-30b-a3b',
+  ],
+  relatedGuideSlugs: [
+    'vram-kv-cache-math',
+    'choosing-a-runtime',
+    'local-coding-agents',
+  ],
 };
