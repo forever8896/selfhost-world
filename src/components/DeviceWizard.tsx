@@ -393,7 +393,7 @@ export function DeviceWizard() {
 
   const receiptCard = receipt ? (
     <div
-      className="ow-animate-in w-full max-w-xl overflow-hidden rounded-2xl border-2 border-[var(--forest)] bg-[var(--bg-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+      className="ow-animate-in mx-auto w-full max-w-xl overflow-hidden rounded-2xl border-2 border-[var(--forest)] bg-[var(--bg-surface)] text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
       role="status"
       aria-live="polite"
     >

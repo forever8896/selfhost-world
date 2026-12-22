@@ -64,6 +64,7 @@ async function run() {
 
     const routes = [
       { hash: '#/', name: 'home-desktop-light' },
+      { hash: '#/interface', name: 'interface-desktop-light' },
       { hash: '#/playbook/offline-meeting-transcripts', name: 'playbook-desktop-light' },
       { hash: '#/library', name: 'library-desktop-light' },
       { hash: '#/model/qwen3-32b', name: 'model-desktop-light' },
@@ -105,6 +106,20 @@ async function run() {
     await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(300);
 
+    // Test unified Option B exact hardware probe paste -> Verified Exact Hardware Receipt
+    const probeToggle = page.locator('button').filter({ hasText: /Option B|Exact hardware/i }).first();
+    await probeToggle.click();
+    await page.waitForTimeout(200);
+    const probeArea = page.locator('#exact-probe-input').first();
+    await probeArea.fill('Linux | NVIDIA GeForce RTX 4090, 24564 MiB | 64 GB RAM | 16 cores');
+    await page.getByRole('button', { name: 'Apply typed text' }).click();
+    await page.waitForTimeout(300);
+    const afterProbeText = await page.evaluate(() => document.body.innerText);
+    if (!afterProbeText.includes('RTX 4090') || !afterProbeText.includes('Verified Exact Hardware Receipt')) {
+      throw new Error('Applying Linux RTX 4090 probe output did not render Verified Exact Hardware Receipt');
+    }
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'probe-receipt-desktop.png'), fullPage: false });
+
     // Search test
     const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
@@ -139,6 +154,7 @@ async function run() {
 
     const mobileRoutes = [
       { hash: '#/', name: 'home-mobile-dark' },
+      { hash: '#/interface', name: 'interface-mobile-dark' },
       { hash: '#/model/qwen3-32b', name: 'model-mobile-dark' },
     ];
     for (const r of mobileRoutes) {
