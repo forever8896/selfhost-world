@@ -75,21 +75,21 @@ function renderHighlightedCommand(command: string) {
     }
     if (part === '&&' || part === '||' || part === '|' || part === '&' || part === '>/dev/null') {
       return (
-        <span key={idx} className="text-slate-500">
+        <span key={idx} className="text-[#8a857a]">
           {part}
         </span>
       );
     }
     if (part.includes('http://') || part.includes('https://') || part.startsWith('OLLAMA_')) {
       return (
-        <span key={idx} className="text-teal-300">
+        <span key={idx} className="text-[#e0a84b]">
           {part}
         </span>
       );
     }
     if (CMD_KEYWORDS.has(part)) {
       return (
-        <span key={idx} className="font-medium text-sky-300">
+        <span key={idx} className="font-medium text-[#e86a42]">
           {part}
         </span>
       );
@@ -99,20 +99,20 @@ function renderHighlightedCommand(command: string) {
       (part.includes(':') && !part.startsWith('-'))
     ) {
       return (
-        <span key={idx} className="text-amber-300">
+        <span key={idx} className="text-[#e0a84b]">
           {part}
         </span>
       );
     }
     if (part.startsWith('-')) {
       return (
-        <span key={idx} className="text-slate-400">
+        <span key={idx} className="text-[#a8a296]">
           {part}
         </span>
       );
     }
     return (
-      <span key={idx} className="text-slate-200">
+      <span key={idx} className="text-[#e0dbcf]">
         {part}
       </span>
     );
@@ -179,17 +179,17 @@ export function StackCartDrawer() {
 
   const verdictToneClasses =
     bundle.verdictTone === 'great'
-      ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200'
+      ? 'border-[var(--forest)]/45 bg-[color-mix(in_srgb,var(--forest)_10%,var(--bg-surface))] text-[var(--text-primary)]'
       : bundle.verdictTone === 'tight'
-      ? 'border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200'
-      : 'border-rose-200 bg-rose-50/80 text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-200';
+      ? 'border-[var(--ochre)]/45 bg-[color-mix(in_srgb,var(--ochre)_10%,var(--bg-surface))] text-[var(--text-primary)]'
+      : 'border-[var(--plum)]/45 bg-[color-mix(in_srgb,var(--plum)_10%,var(--bg-surface))] text-[var(--text-primary)]';
 
   const verdictDotClass =
     bundle.verdictTone === 'great'
-      ? 'bg-emerald-500'
+      ? 'bg-[var(--forest)]'
       : bundle.verdictTone === 'tight'
-      ? 'bg-amber-500'
-      : 'bg-rose-500';
+      ? 'bg-[var(--ochre)]'
+      : 'bg-[var(--plum)]';
 
   return (
     <div
@@ -203,9 +203,9 @@ export function StackCartDrawer() {
     >
       <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-gradient-to-r from-blue-500/[0.05] via-transparent to-teal-500/[0.04] px-4 py-3.5 sm:px-5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[color-mix(in_srgb,var(--signal)_5%,var(--bg-surface))] px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white shadow-xs shadow-blue-600/25">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--signal)] text-white">
               <Layers size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -216,7 +216,7 @@ export function StackCartDrawer() {
                 >
                   Stack Cart
                 </h2>
-                <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-blue-500/25 bg-blue-500/10 px-1.5 font-mono text-[11px] font-semibold text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 tabular-nums">
+                <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--signal)]/30 bg-[color-mix(in_srgb,var(--signal)_10%,transparent)] px-1.5 font-mono text-[11px] font-semibold text-[var(--signal)] tabular-nums">
                   {cartModels.length}
                 </span>
               </div>
@@ -226,9 +226,9 @@ export function StackCartDrawer() {
                   setCartDrawerOpen(false);
                   setHardwareModalOpen(true);
                 }}
-                className="inline-flex max-w-full items-center gap-1 border-0 bg-transparent p-0 text-[11.5px] text-[var(--text-muted)] hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                className="inline-flex max-w-full items-center gap-1 border-0 bg-transparent p-0 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--signal)] cursor-pointer"
               >
-                <Cpu size={11} className="shrink-0 text-emerald-500" aria-hidden="true" />
+                <Cpu size={11} className="shrink-0 text-[var(--forest)]" aria-hidden="true" />
                 <span className="truncate font-mono">{hardware.shortName}</span>
               </button>
             </div>
@@ -355,7 +355,7 @@ export function StackCartDrawer() {
 
           {/* Choose Your Interface */}
           <section className="space-y-2.5">
-            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
+            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--forest)]">
               Choose Your Interface
             </h3>
             <div className="space-y-1.5" role="radiogroup" aria-label="Interaction interface">
@@ -370,8 +370,8 @@ export function StackCartDrawer() {
                     onClick={() => setCartInterface(choice.id)}
                     className={`flex w-full items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-blue-500/60 bg-blue-500/[0.08] shadow-2xs dark:border-blue-400/55 dark:bg-blue-500/[0.14]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-blue-500/35 hover:bg-[var(--bg-surface)]'
+                        ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_8%,var(--bg-surface))] shadow-2xs'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--signal)]/45 hover:bg-[var(--bg-surface)]'
                     }`}
                   >
                     <div className="min-w-0 space-y-0.5">
@@ -379,13 +379,13 @@ export function StackCartDrawer() {
                         <span
                           className={`text-xs font-semibold ${
                             selected
-                              ? 'text-blue-700 dark:text-blue-300'
+                              ? 'text-[var(--signal)]'
                               : 'text-[var(--text-primary)]'
                           }`}
                         >
                           {choice.name}
                         </span>
-                        <span className="rounded bg-teal-500/10 px-1.5 py-0.5 font-mono text-[10px] text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
+                        <span className="rounded bg-[color-mix(in_srgb,var(--forest)_12%,transparent)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--forest)]">
                           {choice.localUrl}
                         </span>
                       </div>
@@ -396,7 +396,7 @@ export function StackCartDrawer() {
                     <span
                       className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                         selected
-                          ? 'border-emerald-500 bg-emerald-500 text-white shadow-2xs'
+                          ? 'border-[var(--forest)] bg-[var(--forest)] text-white shadow-2xs'
                           : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                       }`}
                       aria-hidden="true"
@@ -411,15 +411,15 @@ export function StackCartDrawer() {
 
           {/* Live 1-Command Setup & Interface Launcher */}
           <section className="space-y-2.5">
-            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-400">
+            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--signal)]">
               1-Command Setup &amp; Launcher
             </h3>
 
-            <div className="ow-terminal-surface overflow-hidden rounded-xl text-slate-100">
+            <div className="overflow-hidden rounded-xl border border-[#2b2926] bg-[#14130f] text-[#ece8df]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <Terminal size={12} className="shrink-0 text-sky-400" aria-hidden="true" />
-                  <span className="truncate font-mono text-[10.5px] text-slate-300">
+                  <Terminal size={12} className="shrink-0 text-[#e86a42]" aria-hidden="true" />
+                  <span className="truncate font-mono text-[10.5px] text-[#c9c4b8]">
                     {bundle.scriptFilename}
                   </span>
                 </div>
@@ -441,8 +441,8 @@ export function StackCartDrawer() {
                           onClick={() => setHardware({ ...hardware, os: opt.id })}
                           className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-all cursor-pointer ${
                             activeOs
-                              ? 'bg-blue-600 text-white shadow-2xs'
-                              : 'text-slate-400 hover:text-slate-100'
+                              ? 'bg-[var(--signal)] text-white shadow-2xs'
+                              : 'text-[#a8a296] hover:text-[#ece8df]'
                           }`}
                         >
                           {opt.label}
@@ -453,13 +453,13 @@ export function StackCartDrawer() {
                   <CopyButton
                     text={bundle.oneLineCommand}
                     size="xs"
-                    className="!border-white/15 !bg-white/10 !text-slate-100 hover:!border-white/30 hover:!bg-white/15"
+                    className="!border-white/15 !bg-white/10 !text-[#ece8df] hover:!border-white/30 hover:!bg-white/15"
                   />
                 </div>
               </div>
-              <pre className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-slate-100">
+              <pre className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-[#ece8df]">
                 <code className="whitespace-pre-wrap break-words">
-                  <span className="mr-1.5 select-none font-bold text-emerald-400">$</span>
+                  <span className="mr-1.5 select-none font-bold text-[#3db893]">$</span>
                   {renderHighlightedCommand(bundle.oneLineCommand)}
                 </code>
               </pre>
@@ -491,7 +491,7 @@ export function StackCartDrawer() {
                       'text/html;charset=utf-8'
                     )
                   }
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-teal-500/35 bg-teal-500/12 px-3.5 py-2 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 dark:border-teal-400/35 dark:text-teal-300 cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--forest)]/45 bg-[color-mix(in_srgb,var(--forest)_12%,transparent)] px-3.5 py-2 text-xs font-semibold text-[var(--forest)] transition-colors hover:bg-[color-mix(in_srgb,var(--forest)_20%,transparent)] cursor-pointer"
                 >
                   <Code2 size={13} aria-hidden="true" />
                   <span>Download local-ai.html</span>
@@ -499,12 +499,12 @@ export function StackCartDrawer() {
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-teal-500/20 bg-teal-500/[0.06] px-3 py-2 text-xs text-[var(--text-secondary)] dark:border-teal-400/20 dark:bg-teal-500/[0.1]">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--forest)]/30 bg-[color-mix(in_srgb,var(--forest)_8%,transparent)] px-3 py-2 text-xs text-[var(--text-secondary)]">
               <span className="inline-flex shrink-0 items-center gap-1.5">
-                <ExternalLink size={12} className="shrink-0 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                <ExternalLink size={12} className="shrink-0 text-[var(--forest)]" aria-hidden="true" />
                 <span>Then open:</span>
               </span>
-              <strong className="truncate rounded-md border border-teal-500/25 bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-700 dark:border-teal-400/30 dark:text-teal-300">
+              <strong className="truncate rounded-md border border-[var(--forest)]/35 bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--forest)]">
                 {bundle.openTarget}
               </strong>
             </div>
