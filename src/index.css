@@ -3,66 +3,85 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root {
-  /* Warm Archival Light Mode — Stripe Press × Monocle × Modern Britannica */
-  --bg-page: #faf8f3;
+  /* 2026 Minimalist Porcelain Light Mode */
+  --bg-page: #fafafa;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3efe6;
-  --bg-code: #f5f2ea;
-  --border-hairline: #e6e1d6;
-  --border-strong: #cfc8b8;
-  --text-primary: #181613;
-  --text-secondary: #524e46;
-  --text-muted: #787368;
-  --link-wiki: #1d4ed8;
-  --link-wiki-hover: #1e3a8a;
+  --bg-subtle: #f3f3f6;
+  --bg-code: #f4f4f7;
+  --border-hairline: #e7e7ec;
+  --border-strong: #d4d4dc;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --link-wiki: #0066ff;
+  --link-wiki-hover: #0052cc;
 
-  /* Editorial accents */
-  --accent-cobalt: #1d4ed8;
-  --accent-emerald: #157347;
-  --accent-ochre: #b45309;
+  /* Functional 2026 accents */
+  --accent-primary: #09090b;
+  --accent-primary-fg: #ffffff;
+  --accent-cobalt: #0066ff;
+  --accent-emerald: #059669;
+  --accent-ochre: #d97706;
 
-  /* Refined soft elevation & warm archival parchment wash */
-  --shadow-card: 0 1px 2px rgba(24, 22, 18, 0.04), 0 10px 28px -16px rgba(24, 22, 18, 0.10);
-  --shadow-card-hover: 0 3px 8px rgba(24, 22, 18, 0.06), 0 16px 36px -16px rgba(24, 22, 18, 0.15);
+  /* Tactile soft shadows */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.08);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.05), 0 18px 40px -14px rgba(0, 0, 0, 0.12);
+  --shadow-studio:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 20px 52px -20px rgba(9, 9, 11, 0.12),
+    0 0 0 1px rgba(9, 9, 11, 0.03);
   --hero-wash: radial-gradient(
-    ellipse 90% 62% at 50% 0%,
-    rgba(217, 198, 165, 0.24) 0%,
-    rgba(217, 198, 165, 0.08) 48%,
-    rgba(250, 248, 243, 0) 78%
+    ellipse 70% 50% at 50% 0%,
+    rgba(9, 9, 11, 0.032) 0%,
+    rgba(9, 9, 11, 0.01) 48%,
+    rgba(250, 250, 250, 0) 78%
   );
 }
 
 .dark {
-  /* Obsidian Editorial Dark Mode */
-  --bg-page: #0e1013;
-  --bg-surface: #15181e;
-  --bg-subtle: #1c2028;
-  --bg-code: #111419;
-  --border-hairline: #262b35;
-  --border-strong: #394150;
-  --text-primary: #f2efe8;
-  --text-secondary: #a7aab3;
-  --text-muted: #7e8390;
-  --link-wiki: #6da3f8;
-  --link-wiki-hover: #93bbfa;
+  /* 2026 True Obsidian Dark Mode */
+  --bg-page: #09090b;
+  --bg-surface: #111114;
+  --bg-subtle: #18181b;
+  --bg-code: #0c0c0f;
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --link-wiki: #3b82f6;
+  --link-wiki-hover: #60a5fa;
 
-  --accent-cobalt: #6da3f8;
-  --accent-emerald: #34d399;
+  --accent-primary: #fafafa;
+  --accent-primary-fg: #09090b;
+  --accent-cobalt: #3b82f6;
+  --accent-emerald: #10b981;
   --accent-ochre: #f59e0b;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 12px 30px -16px rgba(0, 0, 0, 0.58);
-  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.38), 0 20px 42px -18px rgba(0, 0, 0, 0.72);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 12px 32px -12px rgba(0, 0, 0, 0.65);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 2px 8px rgba(0, 0, 0, 0.48),
+    0 20px 44px -14px rgba(0, 0, 0, 0.78);
+  --shadow-studio:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 28px 64px -24px rgba(0, 0, 0, 0.85);
   --hero-wash: radial-gradient(
-    ellipse 88% 58% at 50% 0%,
-    rgba(196, 174, 138, 0.08) 0%,
-    rgba(196, 174, 138, 0.025) 48%,
-    rgba(14, 16, 19, 0) 78%
+    ellipse 70% 50% at 50% 0%,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.012) 48%,
+    rgba(9, 9, 11, 0) 78%
   );
 }
 
@@ -72,6 +91,7 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
 }
 
@@ -83,20 +103,21 @@ body {
   overflow-x: clip;
 }
 
-/* Warm top archival parchment wash for editorial hero */
+/* Subtle top ambient light wash */
 .editorial-hero-wash {
   background-image: var(--hero-wash);
   background-repeat: no-repeat;
 }
 
-/* Newsreader display typography */
+/* Crisp 2026 Display Typography */
+.font-display,
 .editorial-headline {
-  font-family: var(--font-serif);
-  letter-spacing: -0.025em;
-  line-height: 1.08;
+  font-family: var(--font-display);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
 }
 
-/* Classic editorial link styling */
+/* Clean functional link styling */
 .wiki-link {
   color: var(--link-wiki);
   text-decoration: none;
@@ -109,7 +130,14 @@ body {
   text-underline-offset: 3px;
 }
 
-/* Elevated editorial card surface */
+/* Elevated primary studio card */
+.studio-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-studio);
+}
+
+/* Elevated card surface */
 .editorial-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -126,7 +154,7 @@ body {
   box-shadow: var(--shadow-card-hover);
 }
 
-/* Base encyclopedia surfaces (shared across all routes) */
+/* Base surfaces shared across all routes */
 .wiki-surface {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -138,7 +166,7 @@ body {
   border: 1px solid var(--border-hairline);
 }
 
-/* Tabular numbers for memory, context, speed, specs */
+/* Tabular numbers for memory, download size, speed */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -150,8 +178,8 @@ body {
 }
 
 .thin-scrollbar::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
+  height: 5px;
+  width: 5px;
 }
 
 .thin-scrollbar::-webkit-scrollbar-track {

@@ -1,61 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   Brain,
   Check,
   ChevronDown,
-  ChevronUp,
-  Clock,
   Code2,
   Eye,
+  Film,
   Image as ImageIcon,
-  Info,
-  Layers,
-  LayoutGrid,
-  List,
+  Loader2,
   MessageSquare,
   Mic,
   Plus,
   Radar,
-  RotateCcw,
   Search,
   SlidersHorizontal,
-  Sparkles,
-  Terminal,
   X,
-  Zap,
 } from 'lucide-react';
-import {
-  MODALITIES,
-  type LicenseCategory,
-  type Modality,
-  type ModelEntry,
-  type RuntimeId,
-} from '../types/model';
-import type { FitStatus, HardwareBackend, QuantFitEvaluation } from '../types/hardware';
+import type { Modality, ModelEntry, QuantTier, RuntimeId } from '../types/model';
+import type { FitStatus, HardwareProfile, QuantFitEvaluation } from '../types/hardware';
 import { ALL_MODELS, getModelsByModality } from '../data/models';
-import { ALL_GUIDES } from '../data/guides';
 import { useWiki } from '../context/WikiContext';
-import { HARDWARE_PRESETS, getPresetById } from '../lib/hardwarePresets';
+import { getPresetById } from '../lib/hardwarePresets';
 import { generateRuntimeRecipes } from '../lib/commands';
-import { FitBadge } from '../components/FitBadge';
+import { getOneLineRunCommand } from '../lib/plainEnglish';
+import { searchModels } from '../lib/search';
 import { CopyButton } from '../components/CopyButton';
-import {
-  CONTEXT_OPTIONS,
-  KV_OPTIONS,
-  LICENSE_LABELS,
-  RUNTIME_LABELS,
-  formatContext,
-  formatGb,
-  formatParams,
-  getModalityMeta,
-  modelMatchesSearch,
-} from '../components/formatters';
 
-type SortKey = 'best-fit' | 'popular' | 'smallest-vram' | 'newest' | 'largest-context';
-type ViewMode = 'cards' | 'table';
-type GoalModality = 'llm' | 'coding' | 'image' | 'audio' | 'reasoning' | 'vision';
+type GoalId = 'llm' | 'coding' | 'image' | 'audio' | 'reasoning' | 'vision' | 'video';
+type SpotlightMode = 'best' | 'fastest' | 'strongest';
 
 interface HomePageProps {
   initialTag?: string;
@@ -63,272 +36,359 @@ interface HomePageProps {
 }
 
 interface GoalOption {
-  id: GoalModality;
+  id: GoalId;
   label: string;
-  subtitle: string;
-  dotClass: string;
   Icon: typeof MessageSquare;
 }
 
 const GOAL_OPTIONS: GoalOption[] = [
-  {
-    id: 'llm',
-    label: 'Chat & Writing',
-    subtitle: 'Your private ChatGPT',
-    dotClass: 'bg-blue-700 dark:bg-blue-400',
-    Icon: MessageSquare,
-  },
-  {
-    id: 'coding',
-    label: 'Code & Debug',
-    subtitle: 'Local dev assistant',
-    dotClass: 'bg-indigo-700 dark:bg-indigo-400',
-    Icon: Code2,
-  },
-  {
-    id: 'image',
-    label: 'Create Images',
-    subtitle: 'Art & photos offline',
-    dotClass: 'bg-amber-700 dark:bg-amber-400',
-    Icon: ImageIcon,
-  },
-  {
-    id: 'audio',
-    label: 'Voice & Audio',
-    subtitle: 'Speech, TTS & music',
-    dotClass: 'bg-orange-700 dark:bg-orange-400',
-    Icon: Mic,
-  },
-  {
-    id: 'reasoning',
-    label: 'Deep Thinking',
-    subtitle: 'Math & complex logic',
-    dotClass: 'bg-emerald-700 dark:bg-emerald-400',
-    Icon: Brain,
-  },
-  {
-    id: 'vision',
-    label: 'Photos & PDFs',
-    subtitle: 'Read screenshots & docs',
-    dotClass: 'bg-teal-700 dark:bg-teal-400',
-    Icon: Eye,
-  },
+  { id: 'llm', label: 'Chat', Icon: MessageSquare },
+  { id: 'coding', label: 'Code', Icon: Code2 },
+  { id: 'image', label: 'Images', Icon: ImageIcon },
+  { id: 'audio', label: 'Voice', Icon: Mic },
+  { id: 'reasoning', label: 'Thinking', Icon: Brain },
+  { id: 'vision', label: 'Vision', Icon: Eye },
+  { id: 'video', label: 'Video', Icon: Film },
 ];
 
-const QUICK_DEVICE_CHIPS: { id: string; label: string; shortLabel: string }[] = [
-  { id: 'apple-m2-16gb', label: 'MacBook (16 GB)', shortLabel: 'MacBook' },
-  { id: 'apple-m3-max-64gb', label: 'MacBook Pro (64 GB)', shortLabel: 'MacBook Pro' },
-  { id: 'nvidia-rtx-3060-12gb', label: 'Gaming PC (12 GB)', shortLabel: 'Gaming PC' },
-  { id: 'nvidia-rtx-4090-24gb', label: 'RTX 4090 (24 GB)', shortLabel: 'RTX 4090' },
-  { id: 'cpu-laptop-16gb', label: 'Regular Laptop (CPU)', shortLabel: 'Regular Laptop' },
+const VALID_GOALS = new Set<string>(GOAL_OPTIONS.map((g) => g.id));
+
+const HARDWARE_TIER_CHIPS: { id: string; label: string }[] = [
+  { id: 'apple-m1-8gb', label: '8 GB Mac' },
+  { id: 'apple-m2-16gb', label: '16 GB Mac' },
+  { id: 'nvidia-rtx-3060-12gb', label: '12 GB PC' },
+  { id: 'nvidia-rtx-4090-24gb', label: 'RTX 4090' },
+  { id: 'apple-m3-max-64gb', label: '64 GB Mac' },
 ];
 
-const MODALITY_DOT_CLASS: Record<Modality, string> = {
-  llm: 'bg-blue-700 dark:bg-blue-400',
-  coding: 'bg-indigo-700 dark:bg-indigo-400',
-  reasoning: 'bg-emerald-700 dark:bg-emerald-400',
-  vision: 'bg-teal-700 dark:bg-teal-400',
-  image: 'bg-amber-700 dark:bg-amber-400',
-  audio: 'bg-orange-700 dark:bg-orange-400',
-  video: 'bg-rose-700 dark:bg-rose-400',
-  embedding: 'bg-lime-700 dark:bg-lime-400',
-  edge: 'bg-slate-600 dark:bg-slate-400',
+const FRIENDLY_DEVICE_TITLES: Record<string, string> = {
+  'apple-m1-8gb': 'MacBook · 8 GB',
+  'apple-m2-16gb': 'MacBook · 16 GB',
+  'apple-m4-pro-24gb': 'MacBook Pro · 24 GB',
+  'apple-m3-pro-36gb': 'MacBook Pro · 36 GB',
+  'apple-m4-pro-48gb': 'MacBook Pro · 48 GB',
+  'apple-m3-max-64gb': 'MacBook Pro · 64 GB',
+  'apple-m4-max-128gb': 'MacBook Pro · 128 GB',
+  'apple-m2-ultra-192gb': 'Mac Studio · 192 GB',
+  'apple-m3-ultra-512gb': 'Mac Studio · 512 GB',
+  'nvidia-rtx-3060-12gb': 'Gaming PC · 12 GB',
+  'nvidia-rtx-4060ti-16gb': 'Gaming PC · 16 GB',
+  'nvidia-rtx-3090-24gb': 'RTX 3090 · 24 GB',
+  'nvidia-rtx-4090-24gb': 'RTX 4090 · 24 GB',
+  'nvidia-rtx-5090-32gb': 'RTX 5090 · 32 GB',
+  'nvidia-2x-3090-48gb': 'Dual RTX 3090 · 48 GB',
+  'nvidia-2x-4090-48gb': 'Dual RTX 4090 · 48 GB',
+  'nvidia-rtx-6000-ada-48gb': 'RTX 6000 · 48 GB',
+  'nvidia-h100-80gb': 'H100 Server · 80 GB',
+  'amd-rx-7900-xtx-24gb': 'Radeon 7900 XTX · 24 GB',
+  'amd-strix-halo-128gb': 'Ryzen AI · 128 GB',
+  'cpu-laptop-16gb': 'Standard Laptop · 16 GB',
+  'cpu-workstation-64gb': 'Desktop PC · 64 GB',
 };
 
-const LICENSE_FILTER_OPTIONS: { value: LicenseCategory | 'all'; label: string }[] = [
-  { value: 'all', label: 'All Licenses' },
-  { value: 'permissive', label: 'Permissive (Apache / MIT)' },
-  { value: 'community', label: 'Community' },
-  { value: 'non-commercial', label: 'Non-Commercial' },
-];
+const ROLE_LABELS: Record<Modality, string> = {
+  llm: 'Chat',
+  coding: 'Code',
+  reasoning: 'Thinking',
+  vision: 'Vision',
+  image: 'Images',
+  audio: 'Voice',
+  video: 'Video',
+  embedding: 'Search',
+  edge: 'Compact',
+};
 
-const RUNTIME_FILTER_OPTIONS: { value: RuntimeId | 'all'; label: string }[] = [
-  { value: 'all', label: 'All Runtimes' },
-  { value: 'ollama', label: 'Ollama' },
-  { value: 'llamacpp', label: 'llama.cpp' },
-  { value: 'mlx', label: 'MLX' },
-  { value: 'vllm', label: 'vLLM' },
-  { value: 'comfyui', label: 'ComfyUI' },
-  { value: 'lmstudio', label: 'LM Studio' },
-];
+const PLAIN_MODEL_BLURBS: Record<string, string> = {
+  'qwen3-8b': 'Sharp, fast everyday assistant for writing, answers, and quick thinking.',
+  'qwen3-32b': 'Flagship all-round local assistant for writing, analysis, and deep questions.',
+  'qwen3-30b-a3b': 'Surprisingly fast big-brain assistant for chat, summaries, and everyday work.',
+  'qwen3-235b-a22b': 'Studio-scale flagship assistant built for workstation-class memory.',
+  'qwen3-4b': 'Snappy pocket-sized assistant that runs effortlessly on everyday laptops.',
+  'qwen3-1-7b': 'Ultra-light instant assistant built for thin laptops and small devices.',
+  'llama-3-3-70b': 'Meta’s heavyweight generalist for nuanced writing, summaries, and chat.',
+  'llama-4-scout': 'Versatile next-gen assistant that reads long documents and images.',
+  'llama-3-2-3b': 'Featherweight everyday chat assistant with near-instant replies.',
+  'gemma-3-27b': 'Google’s crisp all-rounder for writing, research, and reading images.',
+  'gemma-3-12b': 'Balanced everyday assistant from Google that also understands photos.',
+  'gemma-3-4b': 'Compact Google assistant that handles chat and images on small laptops.',
+  'mistral-small-3-1-24b': 'Clean, quick European assistant for writing, images, and reliable answers.',
+  'deepseek-v3-0324': 'Massive open frontier assistant built for server-grade memory pools.',
+  'smollm2-1-7b': 'Tiny, super-responsive offline assistant that barely touches your memory.',
+  'qwen2-5-coder-32b': 'Top-tier local coding partner for refactoring, debugging, and writing features.',
+  'qwen2-5-coder-14b': 'Sweet-spot local coding assistant with strong accuracy across languages.',
+  'qwen2-5-coder-7b': 'Lightweight, snappy coding helper for autocomplete and quick fixes.',
+  'qwen3-coder-30b-a3b': 'Fast agentic coder built to navigate whole projects and fix bugs.',
+  'devstral-small-24b': 'Purpose-built software engineering assistant for multi-file code tasks.',
+  'codestral-22b': 'Fast inline code completion and editing specialist by Mistral.',
+  'deepseek-coder-v2-lite': 'Swift, memory-friendly coding model covering hundreds of languages.',
+  'flux-1-dev': 'Photorealistic image generator famous for crisp details and readable text.',
+  'flux-1-schnell': 'Ultra-fast image generator that creates sharp art in just seconds.',
+  'flux-1-kontext-dev': 'Edit existing photos with plain-English instructions while keeping subjects consistent.',
+  'sdxl-1-0': 'Classic open image generator with thousands of community art styles and presets.',
+  'sd-3-5-large': 'High-detail image generator with crisp lighting, anatomy, and varied art styles.',
+  'hidream-i1-full': 'Open high-resolution image generator built for rich scenes and sharp text.',
+  'whisper-large-v3-turbo': 'Fast, accurate speech-to-text transcription across nearly 100 languages.',
+  'whisper-large-v3': 'Gold-standard offline transcription for podcasts, meetings, and voice notes.',
+  'kokoro-82m': 'Natural, expressive text-to-speech that speaks in real time on any laptop.',
+  'chatterbox-tts': 'Expressive voice cloning and natural speech with controllable emotion.',
+  'orpheus-3b-tts': 'Human-sounding voice synthesis with natural laughs, sighs, and tone.',
+  'ace-step-3-5b': 'Generate complete songs with lyrics and vocals right on your machine.',
+  'deepseek-r1-distill-qwen-14b': 'Step-by-step problem solver for math, logic puzzles, and tough questions.',
+  'deepseek-r1-distill-qwen-32b': 'Heavy-duty local thinker for math, science, and structured reasoning.',
+  'deepseek-r1-distill-qwen-7b': 'Compact step-by-step thinker built to fit smaller laptops smoothly.',
+  'deepseek-r1-671b': 'Full-scale open reasoning powerhouse for workstation-class machines.',
+  'qwq-32b': 'Deep analytical thinker built for complex math, logic, and planning.',
+  'phi-4-reasoning-plus': 'Microsoft’s focused science and math thinker in a mid-sized footprint.',
+  'gpt-oss-20b': 'OpenAI’s fast open-weights thinker with adjustable reasoning depth.',
+  'qwen2-5-vl-7b': 'Reads screenshots, receipts, charts, and PDFs accurately on normal laptops.',
+  'qwen2-5-vl-72b': 'Flagship visual reader for dense documents, charts, and video clips.',
+  'pixtral-12b': 'Sharp visual assistant great for turning UI screenshots into clean code.',
+  'internvl3-14b': 'Strong all-round visual assistant for charts, slides, and complex docs.',
+  'llama-3-2-11b-vision': 'Meta’s approachable visual assistant for analyzing photos and documents.',
+  'wan-2-1-1-3b': 'Create short 5-second AI video clips on a standard desktop GPU.',
+  'wan-2-1-14b': 'High-motion cinematic video generator from text prompts or still images.',
+  'hunyuan-video-13b': 'Realistic, cinematic text-to-video generator for high-memory machines.',
+  'ltx-video-2b': 'Fast local video generator built for rapid creative previews.',
+};
 
-const HOW_IT_WORKS_STEPS = [
-  {
-    num: '01',
-    title: 'Download once, 100% private',
-    body: 'Models live as files on your own drive. No subscriptions, no accounts, and nothing you type ever leaves your machine.',
-  },
-  {
-    num: '02',
-    title: 'Memory decides what fits',
-    body: 'Just like video games, bigger AI models need more memory (RAM or GPU VRAM). We automatically size every model to your computer.',
-  },
-  {
-    num: '03',
-    title: 'One free app runs it all',
-    body: 'Install Ollama (one terminal command) or LM Studio (point-and-click app), paste the command above, and start chatting in minutes.',
-  },
-];
-
-function getFriendlyDeviceLabel(id: string, fallbackShortName: string): string {
-  const chip = QUICK_DEVICE_CHIPS.find((c) => c.id === id);
-  return chip ? chip.label : fallbackShortName;
+function getPlainBlurb(model: ModelEntry): string {
+  if (PLAIN_MODEL_BLURBS[model.slug]) {
+    return PLAIN_MODEL_BLURBS[model.slug];
+  }
+  // Fall back to a clean, jargon-trimmed first sentence from summary or subtitle
+  const raw = model.subtitle || model.summary;
+  const cleaned = raw
+    .replace(/\b\d+(\.\d+)?[BM]\b/gi, '')
+    .replace(/\b(dense|sparse|MoE|GQA|MLA|DiT|VLM|FIM|RL-trained|quantized|Q4_K_M|FP8|BF16|128K|256K|32K|10M-token)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:])/g, '$1')
+    .trim();
+  const capped = cleaned.length > 96 ? `${cleaned.slice(0, 93).trim()}…` : cleaned;
+  return capped.endsWith('.') || capped.endsWith('…') ? capped : `${capped}.`;
 }
 
-function getFriendlyDeviceShort(id: string, fallbackShortName: string): string {
-  const chip = QUICK_DEVICE_CHIPS.find((c) => c.id === id);
-  return chip ? chip.shortLabel : fallbackShortName;
+function formatGbClean(gb: number): string {
+  if (gb < 0.05) return '0';
+  if (gb < 10) return Number(gb.toFixed(1)).toString();
+  return String(Math.round(gb));
 }
 
-function formatFriendlyDownload(diskGb: number): string {
+function formatDownloadShort(diskGb: number): string {
+  if (diskGb <= 0) return 'Tiny';
   if (diskGb < 1) {
-    return `~${Math.max(50, Math.round(diskGb * 1000))} MB download`;
+    return `~${Math.max(1, Math.round(diskGb * 1000))} MB`;
   }
-  if (diskGb < 10) {
-    return `~${diskGb.toFixed(1)} GB download`;
-  }
-  return `~${Math.round(diskGb)} GB download`;
+  return `~${formatGbClean(diskGb)} GB`;
 }
 
-function formatFriendlyDownloadCompact(diskGb: number): string {
-  if (diskGb < 1) {
-    return `~${Math.max(50, Math.round(diskGb * 1000))} MB`;
+function getLicensePill(category: ModelEntry['licenseCategory']): string {
+  switch (category) {
+    case 'permissive':
+      return 'Free & Open';
+    case 'community':
+      return 'Free (Open)';
+    case 'non-commercial':
+      return 'Personal Only';
+    case 'research':
+      return 'Research Only';
   }
-  if (diskGb < 10) {
-    return `~${diskGb.toFixed(1)} GB`;
-  }
-  return `~${Math.round(diskGb)} GB`;
 }
 
-function getFriendlySpeedPhrase(
-  model: ModelEntry,
-  quant: QuantFitEvaluation,
-  status: FitStatus,
-  backend: HardwareBackend
-): string {
-  if (status === 'wont-fit') {
-    return 'Needs more memory';
+function getSpeedVisual(
+  evalResult: QuantFitEvaluation,
+  modality: Modality
+): { dots: number; label: string } {
+  if (evalResult.status === 'wont-fit') {
+    return { dots: 0, label: 'Too large' };
   }
-  if (model.modality === 'image') {
-    if (status === 'partial-offload' || backend === 'cpu') {
-      return 'Slow image generation';
-    }
-    if (quant.speedLabel.startsWith('Fast')) {
-      return 'Fast image generation';
-    }
-    return 'Steady image generation';
+  if (modality === 'audio') {
+    return { dots: 3, label: 'Real-time' };
   }
-  if (model.modality === 'video') {
-    return status === 'partial-offload' || backend === 'cpu'
-      ? 'Slow video rendering'
-      : 'Local video generation';
+  if (modality === 'embedding') {
+    return { dots: 3, label: 'Instant' };
   }
-  if (model.modality === 'audio') {
-    return backend === 'cpu' ? 'Near real-time audio' : 'Real-time speech';
+  if (modality === 'image') {
+    if (evalResult.status === 'partial-offload') return { dots: 1, label: 'Slow' };
+    if (evalResult.speedLabel.toLowerCase().includes('fast')) return { dots: 3, label: 'Fast' };
+    if (evalResult.speedLabel.toLowerCase().includes('good')) return { dots: 2, label: 'Smooth' };
+    return { dots: 2, label: 'Steady' };
   }
-  if (model.modality === 'embedding') {
-    return 'Instant document indexing';
+  if (modality === 'video') {
+    if (evalResult.status === 'partial-offload') return { dots: 1, label: 'Very slow' };
+    if (evalResult.speedLabel.toLowerCase().includes('moderate')) return { dots: 2, label: 'Steady' };
+    return { dots: 1, label: 'Slow' };
   }
-  const tps = quant.estimatedTokPerSec;
-  if (tps >= 45) return 'Instant, snappy replies';
-  if (tps >= 20) return 'Smooth reading speed';
-  if (tps >= 10) return 'Comfortable chat pace';
-  if (tps >= 5) return 'Steady reading pace';
-  return 'Slower, thoughtful pace';
+
+  const tps = evalResult.estimatedTokPerSec;
+  if (tps >= 32) return { dots: 3, label: 'Fast' };
+  if (tps >= 14) return { dots: 2, label: 'Smooth' };
+  if (tps >= 5) return { dots: 1, label: 'Steady' };
+  return { dots: 1, label: 'Slow' };
 }
 
-function getFriendlyFitSentence(
-  status: FitStatus,
-  deviceShort: string,
-  backend: HardwareBackend
-): { text: string; toneClass: string; prefix: string } {
-  if (status === 'runs-great') {
-    return {
-      prefix: '✓',
-      text: `Runs smoothly on your ${deviceShort}`,
-      toneClass: 'text-emerald-800 dark:text-emerald-300',
-    };
+function getFitStatusBadge(status: FitStatus): {
+  label: string;
+  dotClass: string;
+  pillClass: string;
+} {
+  switch (status) {
+    case 'runs-great':
+      return {
+        label: 'Runs smoothly',
+        dotClass: 'bg-emerald-500',
+        pillClass:
+          'text-emerald-700 bg-emerald-500/10 border-emerald-500/20 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/20',
+      };
+    case 'tight-fit':
+      return {
+        label: 'Tight fit',
+        dotClass: 'bg-amber-500',
+        pillClass:
+          'text-amber-700 bg-amber-500/10 border-amber-500/20 dark:text-amber-300 dark:bg-amber-500/15 dark:border-amber-400/20',
+      };
+    case 'partial-offload':
+      return {
+        label: 'Slower offload',
+        dotClass: 'bg-amber-500',
+        pillClass:
+          'text-amber-700 bg-amber-500/10 border-amber-500/20 dark:text-amber-300 dark:bg-amber-500/15 dark:border-amber-400/20',
+      };
+    case 'wont-fit':
+      return {
+        label: 'Too large',
+        dotClass: 'bg-rose-500',
+        pillClass:
+          'text-rose-700 bg-rose-500/10 border-rose-500/20 dark:text-rose-300 dark:bg-rose-500/15 dark:border-rose-400/20',
+      };
   }
-  if (status === 'tight-fit') {
-    return {
-      prefix: '◐',
-      text: `Fits tightly on your ${deviceShort}`,
-      toneClass: 'text-amber-800 dark:text-amber-300',
-    };
-  }
-  if (status === 'partial-offload') {
-    return {
-      prefix: '◐',
-      text:
-        backend === 'cpu'
-          ? 'Runs on CPU memory'
-          : `Runs with system RAM help on ${deviceShort}`,
-      toneClass: 'text-orange-800 dark:text-orange-300',
-    };
-  }
-  return {
-    prefix: '○',
-    text: `Needs more memory than ${deviceShort}`,
-    toneClass: 'text-rose-800 dark:text-rose-300',
-  };
 }
 
-function getPlainFitPill(status: FitStatus): { label: string; className: string } {
-  if (status === 'runs-great') {
-    return {
-      label: 'Runs Great',
-      className:
-        'border-emerald-200 bg-emerald-50/90 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300',
-    };
+function fitRank(status: FitStatus): number {
+  switch (status) {
+    case 'runs-great':
+      return 3;
+    case 'tight-fit':
+      return 2;
+    case 'partial-offload':
+      return 1;
+    case 'wont-fit':
+      return 0;
   }
-  if (status === 'tight-fit') {
-    return {
-      label: 'Tight Fit',
-      className:
-        'border-amber-200 bg-amber-50/90 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300',
-    };
-  }
-  if (status === 'partial-offload') {
-    return {
-      label: 'Runs on CPU/RAM',
-      className:
-        'border-orange-200 bg-orange-50/90 text-orange-900 dark:border-orange-800/70 dark:bg-orange-950/50 dark:text-orange-300',
-    };
-  }
-  return {
-    label: 'Needs Larger GPU',
-    className:
-      'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)]',
-  };
 }
 
-function getFriendlyLicenseTag(model: ModelEntry): string {
-  if (model.licenseCategory === 'permissive') {
-    return model.license.length <= 14 ? `Free · ${model.license}` : 'Free · Open License';
-  }
-  if (model.licenseCategory === 'community') {
-    return 'Free · Community';
-  }
-  if (model.licenseCategory === 'non-commercial') {
-    return 'Personal Use';
-  }
-  return LICENSE_LABELS[model.licenseCategory];
+interface TerminalTab {
+  id: string;
+  shortLabel: string;
+  command: string;
+  installLabel: string;
+  installCmd: string;
 }
 
-function collapseCommandToOneLine(raw: string): string {
-  const withoutContinuations = raw.replace(/\\\s*\n\s*/g, ' ');
-  const lines = withoutContinuations
+function getFriendlyInstall(runtime: RuntimeId | 'cli', os: HardwareProfile['os']): {
+  label: string;
+  cmd: string;
+} {
+  if (runtime === 'ollama') {
+    if (os === 'macos') return { label: 'Ollama', cmd: 'brew install ollama' };
+    if (os === 'windows') return { label: 'Ollama', cmd: 'winget install Ollama.Ollama' };
+    return { label: 'Ollama', cmd: 'curl -fsSL https://ollama.com/install.sh | sh' };
+  }
+  if (runtime === 'lmstudio') {
+    return { label: 'LM Studio', cmd: 'Download free app at https://lmstudio.ai' };
+  }
+  if (runtime === 'mlx') {
+    return { label: 'MLX', cmd: 'pip install -U mlx-lm' };
+  }
+  if (runtime === 'comfyui') {
+    return {
+      label: 'ComfyUI',
+      cmd: 'git clone https://github.com/comfyanonymous/ComfyUI.git',
+    };
+  }
+  if (runtime === 'llamacpp') {
+    if (os === 'macos') return { label: 'llama.cpp', cmd: 'brew install llama.cpp' };
+    if (os === 'windows') return { label: 'llama.cpp', cmd: 'winget install ggml.llamacpp' };
+    return { label: 'llama.cpp', cmd: 'brew install llama.cpp  # or build from ggml-org/llama.cpp' };
+  }
+  return { label: 'Python CLI', cmd: 'pip install -U huggingface_hub' };
+}
+
+function toSingleLineCommand(raw: string): string {
+  const lines = raw
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith('#'));
-  if (lines.length > 0) return lines[0];
-  return raw.trim().split('\n')[0] ?? raw.trim();
+  if (lines.length === 0) return raw.trim();
+  // Join line continuations cleanly
+  if (lines[0].endsWith('\\')) {
+    return lines.join(' ').replace(/\\\s+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  }
+  return lines[0];
 }
 
-interface EditorialPick {
-  role: 'best-overall' | 'fastest-lightest' | 'most-capable';
-  badgeLabel: string;
-  model: ModelEntry;
+function buildTerminalTabs(
+  model: ModelEntry,
+  quant: QuantTier,
+  hw: HardwareProfile,
+  prefs: Parameters<typeof generateRuntimeRecipes>[3]
+): TerminalTab[] {
+  const recipes = generateRuntimeRecipes(model, quant, hw, prefs);
+  const tabs: TerminalTab[] = [];
+  const seen = new Set<string>();
+
+  const preferredOrder: RuntimeId[] =
+    model.modality === 'image' || model.modality === 'video'
+      ? ['comfyui', 'ollama', 'lmstudio', 'mlx', 'llamacpp']
+      : hw.backend === 'metal'
+      ? ['ollama', 'lmstudio', 'mlx', 'llamacpp']
+      : ['ollama', 'lmstudio', 'llamacpp', 'vllm'];
+
+  const shortLabels: Record<RuntimeId, string> = {
+    ollama: 'Ollama',
+    lmstudio: 'LM Studio',
+    mlx: 'MLX',
+    comfyui: 'ComfyUI',
+    llamacpp: 'llama.cpp',
+    vllm: 'vLLM',
+    sglang: 'SGLang',
+    openwebui: 'WebUI',
+  };
+
+  for (const rt of preferredOrder) {
+    if (tabs.length >= 3) break;
+    if (rt === 'mlx' && hw.backend !== 'metal') continue;
+    const recipe = recipes.find((r) => r.runtime === rt);
+    if (!recipe || seen.has(rt)) continue;
+    seen.add(rt);
+
+    const install = getFriendlyInstall(rt, hw.os);
+    const cmd =
+      rt === 'ollama' && model.modality !== 'embedding'
+        ? `ollama run ${quant.ollamaTag || model.runtimeSpec.ollamaTag || model.slug}`
+        : toSingleLineCommand(recipe.runCmd);
+
+    tabs.push({
+      id: rt,
+      shortLabel: shortLabels[rt],
+      command: cmd,
+      installLabel: install.label,
+      installCmd: install.cmd,
+    });
+  }
+
+  if (tabs.length === 0) {
+    const fallback = getOneLineRunCommand(model, quant, hw);
+    const install = getFriendlyInstall('cli', hw.os);
+    tabs.push({
+      id: 'cli',
+      shortLabel: fallback.runtimeLabel,
+      command: fallback.command,
+      installLabel: fallback.runtimeLabel,
+      installCmd: install.cmd,
+    });
+  }
+
+  return tabs;
 }
 
 export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageProps) {
@@ -336,1464 +396,872 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     hardware,
     setHardware,
     prefs,
-    updatePrefs,
     pairingMap,
     compareSlugs,
     toggleCompare,
-    detectionResult,
-    isDetecting,
-    runAutoDetect,
     setHardwareModalOpen,
+    runAutoDetect,
+    isDetecting,
+    detectionResult,
   } = useWiki();
 
-  // Beat 1 & 2 interactive state
-  const [selectedGoal, setSelectedGoal] = useState<GoalModality>(
-    initialModality !== 'all' &&
-      (['llm', 'coding', 'image', 'audio', 'reasoning', 'vision'] as string[]).includes(
-        initialModality
-      )
-      ? (initialModality as GoalModality)
-      : 'llm'
+  const [activeGoal, setActiveGoal] = useState<GoalId>(() =>
+    VALID_GOALS.has(initialModality) ? (initialModality as GoalId) : 'llm'
   );
-  const [showDetectionNotice, setShowDetectionNotice] = useState(false);
-
-  // Beat 3 encyclopedia filter state
-  const [modality, setModality] = useState<Modality | 'all'>(initialModality);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTag, setActiveTag] = useState(initialTag);
-  const [fitsOnly, setFitsOnly] = useState(false);
-  const [licenseFilter, setLicenseFilter] = useState<LicenseCategory | 'all'>('all');
-  const [runtimeFilter, setRuntimeFilter] = useState<RuntimeId | 'all'>('all');
-  const [sortBy, setSortBy] = useState<SortKey>('best-fit');
-  const [viewMode, setViewMode] = useState<ViewMode>('cards');
-  const [openQuickRunSlug, setOpenQuickRunSlug] = useState<string | null>(null);
-  const [showAdvancedMemory, setShowAdvancedMemory] = useState(false);
+  const [spotlightMode, setSpotlightMode] = useState<SpotlightMode>('best');
+  const [activeRuntimeId, setActiveRuntimeId] = useState<string>('');
+  const [installOpen, setInstallOpen] = useState(false);
+  const [showDetectNote, setShowDetectNote] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initialTag);
 
   useEffect(() => {
-    setActiveTag(initialTag);
+    if (initialTag) setSearchQuery(initialTag);
   }, [initialTag]);
 
   useEffect(() => {
-    setModality(initialModality);
+    if (VALID_GOALS.has(initialModality)) {
+      setActiveGoal(initialModality as GoalId);
+    }
   }, [initialModality]);
 
-  const activeGoalMeta =
-    GOAL_OPTIONS.find((g) => g.id === selectedGoal) ?? GOAL_OPTIONS[0];
-  const friendlyDeviceFull = getFriendlyDeviceLabel(hardware.id, hardware.shortName);
-  const friendlyDeviceShort = getFriendlyDeviceShort(hardware.id, hardware.shortName);
-  const isQuickChipDevice = QUICK_DEVICE_CHIPS.some((c) => c.id === hardware.id);
+  // Select Best Match, Fastest, and Strongest models for activeGoal + hardware
+  const spotlightSet = useMemo(() => {
+    const primaryPool =
+      activeGoal === 'llm'
+        ? ALL_MODELS.filter((m) => m.modality === 'llm' || m.modality === 'edge')
+        : ALL_MODELS.filter((m) => m.modality === activeGoal);
+
+    const rawPool = primaryPool.length > 0 ? primaryPool : getModelsByModality(activeGoal);
+
+    const uniqueMap = new Map<string, ModelEntry>();
+    for (const m of rawPool) {
+      if (!uniqueMap.has(m.slug)) uniqueMap.set(m.slug, m);
+    }
+    const candidates = Array.from(uniqueMap.values())
+      .map((model) => ({ model, pairing: pairingMap[model.slug] }))
+      .filter((x) => Boolean(x.pairing));
+
+    const fitting = candidates.filter(
+      (x) => x.pairing.bestStatus === 'runs-great' || x.pairing.bestStatus === 'tight-fit'
+    );
+    const offloadable = candidates.filter((x) => x.pairing.bestStatus === 'partial-offload');
+    const usable = fitting.length > 0 ? fitting : offloadable.length > 0 ? offloadable : candidates;
+
+    const hasFittingPrimary = fitting.some((x) => x.model.modality === activeGoal);
+
+    // Best Match: smooth fit + highest fitScore + popularity
+    const bestSorted = [...candidates].sort((a, b) => {
+      const rankDiff = fitRank(b.pairing.bestStatus) - fitRank(a.pairing.bestStatus);
+      if (rankDiff !== 0) {
+        // Keep runs-great and tight-fit grouped if primary modality preference applies
+        const aGood = fitRank(a.pairing.bestStatus) >= 2 ? 1 : 0;
+        const bGood = fitRank(b.pairing.bestStatus) >= 2 ? 1 : 0;
+        if (aGood !== bGood) return bGood - aGood;
+      }
+      if (hasFittingPrimary) {
+        const aPrim = a.model.modality === activeGoal ? 1 : 0;
+        const bPrim = b.model.modality === activeGoal ? 1 : 0;
+        if (aPrim !== bPrim) return bPrim - aPrim;
+      }
+      if (b.pairing.fitScore !== a.pairing.fitScore) {
+        return b.pairing.fitScore - a.pairing.fitScore;
+      }
+      return (a.model.popularity ?? 999) - (b.model.popularity ?? 999);
+    });
+
+    const isTokenGoal =
+      activeGoal === 'llm' ||
+      activeGoal === 'coding' ||
+      activeGoal === 'reasoning' ||
+      activeGoal === 'vision';
+
+    // Fastest: highest tok/s (token goals) or lightest footprint (media goals)
+    const fastestSorted = [...usable].sort((a, b) => {
+      if (isTokenGoal) {
+        const tpsDiff = b.pairing.bestQuant.estimatedTokPerSec - a.pairing.bestQuant.estimatedTokPerSec;
+        if (Math.abs(tpsDiff) > 0.5) return tpsDiff;
+      }
+      const diskDiff = a.pairing.bestQuant.diskGb - b.pairing.bestQuant.diskGb;
+      if (Math.abs(diskDiff) > 0.2) return diskDiff;
+      return (a.model.popularity ?? 999) - (b.model.popularity ?? 999);
+    });
+
+    // Strongest: largest parameter capability that fits on this hardware
+    const strongPool =
+      fitting.length > 1
+        ? fitting
+        : fitting.length === 1 && offloadable.length > 0
+        ? [...fitting, ...offloadable]
+        : usable;
+
+    const strongestSorted = [...strongPool].sort((a, b) => {
+      const paramDiff = b.model.totalParamsB - a.model.totalParamsB;
+      if (Math.abs(paramDiff) > 0.2) return paramDiff;
+      const rankDiff = fitRank(b.pairing.bestStatus) - fitRank(a.pairing.bestStatus);
+      if (rankDiff !== 0) return rankDiff;
+      return (a.model.popularity ?? 999) - (b.model.popularity ?? 999);
+    });
+
+    return {
+      best: bestSorted[0],
+      fastest: fastestSorted[0] ?? bestSorted[0],
+      strongest: strongestSorted[0] ?? bestSorted[0],
+    };
+  }, [activeGoal, pairingMap]);
+
+  const activeSpotlight = spotlightSet[spotlightMode] ?? spotlightSet.best;
+  const spotlightModel = activeSpotlight?.model ?? ALL_MODELS[0];
+  const spotlightPairing = activeSpotlight?.pairing ?? pairingMap[spotlightModel.slug];
+  const bestQuantEval = spotlightPairing.bestQuant;
+
+  const matchedQuantTier: QuantTier = useMemo(() => {
+    return (
+      spotlightModel.quants.find((q) => q.format === bestQuantEval.format) ??
+      spotlightModel.quants[spotlightModel.quants.length - 1]
+    );
+  }, [spotlightModel, bestQuantEval.format]);
+
+  const terminalTabs = useMemo(
+    () => buildTerminalTabs(spotlightModel, matchedQuantTier, hardware, prefs),
+    [spotlightModel, matchedQuantTier, hardware, prefs]
+  );
+
+  const selectedTab =
+    terminalTabs.find((t) => t.id === activeRuntimeId) ?? terminalTabs[0];
+
+  // Reset inline install drawer when switching model or goal
+  useEffect(() => {
+    setInstallOpen(false);
+  }, [spotlightModel.slug, activeGoal]);
+
+  // Memory gauge math (plain human numbers)
+  const memoryGauge = useMemo(() => {
+    const mem = bestQuantEval.memory;
+    const pool =
+      hardware.backend === 'cpu'
+        ? Math.max(1, mem.totalAddressableGb)
+        : Math.max(1, mem.usableVramGb);
+    const needed = mem.totalNeededGb;
+    const free = Math.max(0, pool - needed);
+    const pct = Math.min(100, Math.max(7, Math.round((needed / pool) * 100)));
+
+    let barClass = 'bg-emerald-500';
+    let caption = 'Fits comfortably with room for your other apps.';
+    if (bestQuantEval.status === 'tight-fit') {
+      barClass = 'bg-amber-500';
+      caption = 'Fits closely — close heavy apps for best speed.';
+    } else if (bestQuantEval.status === 'partial-offload') {
+      barClass = 'bg-amber-500';
+      caption = 'Spills into regular RAM — works, just noticeably slower.';
+    } else if (bestQuantEval.status === 'wont-fit') {
+      barClass = 'bg-rose-500';
+      caption = 'Needs more memory than this device has. Try a bigger preset above.';
+    }
+
+    const summaryRight =
+      needed <= pool
+        ? `${formatGbClean(needed)} GB used · ${formatGbClean(free)} GB free`
+        : `${formatGbClean(needed)} GB needed · ${formatGbClean(pool)} GB available`;
+
+    return { pool, needed, free, pct, barClass, caption, summaryRight };
+  }, [bestQuantEval, hardware.backend]);
+
+  const friendlyDeviceTitle = FRIENDLY_DEVICE_TITLES[hardware.id] ?? hardware.shortName;
+  const devicePoolSubtext = useMemo(() => {
+    const mem = bestQuantEval.memory;
+    if (hardware.backend === 'cpu') {
+      return `${formatGbClean(mem.totalAddressableGb)} GB usable memory · CPU mode`;
+    }
+    if (hardware.unifiedMemory) {
+      return `${formatGbClean(mem.usableVramGb)} GB usable shared AI memory`;
+    }
+    return `${formatGbClean(mem.usableVramGb)} GB dedicated GPU memory`;
+  }, [bestQuantEval.memory, hardware.backend, hardware.unifiedMemory]);
+
+  // Compact 6-row "Popular on Your [Device]" preview (diverse across modalities)
+  const popularPreview = useMemo(() => {
+    const desiredOrder: Modality[] = ['llm', 'coding', 'image', 'audio', 'reasoning', 'vision'];
+    const picked: ModelEntry[] = [];
+    const seen = new Set<string>();
+
+    for (const mod of desiredOrder) {
+      const top = getModelsByModality(mod)
+        .filter((m) => m.modality === mod && !seen.has(m.slug))
+        .map((m) => ({ m, p: pairingMap[m.slug] }))
+        .filter((x) => Boolean(x.p))
+        .sort((a, b) => {
+          const rDiff = fitRank(b.p.bestStatus) - fitRank(a.p.bestStatus);
+          if (rDiff !== 0) return rDiff;
+          if (b.p.fitScore !== a.p.fitScore) return b.p.fitScore - a.p.fitScore;
+          return (a.m.popularity ?? 999) - (b.m.popularity ?? 999);
+        })[0];
+
+      if (top) {
+        picked.push(top.m);
+        seen.add(top.m.slug);
+      }
+    }
+
+    return picked.slice(0, 6);
+  }, [pairingMap]);
+
+  // Live instant Spotlight search across all 54 models
+  const trimmedSearch = searchQuery.trim();
+  const searchResults = useMemo(() => {
+    if (!trimmedSearch) return [];
+    return searchModels(ALL_MODELS, trimmedSearch);
+  }, [trimmedSearch]);
 
   const handleAutoDetect = async () => {
     await runAutoDetect();
-    setShowDetectionNotice(true);
+    setShowDetectNote(true);
   };
 
-  // Catalog stats
-  const catalogStats = useMemo(() => {
-    let runsGreat = 0;
-    let tightFit = 0;
-    for (const m of ALL_MODELS) {
-      const status = pairingMap[m.slug]?.bestStatus;
-      if (status === 'runs-great') runsGreat += 1;
-      else if (status === 'tight-fit') tightFit += 1;
-    }
-    return {
-      totalModels: ALL_MODELS.length,
-      fitsNow: runsGreat + tightFit,
-      runsGreat,
-      tightFit,
-    };
-  }, [pairingMap]);
-
-  // Modality counts
-  const modalityCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: ALL_MODELS.length };
-    for (const mod of MODALITIES) {
-      counts[mod.id] = getModelsByModality(mod.id).length;
-    }
-    return counts;
-  }, []);
-
-  // Top 3 Editorial Picks for Selected Goal + Active Device
-  const topThreePicks = useMemo<EditorialPick[]>(() => {
-    const primaryMatches = ALL_MODELS.filter(
-      (m) => m.modality === selectedGoal || m.secondaryModalities?.includes(selectedGoal)
-    );
-    // For Chat & Writing on smaller machines, include edge models so CPU/8GB laptops get 3 great fitting picks
-    const candidates =
-      selectedGoal === 'llm'
-        ? [
-            ...primaryMatches,
-            ...ALL_MODELS.filter(
-              (m) =>
-                m.modality === 'edge' && !primaryMatches.some((pm) => pm.slug === m.slug)
-            ),
-          ]
-        : primaryMatches;
-
-    const isFitting = (m: ModelEntry) => {
-      const st = pairingMap[m.slug]?.bestStatus;
-      return st === 'runs-great' || st === 'tight-fit';
-    };
-
-    const scoreForOverall = (m: ModelEntry) => {
-      const p = pairingMap[m.slug];
-      const fit = p?.fitScore ?? 0;
-      const primaryBonus = m.modality === selectedGoal ? 12 : 0;
-      const popBonus = Math.max(0, 35 - (m.popularity ?? 35)) * 0.45;
-      return fit + primaryBonus + popBonus;
-    };
-
-    const fittingPool = candidates.filter(isFitting);
-    const workingPool = fittingPool.length >= 3 ? fittingPool : candidates;
-
-    // 1. Best Overall
-    const sortedBest = [...workingPool].sort((a, b) => scoreForOverall(b) - scoreForOverall(a));
-    const bestOverall = sortedBest[0];
-    if (!bestOverall) return [];
-
-    // 2. Fastest & Lightest (smallest download among remaining fitting picks)
-    const remainingAfterBest = workingPool.filter((m) => m.slug !== bestOverall.slug);
-    const remainingFitting = remainingAfterBest.filter(isFitting);
-    const lightPool = remainingFitting.length > 0 ? remainingFitting : remainingAfterBest;
-    const sortedLight = [...lightPool].sort((a, b) => {
-      const qa = pairingMap[a.slug]?.bestQuant;
-      const qb = pairingMap[b.slug]?.bestQuant;
-      const diskDiff = (qa?.diskGb ?? 999) - (qb?.diskGb ?? 999);
-      if (Math.abs(diskDiff) > 0.35) return diskDiff;
-      return (qb?.estimatedTokPerSec ?? 0) - (qa?.estimatedTokPerSec ?? 0);
-    });
-    const fastestLightest = sortedLight[0];
-
-    // 3. Most Capable (highest parameter count that still fits, or closest runner-up)
-    const pickedSlugs = new Set<string>(
-      [bestOverall.slug, fastestLightest?.slug].filter((s): s is string => Boolean(s))
-    );
-    const remainingAll = candidates.filter((m) => !pickedSlugs.has(m.slug));
-    const remainingCapableFitting = remainingAll.filter(isFitting);
-    const capablePool =
-      remainingCapableFitting.length > 0 ? remainingCapableFitting : remainingAll;
-    const sortedCapable = [...capablePool].sort((a, b) => {
-      const primaryDiff =
-        (b.modality === selectedGoal ? 1 : 0) - (a.modality === selectedGoal ? 1 : 0);
-      if (primaryDiff !== 0) return primaryDiff;
-      const paramDiff = b.totalParamsB - a.totalParamsB;
-      if (Math.abs(paramDiff) > 0.2) return paramDiff;
-      return (pairingMap[b.slug]?.fitScore ?? 0) - (pairingMap[a.slug]?.fitScore ?? 0);
-    });
-    const mostCapable = sortedCapable[0];
-
-    const picks: EditorialPick[] = [
-      {
-        role: 'best-overall',
-        badgeLabel: 'Best Overall',
-        model: bestOverall,
-      },
-    ];
-    if (fastestLightest) {
-      picks.push({
-        role: 'fastest-lightest',
-        badgeLabel: 'Fastest & Lightest',
-        model: fastestLightest,
-      });
-    }
-    if (mostCapable) {
-      picks.push({
-        role: 'most-capable',
-        badgeLabel: 'Most Capable',
-        model: mostCapable,
-      });
-    }
-    return picks;
-  }, [selectedGoal, pairingMap]);
-
-  // Filtered and sorted encyclopedia models
-  const filteredModels = useMemo(() => {
-    const list = ALL_MODELS.filter((m) => {
-      if (
-        modality !== 'all' &&
-        m.modality !== modality &&
-        !m.secondaryModalities?.includes(modality)
-      ) {
-        return false;
-      }
-      if (activeTag && !m.tags.includes(activeTag)) {
-        return false;
-      }
-      if (fitsOnly) {
-        const status = pairingMap[m.slug]?.bestStatus;
-        if (status !== 'runs-great' && status !== 'tight-fit') return false;
-      }
-      if (licenseFilter !== 'all' && m.licenseCategory !== licenseFilter) {
-        return false;
-      }
-      if (runtimeFilter !== 'all' && !m.runtimes.includes(runtimeFilter)) {
-        return false;
-      }
-      if (!modelMatchesSearch(m, searchQuery)) {
-        return false;
-      }
-      return true;
-    });
-
-    return [...list].sort((a, b) => {
-      const pairA = pairingMap[a.slug];
-      const pairB = pairingMap[b.slug];
-      if (sortBy === 'best-fit') {
-        const scoreDiff = (pairB?.fitScore ?? 0) - (pairA?.fitScore ?? 0);
-        if (scoreDiff !== 0) return scoreDiff;
-        return (a.popularity ?? 999) - (b.popularity ?? 999);
-      }
-      if (sortBy === 'popular') {
-        return (a.popularity ?? 999) - (b.popularity ?? 999);
-      }
-      if (sortBy === 'smallest-vram') {
-        const minA = Math.min(...a.quants.map((q) => q.vramGb));
-        const minB = Math.min(...b.quants.map((q) => q.vramGb));
-        return minA - minB;
-      }
-      if (sortBy === 'newest') {
-        return b.releaseDate.localeCompare(a.releaseDate);
-      }
-      if (sortBy === 'largest-context') {
-        return b.contextLength - a.contextLength;
-      }
-      return 0;
-    });
-  }, [
-    modality,
-    activeTag,
-    fitsOnly,
-    licenseFilter,
-    runtimeFilter,
-    searchQuery,
-    sortBy,
-    pairingMap,
-  ]);
-
-  const hasActiveFilters =
-    modality !== 'all' ||
-    Boolean(activeTag) ||
-    fitsOnly ||
-    licenseFilter !== 'all' ||
-    runtimeFilter !== 'all' ||
-    Boolean(searchQuery.trim());
-
-  const resetAllFilters = () => {
-    setModality('all');
-    setSearchQuery('');
-    setActiveTag('');
-    setFitsOnly(false);
-    setLicenseFilter('all');
-    setRuntimeFilter('all');
-    setSortBy('best-fit');
-    if (window.location.hash.includes('?')) {
-      window.location.hash = '#/';
-    }
-  };
-
-  // Single-line beginner-friendly copy command for editorial showcase cards
-  const getOneLineCommand = (model: ModelEntry): { runtimeLabel: string; cmd: string } => {
-    const pairing = pairingMap[model.slug];
-    const quantObj =
-      model.quants.find((q) => q.format === pairing?.bestQuant.format) ?? model.quants[0];
-    const recipes = generateRuntimeRecipes(model, quantObj, hardware, prefs);
-
-    // Prefer Ollama for instant 1-line familiarity when supported, then MLX on Mac, then ComfyUI/first recipe
-    const ollamaRecipe = recipes.find((r) => r.runtime === 'ollama');
-    const mlxRecipe =
-      hardware.backend === 'metal' ? recipes.find((r) => r.runtime === 'mlx') : undefined;
-    const comfyRecipe = recipes.find((r) => r.runtime === 'comfyui');
-    const chosen =
-      (model.modality === 'image' || model.modality === 'video' ? comfyRecipe : undefined) ??
-      ollamaRecipe ??
-      mlxRecipe ??
-      recipes[0];
-
-    if (chosen) {
-      return {
-        runtimeLabel: chosen.label,
-        cmd: collapseCommandToOneLine(chosen.runCmd),
-      };
-    }
-
-    if (model.runtimeSpec.customCli) {
-      return {
-        runtimeLabel: 'CLI',
-        cmd: collapseCommandToOneLine(model.runtimeSpec.customCli),
-      };
-    }
-
-    return {
-      runtimeLabel: 'Hugging Face',
-      cmd: `huggingface-cli download ${model.runtimeSpec.hfRepo}`,
-    };
-  };
-
-  const getQuickRunCommand = (model: ModelEntry): { label: string; cmd: string } => {
-    const pairing = pairingMap[model.slug];
-    const quantObj =
-      model.quants.find((q) => q.format === pairing?.bestQuant.format) ?? model.quants[0];
-    const recipes = generateRuntimeRecipes(model, quantObj, hardware, prefs);
-    const primary = recipes[0];
-    return {
-      label: primary ? primary.label : quantObj.format,
-      cmd:
-        primary?.runCmd ??
-        model.runtimeSpec.customCli ??
-        `huggingface-cli download ${model.runtimeSpec.hfRepo}`,
-    };
-  };
+  const fitBadge = getFitStatusBadge(bestQuantEval.status);
+  const speedVisual = getSpeedVisual(bestQuantEval, spotlightModel.modality);
+  const isCompared = compareSlugs.includes(spotlightModel.slug);
 
   return (
-    <div className="min-w-0">
-      {/* =================================================================== */}
-      {/* BEAT 1 — MAGAZINE EDITORIAL HERO + 2-STEP GUIDED MATCHER            */}
-      {/* =================================================================== */}
-      <section className="editorial-hero-wash border-b border-[var(--border-hairline)]">
-        <div className="mx-auto max-w-7xl px-3 pt-6 pb-7 sm:px-6 sm:pt-8 sm:pb-9 space-y-5 sm:space-y-6">
-          {/* Masthead Headline */}
-          <div className="mx-auto max-w-3xl text-center space-y-2.5 sm:space-y-3">
-            <p className="font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              OpenWeights Wiki · Free, Private AI on Your Own Hardware
-            </p>
-            <h1 className="editorial-headline text-[32px] font-medium text-[var(--text-primary)] sm:text-[46px] lg:text-[52px]">
-              Run powerful AI privately on your own computer.
-            </h1>
-            <p className="mx-auto max-w-2xl text-[14.5px] leading-relaxed text-[var(--text-secondary)] sm:text-[16px]">
-              Discover the best free, open-weights AI models matched automatically to your laptop
-              or GPU — explained in plain English with one-click setup commands.
-            </p>
+    <div className="editorial-hero-wash">
+      {/* Section 1 — Sculptural Minimalist Hero */}
+      <section className="mx-auto max-w-5xl px-4 pt-12 pb-8 text-center sm:px-6 sm:pt-20 sm:pb-11">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] shadow-2xs">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-65" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          <span>Private · Free · Offline</span>
+        </div>
+
+        <h1 className="mt-5 font-display text-4xl font-bold tracking-[-0.04em] leading-[1.03] text-[var(--text-primary)] sm:text-6xl">
+          Run AI on your device.
+        </h1>
+
+        <p className="mx-auto mt-4 max-w-xl text-base text-[var(--text-secondary)] sm:text-lg">
+          Pick a goal. Match your machine. Copy one command.
+        </p>
+      </section>
+
+      {/* Section 2 — Interactive Guided Studio */}
+      <section aria-label="Guided AI Finder Studio" className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="studio-surface overflow-hidden rounded-2xl">
+          {/* Top Interactive Goal Bar */}
+          <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2.5 sm:px-5">
+            <div
+              role="tablist"
+              aria-label="Choose what you want to do"
+              className="flex items-center gap-1 overflow-x-auto thin-scrollbar sm:justify-between"
+            >
+              {GOAL_OPTIONS.map(({ id, label, Icon }) => {
+                const active = activeGoal === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setActiveGoal(id);
+                      setSpotlightMode('best');
+                    }}
+                    className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all duration-150 cursor-pointer sm:flex-1 ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-black/[0.06] dark:ring-white/[0.1]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50 hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon
+                      size={14}
+                      strokeWidth={active ? 2.2 : 1.8}
+                      className={active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Interactive 2-Step Guided Matcher Card */}
-          <div className="editorial-card mx-auto max-w-5xl rounded-2xl p-4 sm:p-5 lg:p-6 space-y-4">
-            {/* Step 1: Plain-English Goal Picker */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
-                  1. What do you want to do?
-                </h2>
-                <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
-                  Pick a goal to see your top 3 picks below
-                </span>
-              </div>
-
-              <div
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
-                role="radiogroup"
-                aria-label="Choose your AI goal"
-              >
-                {GOAL_OPTIONS.map((goal) => {
-                  const active = selectedGoal === goal.id;
-                  const Icon = goal.Icon;
-                  return (
+          {/* Main 2-Column Studio Split */}
+          <div className="grid lg:grid-cols-12">
+            {/* Left Column: Your Device & Visual Memory Gauge */}
+            <div className="flex flex-col justify-between gap-6 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/25 p-5 sm:p-7 lg:col-span-5 lg:border-r lg:border-b-0">
+              <div className="space-y-4">
+                {/* Header & quick actions */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    Your Device
+                  </span>
+                  <div className="flex items-center gap-1.5">
                     <button
-                      key={goal.id}
                       type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setSelectedGoal(goal.id)}
-                      className={`group flex flex-col items-start rounded-xl border p-3 text-left transition-all duration-200 cursor-pointer ${
-                        active
-                          ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-sm'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-page)]/65 text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
-                      }`}
+                      onClick={handleAutoDetect}
+                      disabled={isDetecting}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60 cursor-pointer"
                     >
-                      <div className="flex w-full items-center justify-between gap-1.5">
-                        <span
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-                            active
-                              ? 'bg-white/14 text-[var(--bg-surface)] dark:bg-black/15'
-                              : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
-                        </span>
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            active ? 'bg-emerald-400 dark:bg-emerald-600' : goal.dotClass
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </div>
-                      <span className="mt-2.5 text-[13px] font-semibold leading-tight">
-                        {goal.label}
-                      </span>
-                      <span
-                        className={`mt-0.5 text-[11px] leading-snug ${
-                          active ? 'opacity-78' : 'text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {goal.subtitle}
-                      </span>
+                      {isDetecting ? (
+                        <Loader2 size={11} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Radar size={11} aria-hidden="true" />
+                      )}
+                      <span>{isDetecting ? 'Checking…' : 'Detect'}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Hairline Divider */}
-            <div className="border-t border-[var(--border-hairline)]" />
-
-            {/* Step 2: Friendly Device Switcher */}
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
-                  2. What machine are you using?
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setHardwareModalOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-medium wiki-link cursor-pointer"
-                >
-                  <span>All {HARDWARE_PRESETS.length} devices &amp; custom</span>
-                  <ArrowRight size={12} aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Auto-Detect Button */}
-                <button
-                  type="button"
-                  disabled={isDetecting}
-                  onClick={() => void handleAutoDetect()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-cobalt)] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-all duration-200 hover:opacity-92 disabled:opacity-60 cursor-pointer"
-                >
-                  <Radar
-                    size={13}
-                    className={isDetecting ? 'animate-spin' : ''}
-                    aria-hidden="true"
-                  />
-                  <span>{isDetecting ? 'Checking your machine…' : 'Auto-Detect My Device'}</span>
-                </button>
-
-                {/* 5 Friendly Quick Device Chips */}
-                {QUICK_DEVICE_CHIPS.map((chip) => {
-                  const preset = getPresetById(chip.id);
-                  if (!preset) return null;
-                  const active = hardware.id === chip.id;
-                  return (
                     <button
-                      key={chip.id}
                       type="button"
-                      onClick={() => {
-                        setHardware(preset);
-                        setShowDetectionNotice(false);
-                      }}
-                      className={`rounded-full border px-3.5 py-2 text-xs font-medium transition-all duration-200 cursor-pointer ${
-                        active
-                          ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
-                      }`}
+                      onClick={() => setHardwareModalOpen(true)}
+                      className="inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
-                      {chip.label}
+                      <span>All 22 →</span>
                     </button>
-                  );
-                })}
+                  </div>
+                </div>
 
-                {/* Active custom / non-quick device indicator */}
-                {!isQuickChipDevice ? (
+                {/* Active Device Readout */}
+                <div>
                   <button
                     type="button"
                     onClick={() => setHardwareModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--text-primary)] bg-[var(--text-primary)] px-3.5 py-2 text-xs font-medium text-[var(--bg-surface)] cursor-pointer"
+                    className="group text-left cursor-pointer"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600" />
-                    <span>{hardware.shortName}</span>
+                    <p className="font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] group-hover:opacity-80 transition-opacity">
+                      {friendlyDeviceTitle}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">
+                      {devicePoolSubtext}
+                    </p>
                   </button>
-                ) : null}
+
+                  {showDetectNote && detectionResult ? (
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+                      <span className="truncate">
+                        Matched from browser · {detectionResult.profile.shortName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowDetectNote(false)}
+                        aria-label="Dismiss detection note"
+                        className="shrink-0 opacity-75 hover:opacity-100 cursor-pointer"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Interactive 5-Chip Hardware Tier Rail */}
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick machine presets">
+                  {HARDWARE_TIER_CHIPS.map((chip) => {
+                    const active = hardware.id === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => {
+                          const preset = getPresetById(chip.id);
+                          if (preset) {
+                            setHardware(preset);
+                            setShowDetectNote(false);
+                          }
+                        }}
+                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                          active
+                            ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-2xs'
+                            : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Warm Auto-Detect Confirmation Banner */}
-              {showDetectionNotice && detectionResult ? (
-                <div className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-100">
-                  <div className="flex min-w-0 items-start gap-2">
-                    <Info
-                      size={14}
-                      className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"
+              {/* Clever Component: Visual Memory Fit Gauge */}
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
+                    Memory fit
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    {memoryGauge.summaryRight}
+                  </span>
+                </div>
+
+                <div
+                  className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)] p-0.5"
+                  role="meter"
+                  aria-label="Estimated memory usage"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={memoryGauge.pct}
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ease-out ${memoryGauge.barClass}`}
+                    style={{ width: `${memoryGauge.pct}%` }}
+                  />
+                </div>
+
+                <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {memoryGauge.caption}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column: ONE Focused Spotlight Recommendation Card */}
+            <div className="flex flex-col justify-between gap-5 p-5 sm:p-7 lg:col-span-7">
+              <div className="space-y-4">
+                {/* 3-Pill Spotlight Switcher + Live Fit Pill */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    role="group"
+                    aria-label="Recommendation priority"
+                    className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5"
+                  >
+                    {(
+                      [
+                        { id: 'best', label: 'Best Match' },
+                        { id: 'fastest', label: 'Fastest' },
+                        { id: 'strongest', label: 'Strongest' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = spotlightMode === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSpotlightMode(opt.id)}
+                          className={`rounded-full px-3 py-1 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                            active
+                              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs ring-1 ring-black/[0.05] dark:ring-white/[0.08]'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${fitBadge.pillClass}`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${fitBadge.dotClass}`}
                       aria-hidden="true"
                     />
-                    <div className="min-w-0 space-y-1.5">
-                      <p className="m-0 leading-relaxed">
-                        <strong className="font-semibold">Matched to {hardware.name}.</strong>{' '}
-                        {detectionResult.explanation}
-                      </p>
-                      {detectionResult.suggestedPresetIds.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] opacity-75">Or pick another size:</span>
-                          {detectionResult.suggestedPresetIds.map((pid) => {
-                            const preset = getPresetById(pid);
-                            if (!preset) return null;
-                            const active = hardware.id === preset.id;
-                            return (
-                              <button
-                                key={pid}
-                                type="button"
-                                onClick={() => setHardware(preset)}
-                                className={`rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                                  active
-                                    ? 'border-emerald-700 bg-emerald-700 text-white'
-                                    : 'border-emerald-300 bg-white/80 text-emerald-950 hover:bg-white dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-100'
-                                }`}
-                              >
-                                {preset.shortName}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowDetectionNotice(false)}
-                    aria-label="Dismiss detection note"
-                    className="shrink-0 opacity-65 hover:opacity-100 cursor-pointer"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
+                    <span>{fitBadge.label}</span>
+                  </span>
                 </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Main Content Container */}
-      <div className="mx-auto max-w-7xl px-3 py-7 sm:px-6 sm:py-9 space-y-14 sm:space-y-16">
-        {/* =================================================================== */}
-        {/* BEAT 2 — IMMEDIATE VALUE: TOP 3 EDITORIAL PICKS                     */}
-        {/* =================================================================== */}
-        <section aria-labelledby="best-picks-heading" className="space-y-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                Instant Recommendation · Tailored to Your Machine
-              </p>
-              <h2
-                id="best-picks-heading"
-                className="editorial-headline text-2xl font-medium text-[var(--text-primary)] sm:text-[32px]"
-              >
-                Best Picks for Your {friendlyDeviceFull}{' '}
-                <span className="text-[var(--text-muted)]">·</span>{' '}
-                <span className="italic">{activeGoalMeta.label}</span>
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setModality(selectedGoal);
-                document.getElementById('browse-all-models')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="inline-flex items-center gap-1 self-start text-xs font-semibold wiki-link sm:self-auto cursor-pointer"
-            >
-              <span>See all {activeGoalMeta.label.toLowerCase()} models</span>
-              <ArrowRight size={13} aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* 3 Showcase Editorial Cards */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {topThreePicks.map((pick) => {
-              const { model, role, badgeLabel } = pick;
-              const pairing = pairingMap[model.slug];
-              const bestQuant = pairing?.bestQuant;
-              const status = pairing?.bestStatus ?? 'runs-great';
-              const verdict = getFriendlyFitSentence(
-                status,
-                friendlyDeviceShort,
-                hardware.backend
-              );
-              const downloadText = bestQuant
-                ? formatFriendlyDownload(bestQuant.diskGb)
-                : '';
-              const speedText = bestQuant
-                ? getFriendlySpeedPhrase(model, bestQuant, status, hardware.backend)
-                : '';
-              const oneLine = getOneLineCommand(model);
-
-              const isBestOverall = role === 'best-overall';
-              const ribbonStyle =
-                role === 'best-overall'
-                  ? 'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/55 dark:text-emerald-300'
-                  : role === 'fastest-lightest'
-                  ? 'border-amber-200/90 bg-amber-50 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
-                  : 'border-blue-200/90 bg-blue-50 text-blue-900 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300';
-
-              return (
-                <article
-                  key={model.slug}
-                  className={`editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-2xl p-5 sm:p-6 ${
-                    isBestOverall
-                      ? 'ring-1 ring-emerald-700/18 dark:ring-emerald-400/20'
-                      : ''
-                  }`}
-                >
-                  <div className="space-y-4">
-                    {/* Role Ribbon + Publisher */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight ${ribbonStyle}`}
-                      >
-                        {role === 'best-overall' ? (
-                          <Sparkles size={11} aria-hidden="true" />
-                        ) : role === 'fastest-lightest' ? (
-                          <Zap size={11} aria-hidden="true" />
-                        ) : (
-                          <span aria-hidden="true" className="text-[10px]">
-                            ◆
-                          </span>
-                        )}
-                        <span>{badgeLabel}</span>
-                      </span>
-                      <span className="text-xs font-medium text-[var(--text-muted)]">
-                        {model.publisher}
-                      </span>
-                    </div>
-
-                    {/* Serif Model Title & Plain-English Summary */}
-                    <div className="space-y-1.5">
-                      <h3 className="font-serif text-[23px] font-medium leading-tight tracking-[-0.015em] text-[var(--text-primary)]">
-                        <a
-                          href={`#/model/${model.slug}`}
-                          className="text-[var(--text-primary)] no-underline transition-colors hover:text-[var(--link-wiki)]"
-                        >
-                          {model.name}
-                        </a>
-                      </h3>
-                      <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)] line-clamp-2">
-                        {model.summary}
-                      </p>
-                    </div>
-
-                    {/* Jargon-Free Verdict Strip */}
-                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/85 px-3.5 py-3 space-y-1">
-                      <p className={`m-0 text-[13px] font-semibold ${verdict.toneClass}`}>
-                        <span className="mr-1.5" aria-hidden="true">
-                          {verdict.prefix}
-                        </span>
-                        {verdict.text}
-                      </p>
-                      <p className="m-0 text-xs text-[var(--text-secondary)]">
-                        {downloadText}
-                        {speedText ? ` · ${speedText}` : ''}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Instant 1-Click Copy Command Bar + Guide Link */}
-                  <div className="mt-5 space-y-3 pt-1">
-                    <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-code)] p-2.5 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-                          <Terminal size={11} aria-hidden="true" />
-                          <span>Run with {oneLine.runtimeLabel}</span>
-                        </span>
-                        <CopyButton text={oneLine.cmd} size="xs" />
-                      </div>
-                      <pre className="thin-scrollbar m-0 overflow-x-auto font-mono text-[12px] leading-snug text-[var(--text-primary)]">
-                        <code>{oneLine.cmd}</code>
-                      </pre>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-0.5">
-                      <a
-                        href={`#/model/${model.slug}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold wiki-link"
-                      >
-                        <span>Read plain-English guide &amp; all runtimes</span>
-                        <ArrowRight size={12} aria-hidden="true" />
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Calm Beginner Strip: "New to running AI locally? How it works in 3 steps" */}
-          <div className="editorial-card rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="font-serif text-lg font-medium text-[var(--text-primary)] sm:text-xl">
-                New to running AI locally? How it works in 3 steps
-              </h3>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold">
-                <a href="#/guides" className="inline-flex items-center gap-1 wiki-link">
-                  <span>Read the Beginner Guides</span>
-                  <ArrowRight size={12} aria-hidden="true" />
-                </a>
-                <a href="#/glossary" className="inline-flex items-center gap-1 wiki-link">
-                  <span>Plain-English Glossary</span>
-                  <ArrowRight size={12} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {HOW_IT_WORKS_STEPS.map((step) => (
-                <div
-                  key={step.num}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]/70 p-4 space-y-1.5"
-                >
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-mono text-xs font-semibold text-[var(--accent-ochre)]">
-                      {step.num}
-                    </span>
-                    <h4 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                      {step.title}
-                    </h4>
-                  </div>
-                  <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {step.body}
+                {/* Spotlight Model Identity */}
+                <div>
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
+                    {spotlightModel.publisher}
+                  </p>
+                  <a
+                    href={`#/model/${spotlightModel.slug}`}
+                    className="group mt-1 inline-flex items-center gap-2 text-[var(--text-primary)] no-underline"
+                  >
+                    <h2 className="font-display text-2xl font-bold tracking-[-0.03em] sm:text-[28px] group-hover:underline decoration-[var(--border-strong)] underline-offset-4">
+                      {spotlightModel.name}
+                    </h2>
+                  </a>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {getPlainBlurb(spotlightModel)}
                   </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
 
-        {/* =================================================================== */}
-        {/* BEAT 3 — THE COMPLETE OPEN-WEIGHTS ENCYCLOPEDIA (ALL 54 MODELS)     */}
-        {/* =================================================================== */}
-        <section
-          id="browse-all-models"
-          aria-labelledby="encyclopedia-heading"
-          className="border-t border-[var(--border-hairline)] pt-10 sm:pt-12 space-y-6"
-        >
-          {/* Section Header */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                Complete Reference Index
-              </p>
-              <h2
-                id="encyclopedia-heading"
-                className="editorial-headline text-2xl font-medium text-[var(--text-primary)] sm:text-[34px]"
-              >
-                Browse All {ALL_MODELS.length} Models
-              </h2>
-            </div>
-            <p className="m-0 text-sm text-[var(--text-secondary)]">
-              <strong className="font-semibold text-emerald-800 dark:text-emerald-300 tabular-nums">
-                {catalogStats.fitsNow} fit your current device
-              </strong>{' '}
-              <span className="text-[var(--text-muted)]">({friendlyDeviceFull})</span>
-            </p>
-          </div>
-
-          {/* Calm Modality Pills */}
-          <div
-            className="thin-scrollbar flex gap-1.5 overflow-x-auto pb-1"
-            role="tablist"
-            aria-label="Filter encyclopedia by modality"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={modality === 'all'}
-              onClick={() => setModality('all')}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
-                modality === 'all'
-                  ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <span>All Models</span>
-              <span
-                className={`font-mono text-[11px] tabular-nums ${
-                  modality === 'all' ? 'opacity-75' : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {modalityCounts.all}
-              </span>
-            </button>
-
-            {MODALITIES.map((mod) => {
-              const active = modality === mod.id;
-              return (
-                <button
-                  key={mod.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setModality(mod.id)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
-                    active
-                      ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      active ? 'bg-current opacity-85' : MODALITY_DOT_CLASS[mod.id]
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{mod.shortLabel}</span>
-                  <span
-                    className={`font-mono text-[11px] tabular-nums ${
-                      active ? 'opacity-75' : 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {modalityCounts[mod.id] ?? 0}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Clean Filter Bar */}
-          <div className="editorial-card rounded-2xl p-3.5 sm:p-4 space-y-3">
-            <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
-              {/* Instant Search Input */}
-              <div className="relative flex-1 min-w-0">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search models, publishers, tags, runtimes..."
-                  aria-label="Search models"
-                  className="w-full rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] py-2 pl-10 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent-cobalt)] focus:outline-none"
-                />
-                {searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                ) : null}
-              </div>
-
-              {/* Fits My Device Pill Toggle */}
-              <button
-                type="button"
-                onClick={() => setFitsOnly((v) => !v)}
-                aria-pressed={fitsOnly}
-                className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-200 cursor-pointer ${
-                  fitsOnly
-                    ? 'border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Check size={14} aria-hidden="true" />
-                <span>Fits my device ({catalogStats.fitsNow})</span>
-              </button>
-            </div>
-
-            {/* Secondary Facets + Sort + View Mode + Collapsible Advanced Memory Tuning */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Filter by license"
-                  value={licenseFilter}
-                  onChange={(e) => setLicenseFilter(e.target.value as LicenseCategory | 'all')}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-                >
-                  {LICENSE_FILTER_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label="Filter by runtime"
-                  value={runtimeFilter}
-                  onChange={(e) => setRuntimeFilter(e.target.value as RuntimeId | 'all')}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-                >
-                  {RUNTIME_FILTER_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-
-                {activeTag ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTag('');
-                      if (window.location.hash.includes('?')) window.location.hash = '#/';
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)]/10 px-2.5 py-1 font-mono text-xs text-[var(--accent-cobalt)] cursor-pointer"
-                  >
-                    <span>#{activeTag}</span>
-                    <X size={12} aria-hidden="true" />
-                  </button>
-                ) : null}
-
-                {hasActiveFilters ? (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium wiki-link cursor-pointer"
-                  >
-                    <RotateCcw size={12} aria-hidden="true" />
-                    <span>Reset</span>
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5">
-                  <label htmlFor="sort-models" className="text-xs text-[var(--text-muted)]">
-                    Sort:
-                  </label>
-                  <select
-                    id="sort-models"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as SortKey)}
-                    className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-                  >
-                    <option value="best-fit">Best Fit for My Device</option>
-                    <option value="popular">Featured / Popular</option>
-                    <option value="smallest-vram">Smallest Download</option>
-                    <option value="newest">Newest</option>
-                    <option value="largest-context">Longest Memory</option>
-                  </select>
-                </div>
-
-                {/* Cards / Table Switch */}
-                <div
-                  className="inline-flex rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5"
-                  role="group"
-                  aria-label="View mode"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('cards')}
-                    aria-pressed={viewMode === 'cards'}
-                    title="Card grid view"
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      viewMode === 'cards'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <LayoutGrid size={13} aria-hidden="true" />
-                    <span className="hidden sm:inline">Cards</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('table')}
-                    aria-pressed={viewMode === 'table'}
-                    title="Encyclopedia table view"
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      viewMode === 'table'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <List size={13} aria-hidden="true" />
-                    <span className="hidden sm:inline">Table</span>
-                  </button>
-                </div>
-
-                {/* Progressive Disclosure for Advanced Memory Controls */}
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedMemory((v) => !v)}
-                  aria-expanded={showAdvancedMemory}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <SlidersHorizontal size={12} aria-hidden="true" />
-                  <span>Advanced memory tuning</span>
-                  {showAdvancedMemory ? (
-                    <ChevronUp size={12} aria-hidden="true" />
-                  ) : (
-                    <ChevronDown size={12} aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Collapsible Context & KV Cache Panel */}
-            {showAdvancedMemory ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-3.5 py-2.5 text-xs">
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <label
-                      htmlFor="home-adv-ctx"
-                      className="text-[11px] font-medium text-[var(--text-muted)]"
-                    >
-                      Context window:
-                    </label>
-                    <select
-                      id="home-adv-ctx"
-                      value={prefs.contextLength}
-                      onChange={(e) => updatePrefs({ contextLength: Number(e.target.value) })}
-                      className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]"
-                    >
-                      {CONTEXT_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
+                {/* 3 Clean Visual Metric Pills */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Speed dot visual */}
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-1 text-xs font-medium text-[var(--text-primary)]">
+                    <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                      {[1, 2, 3].map((idx) => (
+                        <span
+                          key={idx}
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            idx <= speedVisual.dots
+                              ? 'bg-emerald-500'
+                              : 'bg-[var(--border-strong)]'
+                          }`}
+                        />
                       ))}
-                    </select>
+                    </span>
+                    <span>{speedVisual.label}</span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                      KV Cache:
-                    </span>
-                    <div className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
-                      {KV_OPTIONS.map((opt) => {
-                        const active = prefs.kvCacheQuant === opt.value;
+                  {/* Download size */}
+                  <div className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-1 text-xs font-medium text-[var(--text-primary)] tabular-nums">
+                    {formatDownloadShort(bestQuantEval.diskGb)}
+                  </div>
+
+                  {/* License */}
+                  <div className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
+                    {getLicensePill(spotlightModel.licenseCategory)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Clever Component: 1-Tap "Run It Now" macOS-Style Terminal Bar */}
+              <div className="overflow-hidden rounded-xl border border-black/10 bg-[#0c0c0f] text-zinc-100 shadow-md dark:border-white/[0.1]">
+                {/* Terminal top bar */}
+                <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.025] px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="hidden sm:flex items-center gap-1.5" aria-hidden="true">
+                      <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                    </div>
+                    <div className="flex items-center gap-1 overflow-x-auto thin-scrollbar">
+                      {terminalTabs.map((tab) => {
+                        const active = tab.id === selectedTab.id;
                         return (
                           <button
-                            key={opt.value}
+                            key={tab.id}
                             type="button"
-                            onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
-                            title={opt.hint}
-                            className={`rounded px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer ${
+                            onClick={() => setActiveRuntimeId(tab.id)}
+                            className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[var(--bg-subtle)] font-semibold text-[var(--text-primary)]'
-                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                ? 'bg-white/15 text-white'
+                                : 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200'
                             }`}
                           >
-                            {opt.label}
+                            {tab.shortLabel}
                           </button>
                         );
                       })}
                     </div>
                   </div>
+
+                  <CopyButton
+                    text={selectedTab.command}
+                    size="xs"
+                    className="!border-white/15 !bg-white/[0.08] !text-zinc-100 hover:!border-white/25 hover:!bg-white/15 shrink-0"
+                  />
                 </div>
 
-                <span className="text-[11px] text-[var(--text-muted)]">
-                  Longer context holds bigger documents in memory; Q8/Q4 KV cache saves RAM.
-                </span>
-              </div>
-            ) : null}
-          </div>
+                {/* Single-line command viewport */}
+                <div className="overflow-x-auto px-3.5 py-3.5 thin-scrollbar">
+                  <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-zinc-100">
+                    <span className="mr-2 select-none text-emerald-400">$</span>
+                    {selectedTab.command}
+                  </code>
+                </div>
 
-          {/* Quiet Results Count Line */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-            <p className="m-0">
-              Showing{' '}
-              <strong className="font-semibold tabular-nums text-[var(--text-primary)]">
-                {filteredModels.length}
-              </strong>{' '}
-              of <span className="tabular-nums">{ALL_MODELS.length}</span> models
-              {modality !== 'all' ? (
-                <>
-                  {' '}
-                  in{' '}
-                  <strong className="text-[var(--text-primary)]">
-                    {getModalityMeta(modality).label}
-                  </strong>
-                </>
-              ) : null}
-            </p>
-            <button
-              type="button"
-              onClick={() => setHardwareModalOpen(true)}
-              className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline cursor-pointer"
-            >
-              Sizing for {hardware.name}
-            </button>
-          </div>
-
-          {/* Model Grid / Table / Empty State */}
-          {filteredModels.length === 0 ? (
-            <div className="editorial-card rounded-2xl px-6 py-14 text-center space-y-3">
-              <p className="font-serif text-2xl font-medium text-[var(--text-primary)]">
-                No matching models found
-              </p>
-              <p className="mx-auto max-w-md text-sm text-[var(--text-secondary)]">
-                Try clearing your search, turning off the device-fit filter, or switching to
-                another category.
-              </p>
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
-              >
-                <RotateCcw size={13} aria-hidden="true" />
-                <span>Reset all filters</span>
-              </button>
-            </div>
-          ) : viewMode === 'cards' ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {filteredModels.map((model) => {
-                const pairing = pairingMap[model.slug];
-                const isComparing = compareSlugs.includes(model.slug);
-                const isQuickRunOpen = openQuickRunSlug === model.slug;
-                const quickRun = isQuickRunOpen ? getQuickRunCommand(model) : null;
-                const modMeta = getModalityMeta(model.modality);
-                const fitPill = pairing ? getPlainFitPill(pairing.bestStatus) : null;
-                const compactDownload = pairing
-                  ? formatFriendlyDownloadCompact(pairing.bestQuant.diskGb)
-                  : '';
-                const speedHint = pairing
-                  ? getFriendlySpeedPhrase(
-                      model,
-                      pairing.bestQuant,
-                      pairing.bestStatus,
-                      hardware.backend
-                    )
-                  : '';
-
-                return (
-                  <article
-                    key={model.slug}
-                    className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-2xl p-5"
+                {/* Expandable 1-line inline install drawer */}
+                <div className="border-t border-white/[0.07] bg-white/[0.02]">
+                  <button
+                    type="button"
+                    onClick={() => setInstallOpen((v) => !v)}
+                    aria-expanded={installOpen}
+                    className="flex w-full items-center justify-between px-3.5 py-2 text-left text-[11px] font-medium text-zinc-400 transition-colors hover:text-zinc-200 cursor-pointer"
                   >
-                    <div className="space-y-3">
-                      {/* Top Category Dot + Publisher / License */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
-                          <span
-                            className={`h-2 w-2 rounded-full ${MODALITY_DOT_CLASS[model.modality]}`}
-                            aria-hidden="true"
-                          />
-                          <span>{modMeta.shortLabel}</span>
-                        </span>
-                        <span className="text-[var(--text-muted)]">
-                          {model.publisher} · {getFriendlyLicenseTag(model)}
-                        </span>
-                      </div>
+                    <span>New to {selectedTab.installLabel}? 10-second install</span>
+                    <ChevronDown
+                      size={13}
+                      className={`transition-transform duration-200 ${
+                        installOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
 
-                      {/* Serif Title */}
-                      <h3 className="font-serif text-[21px] font-medium leading-snug tracking-[-0.015em] text-[var(--text-primary)]">
-                        <a
-                          href={`#/model/${model.slug}`}
-                          className="text-[var(--text-primary)] no-underline transition-colors hover:text-[var(--link-wiki)]"
-                        >
-                          {model.name}
-                        </a>
-                      </h3>
-
-                      {/* Plain-English Fit Pill + Friendly Speed */}
-                      {pairing && fitPill ? (
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold ${fitPill.className}`}
-                          >
-                            <span>{fitPill.label}</span>
-                            <span className="opacity-75">· {compactDownload}</span>
-                          </span>
-                          <span className="text-xs text-[var(--text-muted)]">{speedHint}</span>
-                        </div>
-                      ) : null}
-
-                      {/* 1 Crisp Sentence Summary */}
-                      <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                        {model.summary}
-                      </p>
-
-                      {/* First Best For Note */}
-                      {model.goodFor[0] ? (
-                        <p className="border-l-2 border-[var(--border-strong)] pl-3 text-xs leading-relaxed text-[var(--text-muted)]">
-                          <span className="font-semibold text-[var(--text-secondary)]">
-                            Best for:
-                          </span>{' '}
-                          {model.goodFor[0]}
-                        </p>
-                      ) : null}
+                  {installOpen ? (
+                    <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] bg-black/30 px-3.5 py-2.5">
+                      <code className="min-w-0 truncate font-mono text-[11.5px] text-zinc-300">
+                        {selectedTab.installCmd}
+                      </code>
+                      <CopyButton
+                        text={selectedTab.installCmd}
+                        size="xs"
+                        className="!border-white/15 !bg-white/[0.07] !text-zinc-200 hover:!bg-white/15 shrink-0"
+                      />
                     </div>
-
-                    {/* Airy Card Footer */}
-                    <div className="mt-5 space-y-2.5 border-t border-[var(--border-hairline)] pt-3.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenQuickRunSlug(isQuickRunOpen ? null : model.slug)
-                            }
-                            aria-expanded={isQuickRunOpen}
-                            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
-                          >
-                            <Terminal size={11} aria-hidden="true" />
-                            <span>Command</span>
-                            {isQuickRunOpen ? (
-                              <ChevronUp size={11} aria-hidden="true" />
-                            ) : (
-                              <ChevronDown size={11} aria-hidden="true" />
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleCompare(model.slug)}
-                            aria-pressed={isComparing}
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
-                              isComparing
-                                ? 'border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)]/10 text-[var(--accent-cobalt)]'
-                                : 'border-transparent text-[var(--text-muted)] hover:border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
-                            }`}
-                          >
-                            {isComparing ? (
-                              <>
-                                <Check size={11} aria-hidden="true" />
-                                <span>Comparing</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus size={11} aria-hidden="true" />
-                                <span>Compare</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-
-                        <a
-                          href={`#/model/${model.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold wiki-link"
-                        >
-                          <span>Full Guide</span>
-                          <ArrowRight size={12} aria-hidden="true" />
-                        </a>
-                      </div>
-
-                      {quickRun ? (
-                        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-code)] p-2.5 space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-mono text-[10.5px] font-medium text-[var(--text-muted)]">
-                              {quickRun.label}
-                            </span>
-                            <CopyButton text={quickRun.cmd} size="xs" />
-                          </div>
-                          <pre className="thin-scrollbar m-0 overflow-x-auto font-mono text-[11.5px] leading-relaxed text-[var(--text-primary)]">
-                            <code>{quickRun.cmd}</code>
-                          </pre>
-                        </div>
-                      ) : null}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            /* Clean Encyclopedia Index Table View */
-            <div className="editorial-card overflow-hidden rounded-2xl">
-              <div className="thin-scrollbar overflow-x-auto">
-                <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/85 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      <th className="px-4 py-3">Model</th>
-                      <th className="px-4 py-3">Category</th>
-                      <th className="px-4 py-3">Size</th>
-                      <th className="px-4 py-3">Context</th>
-                      <th className="px-4 py-3">Fit on {friendlyDeviceShort}</th>
-                      <th className="px-4 py-3">License</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
-                    {filteredModels.map((model) => {
-                      const pairing = pairingMap[model.slug];
-                      const isComparing = compareSlugs.includes(model.slug);
-                      return (
-                        <tr
-                          key={model.slug}
-                          className="transition-colors hover:bg-[var(--bg-subtle)]/55"
-                        >
-                          <td className="px-4 py-3.5">
-                            <a
-                              href={`#/model/${model.slug}`}
-                              className="font-serif text-[15px] font-medium wiki-link"
-                            >
-                              {model.name}
-                            </a>
-                            <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                              {model.publisher} · {model.releaseDate}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3.5 text-[var(--text-secondary)]">
-                            <span className="inline-flex items-center gap-1.5">
-                              <span
-                                className={`h-1.5 w-1.5 rounded-full ${MODALITY_DOT_CLASS[model.modality]}`}
-                                aria-hidden="true"
-                              />
-                              <span>{getModalityMeta(model.modality).shortLabel}</span>
-                            </span>
-                          </td>
-                          <td className="px-4 py-3.5 font-mono tabular-nums text-[var(--text-primary)]">
-                            {formatParams(
-                              model.totalParamsB,
-                              model.activeParamsB,
-                              model.architecture
-                            )}
-                          </td>
-                          <td className="px-4 py-3.5 font-mono tabular-nums text-[var(--text-secondary)]">
-                            {formatContext(model.contextLength)}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            {pairing ? (
-                              <div className="space-y-1">
-                                <FitBadge
-                                  status={pairing.bestStatus}
-                                  size="xs"
-                                  detail={formatGb(pairing.bestQuant.memory.totalNeededGb)}
-                                />
-                                <div className="text-[11px] text-[var(--text-muted)]">
-                                  {getFriendlySpeedPhrase(
-                                    model,
-                                    pairing.bestQuant,
-                                    pairing.bestStatus,
-                                    hardware.backend
-                                  )}
-                                </div>
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="px-4 py-3.5 text-[11.5px] text-[var(--text-secondary)]">
-                            {model.license}
-                          </td>
-                          <td className="px-4 py-3.5 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => toggleCompare(model.slug)}
-                                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
-                                  isComparing
-                                    ? 'border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)]/10 text-[var(--accent-cobalt)]'
-                                    : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                                }`}
-                              >
-                                {isComparing ? 'In Compare' : '+ Compare'}
-                              </button>
-                              <a
-                                href={`#/model/${model.slug}`}
-                                className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] no-underline hover:border-[var(--border-strong)]"
-                              >
-                                Open
-                              </a>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          )}
-        </section>
 
-        {/* =================================================================== */}
-        {/* EDITORIAL GUIDES, GLOSSARY & CURATED HARDWARE STACKS SHELF          */}
-        {/* =================================================================== */}
-        {ALL_GUIDES.length > 0 ? (
-          <section
-            aria-labelledby="guides-shelf-heading"
-            className="border-t border-[var(--border-hairline)] pt-10 sm:pt-12 space-y-6"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div className="space-y-1">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                  Plain-English Handbooks
-                </p>
-                <h2
-                  id="guides-shelf-heading"
-                  className="editorial-headline text-2xl font-medium text-[var(--text-primary)] sm:text-[32px]"
-                >
-                  Self-Hosting Guides &amp; Explainers
-                </h2>
-              </div>
-              <a
-                href="#/guides"
-                className="inline-flex items-center gap-1 text-xs font-semibold wiki-link"
-              >
-                <span>Browse all {ALL_GUIDES.length} guides</span>
-                <ArrowRight size={13} aria-hidden="true" />
-              </a>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {ALL_GUIDES.map((guide) => (
+              {/* Clean bottom link row */}
+              <div className="flex items-center justify-between gap-3 pt-0.5 text-xs">
                 <a
-                  key={guide.slug}
-                  href={`#/guide/${guide.slug}`}
-                  className="editorial-card editorial-card-interactive group flex flex-col justify-between rounded-2xl p-5 no-underline"
+                  href={`#/model/${spotlightModel.slug}`}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)] transition-opacity hover:opacity-75 no-underline"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-medium text-[var(--text-secondary)]">
-                        {guide.category}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <Clock size={11} aria-hidden="true" />
-                        {guide.readingTimeMin} min read
-                      </span>
-                    </div>
-                    <h3 className="font-serif text-[20px] font-medium leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--link-wiki)]">
-                      {guide.title}
-                    </h3>
-                    <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] line-clamp-3">
-                      {guide.summary}
-                    </p>
-                  </div>
-                  <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-[var(--link-wiki)]">
-                    <BookOpen size={12} aria-hidden="true" />
-                    <span>Read guide</span>
-                    <ArrowRight size={12} aria-hidden="true" />
-                  </div>
+                  <span>Full specs & benchmarks</span>
+                  <ArrowRight size={13} aria-hidden="true" />
                 </a>
-              ))}
-            </div>
-          </section>
-        ) : null}
 
-        {/* Curated Hardware Stacks & Plain-English Glossary Editorial Strip */}
-        <section className="editorial-card rounded-2xl p-6 sm:p-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-2">
-            <div className="inline-flex items-center gap-2 text-[var(--accent-cobalt)]">
-              <Layers size={15} className="shrink-0" aria-hidden="true" />
-              <p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                Curated Hardware Stacks &amp; Lexicon
-              </p>
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(spotlightModel.slug)}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    isCompared
+                      ? 'bg-[var(--accent-cobalt)]/12 text-[var(--accent-cobalt)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isCompared ? (
+                    <>
+                      <Check size={12} aria-hidden="true" />
+                      <span>In Compare</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={12} aria-hidden="true" />
+                      <span>Compare</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-            <h2 className="editorial-headline text-2xl font-medium text-[var(--text-primary)]">
-              Ready-made AI setups for every budget — plus every term explained simply.
-            </h2>
-            <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-              Explore complete multi-model kits tuned for everyday laptops, gaming PCs, and Mac
-              Studios, or look up words like quantization, VRAM, and GGUF in our plain-English
-              glossary.
-            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        </div>
+      </section>
+
+      {/* Section 3 — Minimalist 3-Card Bento Strip */}
+      <section aria-label="How local AI works" className="mx-auto mt-16 max-w-5xl px-4 sm:mt-20 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            How local AI works
+          </h2>
+          <div className="flex items-center gap-4 text-xs font-medium text-[var(--text-secondary)]">
             <a
-              href="#/hardware"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] no-underline transition-opacity hover:opacity-90"
+              href="#/guides"
+              className="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)] no-underline"
             >
-              <span>Curated Hardware Stacks</span>
-              <ArrowRight size={13} aria-hidden="true" />
+              <span>Visual Guides →</span>
             </a>
             <a
               href="#/glossary"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--text-primary)]"
+              className="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)] no-underline"
             >
-              <span>Plain-English Glossary</span>
-              <ArrowRight size={13} aria-hidden="true" />
+              <span>Plain-English Glossary →</span>
             </a>
           </div>
-        </section>
+        </div>
 
-        {/* Quiet Runtime Footer Legend */}
-        <section className="wiki-subtle rounded-2xl px-5 py-3.5 text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span className="font-semibold text-[var(--text-primary)]">
-            Free Local Apps &amp; Runtimes Covered:
-          </span>
-          {(Object.keys(RUNTIME_LABELS) as RuntimeId[]).map((r) => (
-            <span key={r} className="font-mono text-[11px] text-[var(--text-muted)]">
-              {RUNTIME_LABELS[r]}
-            </span>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              num: '01',
+              title: '100% Private',
+              copy: 'Downloads once. Runs offline with zero accounts or fees.',
+            },
+            {
+              num: '02',
+              title: 'Memory = Power',
+              copy: 'Bigger models need more RAM or GPU memory. We do the math.',
+            },
+            {
+              num: '03',
+              title: 'One Free App',
+              copy: 'Install Ollama or LM Studio once, then run any model.',
+            },
+          ].map((tile) => (
+            <div
+              key={tile.num}
+              className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-2xs"
+            >
+              <p className="font-mono text-[11px] font-medium text-[var(--text-muted)]">
+                {tile.num} · {tile.title}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {tile.copy}
+              </p>
+            </div>
           ))}
-        </section>
-      </div>
+        </div>
+      </section>
+
+      {/* Section 4 — Sleek Spotlight Search & Compact Library Preview */}
+      <section aria-label="Search and explore models" className="mx-auto mt-16 max-w-5xl px-4 sm:mt-20 sm:px-6">
+        {/* Raycast-inspired search input */}
+        <div className="relative">
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[var(--text-muted)]"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Search all ${ALL_MODELS.length} models (e.g. DeepSeek, Llama, Flux, Whisper)...`}
+            aria-label={`Search all ${ALL_MODELS.length} models`}
+            className="h-12 w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] pr-16 pl-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-2xs transition-colors focus:border-[var(--border-strong)] focus:outline-none"
+          />
+          {trimmedSearch ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              Reset
+            </button>
+          ) : (
+            <kbd className="pointer-events-none absolute top-1/2 right-4 hidden -translate-y-1/2 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)] sm:inline-block">
+              /
+            </kbd>
+          )}
+        </div>
+
+        {/* Search results OR Compact 6-row preview */}
+        {trimmedSearch ? (
+          <div className="mt-4">
+            <div className="mb-2.5 flex items-center justify-between px-1 text-xs text-[var(--text-muted)]">
+              <span className="tabular-nums">
+                {searchResults.length}{' '}
+                {searchResults.length === 1 ? 'match' : 'matches'} for “{trimmedSearch}”
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+
+            {searchResults.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-10 text-center">
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  No models matched “{trimmedSearch}”.
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Try searching by family name like Qwen, DeepSeek, Llama, Flux, or Whisper.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="mt-4 inline-flex items-center rounded-full bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-medium text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+                >
+                  Reset search
+                </button>
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)] shadow-2xs">
+                {searchResults.map((model) => {
+                  const pairing = pairingMap[model.slug];
+                  const statusInfo = getFitStatusBadge(pairing.bestStatus);
+                  return (
+                    <a
+                      key={model.slug}
+                      href={`#/model/${model.slug}`}
+                      className="group flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--bg-subtle)]/65 no-underline"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="truncate font-medium text-[var(--text-primary)]">
+                          {model.name}
+                        </span>
+                        <span className="hidden truncate text-xs text-[var(--text-muted)] sm:inline">
+                          {model.publisher}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                          {ROLE_LABELS[model.modality]}
+                        </span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-3 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${statusInfo.dotClass}`}
+                            aria-hidden="true"
+                          />
+                          <span className="hidden md:inline">{statusInfo.label}</span>
+                        </span>
+                        <span className="w-16 text-right font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {formatDownloadShort(pairing.bestQuant.diskGb)}
+                        </span>
+                        <ArrowRight
+                          size={14}
+                          className="text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="mt-6">
+            <div className="mb-3 flex items-center justify-between px-1">
+              <h2 className="font-display text-sm font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                Popular on your {friendlyDeviceTitle}
+              </h2>
+              <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                6 of {ALL_MODELS.length} models
+              </span>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)] shadow-2xs">
+              {popularPreview.map((model) => {
+                const pairing = pairingMap[model.slug];
+                const statusInfo = getFitStatusBadge(pairing.bestStatus);
+                return (
+                  <a
+                    key={model.slug}
+                    href={`#/model/${model.slug}`}
+                    className="group flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--bg-subtle)]/65 no-underline"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="truncate font-medium text-[var(--text-primary)]">
+                        {model.name}
+                      </span>
+                      <span className="hidden truncate text-xs text-[var(--text-muted)] sm:inline">
+                        {model.publisher}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                        {ROLE_LABELS[model.modality]}
+                      </span>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3 text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${statusInfo.dotClass}`}
+                          aria-hidden="true"
+                        />
+                        <span className="hidden md:inline">{statusInfo.label}</span>
+                      </span>
+                      <span className="w-16 text-right font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                        {formatDownloadShort(pairing.bestQuant.diskGb)}
+                      </span>
+                      <ArrowRight
+                        size={14}
+                        className="text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+
+            {/* Clean prominent Library & Hardware CTAs */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <a
+                href="#/library"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] shadow-xs transition-opacity hover:opacity-90 no-underline"
+              >
+                <span>Explore all {ALL_MODELS.length} models in Library</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+
+              <a
+                href="#/hardware"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] no-underline"
+              >
+                <SlidersHorizontal size={13} aria-hidden="true" />
+                <span>Customize hardware →</span>
+              </a>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

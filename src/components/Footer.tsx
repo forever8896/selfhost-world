@@ -1,55 +1,71 @@
-import { BookOpen } from 'lucide-react';
 import { ALL_MODELS } from '../data/models';
-import { ALL_GUIDES } from '../data/guides';
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-md space-y-2">
-            <a
-              href="#/"
-              className="inline-flex items-center gap-2 font-serif text-lg font-semibold text-[var(--text-primary)] no-underline hover:opacity-85"
-            >
-              <BookOpen size={18} aria-hidden="true" />
-              <span>OpenWeights Wiki</span>
-            </a>
-            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              The modern reference encyclopedia of open-weights AI self-hosting. Cataloging{' '}
-              <span className="font-mono tabular-nums">{ALL_MODELS.length}</span> models and{' '}
-              <span className="font-mono tabular-nums">{ALL_GUIDES.length}</span> practical guides
-              with deterministic VRAM math and local runtime recipes.
-            </p>
-          </div>
-
-          <nav
-            aria-label="Footer navigation"
-            className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[var(--text-secondary)]"
+    <footer className="mt-20 border-t border-[var(--border-hairline)] bg-[var(--bg-page)]">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+          <a
+            href="#/"
+            className="inline-flex items-center gap-2 font-display text-sm font-bold tracking-[-0.03em] text-[var(--text-primary)] no-underline"
           >
-            <a href="#/" className="wiki-link">
-              Encyclopedia
-            </a>
-            <a href="#/hardware" className="wiki-link">
-              Hardware Pairing
-            </a>
-            <a href="#/compare" className="wiki-link">
-              Compare Models
-            </a>
-            <a href="#/guides" className="wiki-link">
-              Self-Hosting Guides
-            </a>
-            <a href="#/glossary" className="wiki-link">
-              Glossary
-            </a>
-          </nav>
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+              aria-hidden="true"
+            >
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.9" />
+                <circle cx="8" cy="8" r="2" fill="#10b981" />
+              </svg>
+            </span>
+            <span>OpenWeights</span>
+          </a>
+          <span className="hidden text-[var(--border-strong)] sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <p className="text-xs text-[var(--text-muted)]">
+            Private open-weights AI, matched to your hardware.
+          </p>
         </div>
 
-        <div className="mt-6 border-t border-[var(--border-hairline)] pt-4 text-[11px] leading-relaxed text-[var(--text-muted)]">
-          Memory and throughput figures are deterministic engineering estimates based on published
-          parameter counts, quantization bit-widths, KV-cache geometry, and memory bandwidth. Actual
-          runtime memory varies slightly by driver, context length, and backend flags.
-        </div>
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)]"
+        >
+          <a href="#/" className="transition-colors hover:text-[var(--text-primary)] no-underline">
+            Finder
+          </a>
+          <a
+            href="#/library"
+            className="transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Library ({ALL_MODELS.length})
+          </a>
+          <a
+            href="#/hardware"
+            className="transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Hardware
+          </a>
+          <a
+            href="#/guides"
+            className="transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Guides
+          </a>
+          <a
+            href="#/glossary"
+            className="transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Glossary
+          </a>
+          <a
+            href="#/compare"
+            className="transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Compare
+          </a>
+        </nav>
       </div>
     </footer>
   );
