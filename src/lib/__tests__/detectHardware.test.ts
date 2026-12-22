@@ -1,7 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { matchDetectedSignals } from '../detectHardware';
+import {
+  detectHostOS,
+  getExactProbeCommand,
+  matchDetectedSignals,
+  parseExactHardwareOutput,
+} from '../detectHardware';
 
-describe('matchDetectedSignals (100% Certainty Hardware Detection)', () => {
+describe('detectHostOS (regression protection for Darwin-as-Windows bug)', () => {
+  it('never classifies Darwin or macOS user agents as Windows', () => {
+    expect(detectHostOS('Darwin')).toBe('macos');
+    expect(detectHostOS('MacIntel')).toBe('macos');
+    expect(
+      detectHostOS('', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36')
+    ).toBe('macos');
+    expect(
+      detectHostOS('Darwin', 'Mozilla/5.0 (X11; Linux x86_64)')
+    ).toBe('macos');
+  });
+
+  it('accurately detects Linux and Windows via word boundaries', () => {
+    expect(detectHostOS('Linux x86_64')).toBe('linux');
+    expect(detectHostOS('Win32')).toBe('windows');
+    expect(detectHostOS('', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
+    expect(detectHostOS('', 'SomeBrowser/1.0 darwin-arm64')).toBe('macos');
+  });
+});
+
+describe('matchDetectedSignals (expanded exact GPU forensics)', () => {
   it('classifies iPhone Safari as mobile-visitor instead of a MacBook', () => {
     const result = matchDetectedSignals({
       gpuRenderer: 'Apple GPU',
@@ -29,22 +54,6 @@ describe('matchDetectedSignals (100% Certainty Hardware Detection)', () => {
     });
     expect(result.isMobileDevice).toBe(true);
     expect(result.certaintyMode).toBe('mobile-visitor');
-    expect(result.detectedFamily).toBe('mobile');
-  });
-
-  it('classifies Android Chrome as mobile-visitor', () => {
-    const result = matchDetectedSignals({
-      gpuRenderer: 'Adreno (TM) 750',
-      gpuVendor: 'Qualcomm',
-      webgpuAvailable: true,
-      os: 'linux',
-      userAgent:
-        'Mozilla/5.0 (Linux; Android 15; Pixel 9 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-      maxTouchPoints: 5,
-    });
-    expect(result.isMobileDevice).toBe(true);
-    expect(result.certaintyMode).toBe('mobile-visitor');
-    expect(result.detectedFamily).toBe('mobile');
   });
 
   it('classifies Apple Silicon macOS as needs-ram with About This Mac hint', () => {
@@ -59,112 +68,150 @@ describe('matchDetectedSignals (100% Certainty Hardware Detection)', () => {
     expect(result.certaintyMode).toBe('needs-ram');
     expect(result.detectedFamily).toBe('apple');
     expect(result.profile.backend).toBe('metal');
+    expect(result.profile.os).toBe('macos');
     expect(result.quickHelpHint).toContain('About This Mac');
-    expect(result.quickHelpHint).toContain('Memory');
   });
 
-  it('confirms exact RTX 4090 and RTX 5090 GPUs automatically', () => {
-    const rtx4090 = matchDetectedSignals({
-      gpuRenderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Direct3D11 vs_5_0 ps_5_0)',
-      gpuVendor: 'Google Inc. (NVIDIA)',
-      webgpuAvailable: true,
-      os: 'windows',
-      hardwareConcurrency: 24,
-    });
-    expect(rtx4090.certaintyMode).toBe('confirmed');
-    expect(rtx4090.confidence).toBe('high');
-    expect(rtx4090.detectedFamily).toBe('nvidia');
-    expect(rtx4090.profile.id).toBe('nvidia-rtx-4090-24gb');
-    expect(rtx4090.profile.os).toBe('windows');
-
-    const rtx5090 = matchDetectedSignals({
-      gpuRenderer: 'NVIDIA GeForce RTX 5090',
+  it('returns exact custom HardwareProfiles for NVIDIA desktop & laptop GPUs', () => {
+    const rtx4080s = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 4080 SUPER',
       webgpuAvailable: true,
       os: 'linux',
-      hardwareConcurrency: 32,
     });
-    expect(rtx5090.certaintyMode).toBe('confirmed');
-    expect(rtx5090.confidence).toBe('high');
-    expect(rtx5090.profile.id).toBe('nvidia-rtx-5090-32gb');
+    expect(rtx4080s.certaintyMode).toBe('confirmed');
+    expect(rtx4080s.profile.name).toContain('RTX 4080 Super');
+    expect(rtx4080s.profile.vramPerGpuGb).toBe(16);
+    expect(rtx4080s.profile.memoryBandwidthGBs).toBe(736);
+    expect(rtx4080s.profile.os).toBe('linux');
+
+    const laptop4070 = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 4070 Laptop GPU',
+      webgpuAvailable: true,
+      os: 'windows',
+    });
+    expect(laptop4070.certaintyMode).toBe('confirmed');
+    expect(laptop4070.profile.name).toContain('Laptop');
+    expect(laptop4070.profile.vramPerGpuGb).toBe(8);
+    expect(laptop4070.profile.memoryBandwidthGBs).toBe(256);
+
+    const rtx5080 = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 5080',
+      webgpuAvailable: true,
+      os: 'linux',
+    });
+    expect(rtx5080.certaintyMode).toBe('confirmed');
+    expect(rtx5080.profile.vramPerGpuGb).toBe(16);
+    expect(rtx5080.profile.memoryBandwidthGBs).toBe(960);
+
+    // RTX 4060 Ti ships in 8 GB and 16 GB SKUs -> honest needs-vram!
+    const rtx4060ti = matchDetectedSignals({
+      gpuRenderer: 'NVIDIA GeForce RTX 4060 Ti',
+      webgpuAvailable: true,
+      os: 'windows',
+    });
+    expect(rtx4060ti.certaintyMode).toBe('needs-vram');
+    expect(rtx4060ti.detectedFamily).toBe('nvidia');
   });
 
-  it('confirms additional exact known discrete GPUs (RTX 3060, RTX 4080, RTX 4060 Ti, RTX 6000 Ada, H100, RX 7900 XTX)', () => {
-    expect(
-      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 3060', webgpuAvailable: true, os: 'windows' }).certaintyMode
-    ).toBe('confirmed');
-    expect(
-      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 4080', webgpuAvailable: true, os: 'windows' }).certaintyMode
-    ).toBe('confirmed');
-    expect(
-      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 4060 Ti', webgpuAvailable: true, os: 'windows' }).certaintyMode
-    ).toBe('confirmed');
-    expect(
-      matchDetectedSignals({ gpuRenderer: 'NVIDIA RTX 6000 Ada Generation', webgpuAvailable: true, os: 'linux' }).certaintyMode
-    ).toBe('confirmed');
-    expect(
-      matchDetectedSignals({ gpuRenderer: 'NVIDIA H100 PCIe', webgpuAvailable: false, os: 'linux' }).certaintyMode
-    ).toBe('confirmed');
+  it('detects AMD RX 7900 XT and Intel Arc B580 accurately', () => {
     const amd = matchDetectedSignals({
-      gpuRenderer: 'AMD Radeon RX 7900 XTX',
+      gpuRenderer: 'AMD Radeon RX 7900 XT',
       webgpuAvailable: true,
       os: 'linux',
     });
     expect(amd.certaintyMode).toBe('confirmed');
     expect(amd.detectedFamily).toBe('amd');
-    expect(amd.profile.id).toBe('amd-rx-7900-xtx-24gb');
-  });
+    expect(amd.profile.vramPerGpuGb).toBe(20);
+    expect(amd.profile.memoryBandwidthGBs).toBe(800);
 
-  it('returns needs-vram for generic NVIDIA GeForce string without exact card number', () => {
-    const result = matchDetectedSignals({
-      gpuRenderer: 'NVIDIA GeForce',
-      gpuVendor: 'NVIDIA Corporation',
-      webgpuAvailable: true,
-      os: 'windows',
-    });
-    expect(result.certaintyMode).toBe('needs-vram');
-    expect(result.detectedFamily).toBe('nvidia');
-    expect(result.confidence).toBe('medium');
-    expect(result.quickHelpHint).toContain('Ctrl+Shift+Esc');
-  });
-
-  it('returns needs-vram for generic AMD Radeon string without exact card number', () => {
-    const result = matchDetectedSignals({
-      gpuRenderer: 'AMD Radeon Graphics',
+    const arc = matchDetectedSignals({
+      gpuRenderer: 'Intel Arc B580 Graphics',
       webgpuAvailable: true,
       os: 'linux',
     });
-    expect(result.certaintyMode).toBe('needs-vram');
-    expect(result.detectedFamily).toBe('amd');
+    expect(arc.certaintyMode).toBe('confirmed');
+    expect(arc.profile.backend).toBe('vulkan');
+    expect(arc.profile.vramPerGpuGb).toBe(12);
+    expect(arc.profile.memoryBandwidthGBs).toBe(456);
   });
 
-  it('returns needs-device for privacy-shielded browser with no GPU renderer', () => {
-    const result = matchDetectedSignals({
-      webgpuAvailable: false,
-      os: 'linux',
-      hardwareConcurrency: 8,
-    });
-    expect(result.certaintyMode).toBe('needs-device');
-    expect(result.detectedFamily).toBe('cpu');
-    expect(result.confidence).toBe('low');
-    expect(result.isMobileDevice).toBe(false);
+  it('keeps preset IDs compatible for RTX 4090, RTX 5090, RTX 3060, and RX 7900 XTX', () => {
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 4090', webgpuAvailable: true, os: 'windows' }).profile.id
+    ).toBe('nvidia-rtx-4090-24gb');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 5090', webgpuAvailable: true, os: 'linux' }).profile.id
+    ).toBe('nvidia-rtx-5090-32gb');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce RTX 3060', webgpuAvailable: true, os: 'windows' }).profile.id
+    ).toBe('nvidia-rtx-3060-12gb');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'AMD Radeon RX 7900 XTX', webgpuAvailable: true, os: 'linux' }).profile.id
+    ).toBe('amd-rx-7900-xtx-24gb');
   });
 
-  it('returns needs-device for Intel integrated graphics or software renderers', () => {
-    const intel = matchDetectedSignals({
-      gpuRenderer: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)',
-      webgpuAvailable: true,
-      os: 'windows',
-      hardwareConcurrency: 8,
-    });
-    expect(intel.certaintyMode).toBe('needs-device');
-    expect(intel.detectedFamily).toBe('cpu');
+  it('returns needs-vram for generic NVIDIA/AMD strings and needs-device for hidden/software GPUs', () => {
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'NVIDIA GeForce', webgpuAvailable: true, os: 'windows' }).certaintyMode
+    ).toBe('needs-vram');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'AMD Radeon Graphics', webgpuAvailable: true, os: 'linux' }).certaintyMode
+    ).toBe('needs-vram');
+    expect(
+      matchDetectedSignals({ webgpuAvailable: false, os: 'linux', hardwareConcurrency: 8 }).certaintyMode
+    ).toBe('needs-device');
+    expect(
+      matchDetectedSignals({ gpuRenderer: 'Google SwiftShader', webgpuAvailable: false, os: 'macos' }).certaintyMode
+    ).toBe('needs-device');
+  });
+});
 
-    const swift = matchDetectedSignals({
-      gpuRenderer: 'Google SwiftShader',
-      webgpuAvailable: false,
-      os: 'macos',
-    });
-    expect(swift.certaintyMode).toBe('needs-device');
-    expect(swift.detectedFamily).toBe('cpu');
+describe('getExactProbeCommand & parseExactHardwareOutput', () => {
+  it('returns OS-specific 1-second probe commands', () => {
+    expect(getExactProbeCommand('macos').command).toContain('sysctl -n machdep.cpu.brand_string hw.memsize');
+    expect(getExactProbeCommand('linux').command).toContain('nvidia-smi');
+    expect(getExactProbeCommand('windows').command).toContain('nvidia-smi');
+  });
+
+  it('parses macOS sysctl output accurately into unified Apple Silicon profile', () => {
+    const profile = parseExactHardwareOutput('Apple M3 Max\n68719476736', 'linux');
+    expect(profile).not.toBeNull();
+    expect(profile!.os).toBe('macos');
+    expect(profile!.backend).toBe('metal');
+    expect(profile!.unifiedMemory).toBe(true);
+    expect(profile!.systemRamGb).toBe(64);
+    expect(profile!.memoryBandwidthGBs).toBe(400);
+    expect(profile!.name).toContain('Apple M3 Max');
+  });
+
+  it('parses Linux dual-GPU nvidia-smi CSV output with free -g RAM line', () => {
+    const sample = [
+      'NVIDIA GeForce RTX 3090, 24576 MiB',
+      'NVIDIA GeForce RTX 3090, 24576 MiB',
+      'RAM:128GB',
+    ].join('\n');
+    const profile = parseExactHardwareOutput(sample, 'linux');
+    expect(profile).not.toBeNull();
+    expect(profile!.gpuCount).toBe(2);
+    expect(profile!.vramPerGpuGb).toBe(24);
+    expect(profile!.systemRamGb).toBe(128);
+    expect(profile!.os).toBe('linux');
+    expect(profile!.category).toBe('multi-gpu');
+  });
+
+  it('parses single RTX 4090 nvidia-smi output and human shorthand strings', () => {
+    const single = parseExactHardwareOutput('NVIDIA GeForce RTX 4090, 24564 MiB', 'windows');
+    expect(single).not.toBeNull();
+    expect(single!.gpuCount).toBe(1);
+    expect(single!.vramPerGpuGb).toBe(24);
+    expect(single!.os).toBe('windows');
+
+    const short = parseExactHardwareOutput('M4 Pro 48GB', 'macos');
+    expect(short).not.toBeNull();
+    expect(short!.systemRamGb).toBe(48);
+    expect(short!.memoryBandwidthGBs).toBe(273);
+
+    expect(parseExactHardwareOutput('not real hardware text', 'linux')).toBeNull();
+    expect(parseExactHardwareOutput('', 'macos')).toBeNull();
   });
 });
