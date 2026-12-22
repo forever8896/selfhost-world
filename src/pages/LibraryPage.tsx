@@ -6,6 +6,7 @@ import {
   Cpu,
   Download,
   Gauge,
+  Layers,
   LayoutGrid,
   List,
   Plus,
@@ -80,6 +81,8 @@ export function LibraryPage({
     pairingMap,
     compareSlugs,
     toggleCompare,
+    cartModelSlugs,
+    toggleCart,
     setHardwareModalOpen,
   } = useWiki();
 
@@ -517,6 +520,7 @@ export function LibraryPage({
             {filteredModels.map((model) => {
               const pairing = pairingMap[model.slug];
               const isComparing = compareSlugs.includes(model.slug);
+              const isInStack = cartModelSlugs.includes(model.slug);
               const modMeta = getModalityMeta(model.modality);
               const friendlyLicense = getFriendlyLicense(model.licenseCategory, model.license);
 
@@ -587,29 +591,54 @@ export function LibraryPage({
                   </div>
 
                   {/* Card Actions */}
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => toggleCompare(model.slug)}
-                      aria-pressed={isComparing}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                        isComparing
-                          ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {isComparing ? (
-                        <>
-                          <Check size={12} aria-hidden="true" />
-                          <span>Comparing</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={12} aria-hidden="true" />
-                          <span>Compare</span>
-                        </>
-                      )}
-                    </button>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleCart(model.slug)}
+                        aria-pressed={isInStack}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                          isInStack
+                            ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
+                        }`}
+                      >
+                        {isInStack ? (
+                          <>
+                            <Check size={12} aria-hidden="true" />
+                            <span>In Stack</span>
+                          </>
+                        ) : (
+                          <>
+                            <Layers size={12} aria-hidden="true" />
+                            <span>+ Add to Stack</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(model.slug)}
+                        aria-pressed={isComparing}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                          isComparing
+                            ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {isComparing ? (
+                          <>
+                            <Check size={12} aria-hidden="true" />
+                            <span>Comparing</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus size={12} aria-hidden="true" />
+                            <span>Compare</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
 
                     <a
                       href={`#/model/${model.slug}`}
@@ -629,6 +658,7 @@ export function LibraryPage({
             {filteredModels.map((model) => {
               const pairing = pairingMap[model.slug];
               const isComparing = compareSlugs.includes(model.slug);
+              const isInStack = cartModelSlugs.includes(model.slug);
               const modMeta = getModalityMeta(model.modality);
               const friendlyLicense = getFriendlyLicense(model.licenseCategory, model.license);
 
@@ -677,7 +707,30 @@ export function LibraryPage({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleCart(model.slug)}
+                      aria-pressed={isInStack}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                        isInStack
+                          ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
+                      }`}
+                    >
+                      {isInStack ? (
+                        <>
+                          <Check size={12} aria-hidden="true" />
+                          <span>In Stack</span>
+                        </>
+                      ) : (
+                        <>
+                          <Layers size={12} aria-hidden="true" />
+                          <span>+ Add to Stack</span>
+                        </>
+                      )}
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => toggleCompare(model.slug)}

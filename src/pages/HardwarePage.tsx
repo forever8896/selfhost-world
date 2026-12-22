@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { MODALITIES } from '../types/model';
 import type { HardwareBackend, HardwareProfile, HostOS } from '../types/hardware';
+import type { InterfaceChoiceId } from '../types/cart';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import { CURATED_STACKS } from '../data/stacks';
 import { HARDWARE_BENCHMARK_NOTES } from '../data/hardwareBenchmarks';
@@ -47,6 +48,8 @@ export function HardwarePage() {
     isDetecting,
     runAutoDetect,
     pairingMap,
+    loadStackIntoCart,
+    setCartDrawerOpen,
   } = useWiki();
 
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -711,29 +714,50 @@ export function HardwarePage() {
                         </p>
                       </div>
 
-                      {targetPreset ? (
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setHardware(targetPreset)}
-                          className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
-                              : 'border-[var(--border-strong)] bg-[var(--bg-page)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
-                          }`}
+                          onClick={() => {
+                            const iface: InterfaceChoiceId =
+                              stack.primaryRuntime === 'lmstudio'
+                                ? 'lm-studio'
+                                : 'open-webui';
+                            loadStackIntoCart(
+                              stack.slots.map((slot) => slot.modelSlug),
+                              iface
+                            );
+                            setCartDrawerOpen(true);
+                          }}
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--text-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
                         >
-                          {isSelected ? (
-                            <>
-                              <Check size={12} aria-hidden="true" />
-                              <span>Active</span>
-                            </>
-                          ) : (
-                            <>
-                              <Cpu size={12} aria-hidden="true" />
-                              <span>Use this hardware</span>
-                            </>
-                          )}
+                          <Layers size={12} aria-hidden="true" />
+                          <span>Load Stack into Cart</span>
                         </button>
-                      ) : null}
+
+                        {targetPreset ? (
+                          <button
+                            type="button"
+                            onClick={() => setHardware(targetPreset)}
+                            className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
+                                : 'border-[var(--border-strong)] bg-[var(--bg-page)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
+                            }`}
+                          >
+                            {isSelected ? (
+                              <>
+                                <Check size={12} aria-hidden="true" />
+                                <span>Active</span>
+                              </>
+                            ) : (
+                              <>
+                                <Cpu size={12} aria-hidden="true" />
+                                <span>Use this hardware</span>
+                              </>
+                            )}
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
 
                     <p className="m-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
