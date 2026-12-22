@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import { MODALITIES, type Modality } from './types/model';
 import { getModelBySlug } from './data/models';
 import { getGuideBySlug } from './data/guides';
+import { getPlaybookBySlug } from './data/playbooks';
 import { WikiProvider } from './context/WikiContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HardwareModal } from './components/HardwareModal';
 import { SearchModal } from './components/SearchModal';
+import { ConciergeWidget } from './components/ConciergeWidget';
 import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { ModelArticlePage } from './pages/ModelArticlePage';
+import { PlaybookPage } from './pages/PlaybookPage';
 import { HardwarePage } from './pages/HardwarePage';
 import { ComparePage } from './pages/ComparePage';
 import { GuidesPage } from './pages/GuidesPage';
@@ -72,6 +75,16 @@ function RouterView() {
       : 'all';
     pageTitle = 'Model Library — OpenWeights Wiki';
     pageContent = <LibraryPage initialTag={tag} initialModality={initialModality} />;
+  } else if (route.path.startsWith('/playbook/')) {
+    const slug = decodeURIComponent(route.path.slice('/playbook/'.length));
+    const playbook = getPlaybookBySlug(slug);
+    if (playbook) {
+      pageTitle = `${playbook.title} — OpenWeights Wiki`;
+      pageContent = <PlaybookPage slug={slug} />;
+    } else {
+      pageTitle = 'Playbook Not Found — OpenWeights Wiki';
+      pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
+    }
   } else if (route.path.startsWith('/model/')) {
     const slug = decodeURIComponent(route.path.slice('/model/'.length));
     const model = getModelBySlug(slug);
@@ -120,6 +133,7 @@ function RouterView() {
       <Footer />
       <HardwareModal />
       <SearchModal />
+      {route.path !== '/' ? <ConciergeWidget variant="floating" /> : null}
     </div>
   );
 }
