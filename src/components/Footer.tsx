@@ -39,6 +39,9 @@ export function Footer() {
             <a href="#/guides" className="wiki-link">
               Self-Hosting Guides
             </a>
+            <a href="#/glossary" className="wiki-link">
+              Glossary
+            </a>
           </nav>
         </div>
 

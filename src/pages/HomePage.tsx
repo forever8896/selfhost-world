@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Clock,
   Filter,
+  Layers,
   LayoutGrid,
   List,
   Plus,
@@ -822,6 +823,42 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           </div>
         </section>
       ) : null}
+
+      {/* Recommended Local Stacks & Glossary Callout Strip */}
+      <section className="wiki-surface rounded-lg p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2 text-[var(--link-wiki)]">
+            <Layers size={15} className="shrink-0" aria-hidden="true" />
+            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+              Curated Setups &amp; Lexicon
+            </p>
+          </div>
+          <h2 className="font-serif text-xl font-semibold text-[var(--text-primary)]">
+            Recommended Local Stacks
+          </h2>
+          <p className="m-0 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)]">
+            Skip the guesswork with complete multi-model kits tuned for 8 GB laptops, 24 GB RTX
+            4090s, dual-3090 homelabs, and unified-memory Mac Studios—plus a jargon-free glossary
+            of local AI terms.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href="#/hardware"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--link-wiki)] px-3.5 py-2 text-xs font-semibold text-white no-underline transition-opacity hover:opacity-90"
+          >
+            <span>Browse Stacks</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </a>
+          <a
+            href="#/glossary"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]"
+          >
+            <span>Self-Hosting Glossary</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </a>
+        </div>
+      </section>
 
       {/* Compact Runtime Reference Legend */}
       <section className="wiki-subtle rounded-lg px-4 py-3 text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-x-4 gap-y-1.5">

@@ -13,6 +13,7 @@ import { HardwarePage } from './pages/HardwarePage';
 import { ComparePage } from './pages/ComparePage';
 import { GuidesPage } from './pages/GuidesPage';
 import { GuideArticlePage } from './pages/GuideArticlePage';
+import { GlossaryPage } from './pages/GlossaryPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 interface ParsedRoute {
@@ -81,6 +82,9 @@ function RouterView() {
   } else if (route.path === '/guides') {
     pageTitle = 'Self-Hosting Guides — OpenWeights Wiki';
     pageContent = <GuidesPage />;
+  } else if (route.path === '/glossary') {
+    pageTitle = 'Self-Hosting Glossary — OpenWeights Wiki';
+    pageContent = <GlossaryPage />;
   } else if (route.path.startsWith('/guide/')) {
     const slug = decodeURIComponent(route.path.slice('/guide/'.length));
     const guide = getGuideBySlug(slug);

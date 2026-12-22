@@ -29,6 +29,7 @@ export function Header({ currentPath }: HeaderProps) {
     { label: 'Encyclopedia', href: '#/', match: (p: string) => p === '/' || p.startsWith('/model/') },
     { label: 'Hardware Pairing', href: '#/hardware', match: (p: string) => p === '/hardware' },
     { label: 'Guides', href: '#/guides', match: (p: string) => p === '/guides' || p.startsWith('/guide/') },
+    { label: 'Glossary', href: '#/glossary', match: (p: string) => p === '/glossary' },
     { label: 'Compare', href: '#/compare', match: (p: string) => p === '/compare', badge: compareSlugs.length },
   ];
 
@@ -85,7 +86,7 @@ export function Header({ currentPath }: HeaderProps) {
             className="hidden md:inline-flex items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <Search size={13} aria-hidden="true" />
-            <span className="hidden xl:inline">Search models &amp; guides…</span>
+            <span className="hidden xl:inline">Search models, guides &amp; terms…</span>
             <span className="xl:hidden">Search…</span>
             <kbd className="ml-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.25 font-mono text-[10px] text-[var(--text-muted)]">
               /
