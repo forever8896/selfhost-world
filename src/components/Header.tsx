@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Layers, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useWiki } from '../context/WikiContext';
 
 interface HeaderProps {
@@ -51,13 +51,15 @@ export function Header({ currentPath }: HeaderProps) {
     theme,
     toggleTheme,
     compareSlugs,
+    cartModelSlugs,
+    setCartDrawerOpen,
     setHardwareModalOpen,
     setSearchModalOpen,
   } = useWiki();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const primaryNav = [
-    { label: 'Finder', href: '#/', match: (p: string) => p === '/' },
+    { label: 'Atlas', href: '#/', match: (p: string) => p === '/' },
     {
       label: 'Library',
       href: '#/library',
@@ -73,18 +75,19 @@ export function Header({ currentPath }: HeaderProps) {
 
   const showCompareInDesktop = compareSlugs.length > 0 || currentPath === '/compare';
   const devicePillLabel = FRIENDLY_HEADER_NAMES[hardware.id] ?? hardware.shortName;
+  const cartCount = cartModelSlugs.length;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6">
         {/* Left: Minimal geometric mark + 1-word wordmark */}
         <a
           href="#/"
           onClick={() => setMobileMenuOpen(false)}
-          className="group flex shrink-0 items-center gap-2 text-[var(--text-primary)] no-underline"
+          className="group flex shrink-0 items-center gap-1.5 sm:gap-2 text-[var(--text-primary)] no-underline"
         >
           <BrandMark />
-          <span className="font-display text-[15px] font-bold tracking-[-0.03em] sm:text-[16px]">
+          <span className="font-display text-[14px] font-bold tracking-[-0.03em] sm:text-[16px]">
             OpenWeights
           </span>
         </a>
@@ -130,7 +133,7 @@ export function Header({ currentPath }: HeaderProps) {
           ) : null}
         </nav>
 
-        {/* Right: Search pill + Active Device Pill + Theme Toggle + Mobile Menu */}
+        {/* Right: Search + Stack Cart + Active Device Pill + Theme Toggle + Mobile Menu */}
         <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
           {/* Desktop Search pill */}
           <button
@@ -151,24 +154,39 @@ export function Header({ currentPath }: HeaderProps) {
             type="button"
             onClick={() => setSearchModalOpen(true)}
             aria-label="Open instant search"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
+            className="inline-flex h-7.5 w-7.5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
           >
-            <Search size={14} aria-hidden="true" />
+            <Search size={13} aria-hidden="true" />
           </button>
 
-          {/* Active Device Pill — guaranteed never to overflow 390px */}
+          {/* Stack Cart trigger — compact icon+corner badge on mobile, pill on sm+ */}
+          <button
+            type="button"
+            onClick={() => setCartDrawerOpen(true)}
+            aria-label="Open Stack Cart"
+            title={`Stack Cart (${cartCount})`}
+            className="relative inline-flex h-7.5 w-7.5 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+          >
+            <Layers size={13} className="shrink-0 text-[var(--accent-cobalt)]" aria-hidden="true" />
+            <span className="hidden xl:inline">Stack</span>
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-cobalt)] px-1 font-mono text-[9.5px] font-semibold leading-none text-white tabular-nums absolute -top-1 -right-1 sm:static">
+              {cartCount}
+            </span>
+          </button>
+
+          {/* Active Device Pill — math checked <= 390px across all 22 presets */}
           <button
             type="button"
             onClick={() => setHardwareModalOpen(true)}
             aria-label={`Change active device (${hardware.name})`}
             title={`Matched to ${hardware.name} — Click to switch device`}
-            className="inline-flex h-8 min-w-0 max-w-[104px] sm:max-w-[190px] items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+            className="inline-flex h-7.5 sm:h-8 min-w-0 max-w-[82px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
               aria-hidden="true"
             />
-            <span className="truncate text-[11px] sm:text-xs">{devicePillLabel}</span>
+            <span className="truncate text-[10.5px] sm:text-xs">{devicePillLabel}</span>
           </button>
 
           {/* Theme Toggle */}
@@ -177,12 +195,12 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-7.5 w-7.5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             {theme === 'light' ? (
-              <Moon size={14} aria-hidden="true" />
+              <Moon size={13} aria-hidden="true" />
             ) : (
-              <Sun size={14} aria-hidden="true" />
+              <Sun size={13} aria-hidden="true" />
             )}
           </button>
 
@@ -192,12 +210,12 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
+            className="inline-flex h-7.5 w-7.5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
           >
             {mobileMenuOpen ? (
-              <X size={14} aria-hidden="true" />
+              <X size={13} aria-hidden="true" />
             ) : (
-              <Menu size={14} aria-hidden="true" />
+              <Menu size={13} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -247,6 +265,19 @@ export function Header({ currentPath }: HeaderProps) {
                 </a>
               );
             })}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setCartDrawerOpen(true);
+              }}
+              className="flex items-center justify-between rounded-xl border-0 bg-transparent px-3.5 py-2.5 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <span>Stack Cart</span>
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-cobalt)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
+                {cartCount}
+              </span>
+            </button>
           </div>
         </nav>
       ) : null}
