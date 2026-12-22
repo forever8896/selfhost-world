@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, FileText, Search, X, ArrowRight } from 'lucide-react';
+import { ArrowRight, BookA, BookOpen, FileText, Search, X } from 'lucide-react';
 import { ALL_MODELS } from '../data/models';
 import { ALL_GUIDES } from '../data/guides';
+import { GLOSSARY_ENTRIES } from '../data/glossary';
+import { searchGuides, searchModels } from '../lib/search';
 import { useWiki } from '../context/WikiContext';
 import { FitBadge } from './FitBadge';
-import { formatParams, getModalityMeta, modelMatchesSearch } from './formatters';
+import { formatParams, getModalityMeta } from './formatters';
 
 interface SearchResultItem {
-  kind: 'model' | 'guide';
+  kind: 'model' | 'guide' | 'glossary';
   href: string;
   title: string;
   subtitle: string;
@@ -30,19 +32,14 @@ export function SearchModal() {
   }, [searchModalOpen]);
 
   const results = useMemo<SearchResultItem[]>(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
+    const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
 
-    const matchedModels = ALL_MODELS.filter((m) => modelMatchesSearch(m, q))
-      .sort((a, b) => {
-        if (!q) {
-          return (a.popularity ?? 999) - (b.popularity ?? 999);
-        }
-        const aExact = a.name.toLowerCase().includes(q) || a.slug.includes(q) ? 1 : 0;
-        const bExact = b.name.toLowerCase().includes(q) || b.slug.includes(q) ? 1 : 0;
-        if (aExact !== bExact) return bExact - aExact;
-        return (pairingMap[b.slug]?.fitScore ?? 0) - (pairingMap[a.slug]?.fitScore ?? 0);
-      })
-      .slice(0, 12)
+    const matchedModels = (q
+      ? searchModels(ALL_MODELS, q)
+      : [...ALL_MODELS].sort((a, b) => (a.popularity ?? 999) - (b.popularity ?? 999))
+    )
+      .slice(0, 10)
       .map((m) => ({
         kind: 'model' as const,
         href: `#/model/${m.slug}`,
@@ -52,11 +49,7 @@ export function SearchModal() {
         slug: m.slug,
       }));
 
-    const matchedGuides = ALL_GUIDES.filter((g) => {
-      if (!q) return true;
-      const hay = `${g.title} ${g.subtitle} ${g.category} ${g.summary} ${g.slug}`.toLowerCase();
-      return q.split(/\s+/).every((t) => hay.includes(t));
-    })
+    const matchedGuides = (q ? searchGuides(ALL_GUIDES, q) : ALL_GUIDES)
       .slice(0, 6)
       .map((g) => ({
         kind: 'guide' as const,
@@ -67,8 +60,31 @@ export function SearchModal() {
         slug: g.slug,
       }));
 
-    return [...matchedModels, ...matchedGuides];
-  }, [query, pairingMap]);
+    const matchedGlossary = GLOSSARY_ENTRIES.filter((entry) => {
+      if (tokens.length === 0) return true;
+      const hay = `${entry.term} ${entry.slug} ${entry.category} ${entry.shortDef} ${entry.explanation}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    })
+      .sort((a, b) => {
+        if (tokens.length === 0) return a.term.localeCompare(b.term);
+        const ql = q.toLowerCase();
+        const aExact = a.term.toLowerCase().includes(ql) || a.slug.includes(ql) ? 1 : 0;
+        const bExact = b.term.toLowerCase().includes(ql) || b.slug.includes(ql) ? 1 : 0;
+        if (aExact !== bExact) return bExact - aExact;
+        return a.term.localeCompare(b.term);
+      })
+      .slice(0, q ? 6 : 4)
+      .map((entry) => ({
+        kind: 'glossary' as const,
+        href: '#/glossary',
+        title: entry.term,
+        subtitle: entry.shortDef,
+        meta: `Glossary · ${entry.category}`,
+        slug: entry.slug,
+      }));
+
+    return [...matchedModels, ...matchedGuides, ...matchedGlossary];
+  }, [query]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -118,7 +134,7 @@ export function SearchModal() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search models, publishers, tags, runtimes, or guides…"
+            placeholder="Search models, guides, runtimes, or glossary terms…"
             className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {query ? (
@@ -145,7 +161,8 @@ export function SearchModal() {
         <div className="thin-scrollbar flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]">
           {results.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-[var(--text-secondary)]">
-              No models or guides matched <span className="font-mono text-[var(--text-primary)]">"{query}"</span>.
+              No models, guides, or glossary terms matched{' '}
+              <span className="font-mono text-[var(--text-primary)]">"{query}"</span>.
             </div>
           ) : (
             results.map((item, idx) => {
@@ -165,8 +182,10 @@ export function SearchModal() {
                     <span className="mt-0.5 shrink-0 text-[var(--text-muted)]">
                       {item.kind === 'model' ? (
                         <BookOpen size={15} aria-hidden="true" />
-                      ) : (
+                      ) : item.kind === 'guide' ? (
                         <FileText size={15} aria-hidden="true" />
+                      ) : (
+                        <BookA size={15} aria-hidden="true" />
                       )}
                     </span>
                     <div className="min-w-0">

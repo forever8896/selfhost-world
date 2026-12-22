@@ -3,16 +3,23 @@ import {
   ArrowRight,
   Check,
   Cpu,
+  Gauge,
   Info,
+  Layers,
   Radar,
   SlidersHorizontal,
+  Volume2,
+  Zap,
 } from 'lucide-react';
 import { MODALITIES } from '../types/model';
 import type { HardwareBackend, HardwareProfile, HostOS } from '../types/hardware';
-import { ALL_MODELS } from '../data/models';
+import { ALL_MODELS, getModelBySlug } from '../data/models';
+import { CURATED_STACKS } from '../data/stacks';
+import { HARDWARE_BENCHMARK_NOTES } from '../data/hardwareBenchmarks';
 import { HARDWARE_PRESETS, getPresetById } from '../lib/hardwarePresets';
 import { getUsableSystemRamGb, getUsableVramGb } from '../lib/pairing';
 import { useWiki } from '../context/WikiContext';
+import { CodeBlock } from '../components/CodeBlock';
 import { FitBadge } from '../components/FitBadge';
 import {
   BACKEND_LABELS,
@@ -20,6 +27,7 @@ import {
   HARDWARE_CATEGORY_GROUPS,
   KV_OPTIONS,
   OS_LABELS,
+  RUNTIME_LABELS,
   formatGb,
   formatParams,
 } from '../components/formatters';
@@ -42,6 +50,10 @@ export function HardwarePage() {
 
   const usableVram = getUsableVramGb(hardware, prefs);
   const usableRam = getUsableSystemRamGb(hardware);
+  const benchmarkNote = useMemo(
+    () => HARDWARE_BENCHMARK_NOTES.find((note) => note.presetId === hardware.id),
+    [hardware.id]
+  );
 
   const updateCustomHardware = (patch: Partial<HardwareProfile>) => {
     const merged: HardwareProfile = {
@@ -616,8 +628,209 @@ export function HardwarePage() {
             <span>Explore Full Catalog for {hardware.shortName}</span>
             <ArrowRight size={13} aria-hidden="true" />
           </a>
+
+          {benchmarkNote ? (
+            <div className="space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5">
+              <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-2">
+                <Gauge size={14} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
+                <h3 className="m-0 font-serif text-base font-semibold text-[var(--text-primary)]">
+                  Real-World Efficiency &amp; Sweet-Spot Note
+                </h3>
+              </div>
+
+              <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2">
+                  <dt className="flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+                    <Zap size={10} aria-hidden="true" />
+                    Load Draw
+                  </dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                    ~{benchmarkNote.typicalLoadWatts} W
+                  </dd>
+                </div>
+                <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2">
+                  <dt className="text-[10.5px] text-[var(--text-muted)]">Idle Draw</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                    ~{benchmarkNote.idleWatts} W
+                  </dd>
+                </div>
+                <div className="col-span-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 sm:col-span-1">
+                  <dt className="text-[10.5px] text-[var(--text-muted)]">Bandwidth</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                    {benchmarkNote.memoryBandwidthGBs} GB/s
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p className="m-0 flex items-start gap-2">
+                  <Volume2
+                    size={13}
+                    className="mt-0.5 shrink-0 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <strong className="text-[var(--text-primary)]">Acoustics &amp; thermals:</strong>{' '}
+                    {benchmarkNote.acousticsAndThermals}
+                  </span>
+                </p>
+                <p className="m-0">
+                  <strong className="text-[var(--text-primary)]">Sweet-spot models:</strong>{' '}
+                  {benchmarkNote.sweetSpotModels}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[var(--text-primary)]">Estimated speed:</strong>{' '}
+                  {benchmarkNote.estimatedSpeedNotes}
+                </p>
+                <p className="m-0 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 text-[var(--text-primary)]">
+                  <strong>Verdict:</strong> {benchmarkNote.verdict}
+                </p>
+              </div>
+            </div>
+          ) : null}
         </section>
       </div>
+
+      {/* Curated Local AI Stacks */}
+      <section
+        id="curated-stacks"
+        aria-labelledby="curated-stacks-heading"
+        className="scroll-mt-20 space-y-5 border-t border-[var(--border-hairline)] pt-6"
+      >
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Layers size={17} className="text-[var(--link-wiki)]" aria-hidden="true" />
+            <h2
+              id="curated-stacks-heading"
+              className="font-serif text-2xl font-semibold text-[var(--text-primary)]"
+            >
+              Curated Local AI Stacks
+            </h2>
+          </div>
+          <p className="max-w-3xl text-xs leading-relaxed text-[var(--text-secondary)]">
+            Complete multi-model setups balanced for real memory budgets across laptops, creator
+            workstations, dual-GPU homelabs, and unified-memory flagships.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {CURATED_STACKS.map((stack) => {
+            const targetPreset = getPresetById(stack.targetPresetId);
+            const isSelected = hardware.id === stack.targetPresetId;
+
+            return (
+              <article
+                key={stack.id}
+                className="wiki-surface flex min-w-0 flex-col justify-between gap-4 rounded-lg p-4 sm:p-5"
+              >
+                <div className="min-w-0 space-y-3">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-secondary)]">
+                          {RUNTIME_LABELS[stack.primaryRuntime]}
+                        </span>
+                        {targetPreset ? (
+                          <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                            {targetPreset.shortName}
+                          </span>
+                        ) : null}
+                      </div>
+                      <h3 className="font-serif text-xl font-semibold leading-snug text-[var(--text-primary)]">
+                        {stack.title}
+                      </h3>
+                      <p className="m-0 text-xs font-medium text-[var(--text-secondary)]">
+                        {stack.tagline}
+                      </p>
+                    </div>
+
+                    {targetPreset ? (
+                      <button
+                        type="button"
+                        onClick={() => setHardware(targetPreset)}
+                        className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
+                            : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
+                        }`}
+                      >
+                        {isSelected ? (
+                          <>
+                            <Check size={13} aria-hidden="true" />
+                            <span>Active</span>
+                          </>
+                        ) : (
+                          <>
+                            <Cpu size={13} aria-hidden="true" />
+                            <span>Use this hardware</span>
+                          </>
+                        )}
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {stack.summary}
+                  </p>
+
+                  <p className="m-0 rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                    <strong className="text-[var(--text-primary)]">Memory budget:</strong>{' '}
+                    {stack.totalVramNote}
+                  </p>
+
+                  {/* Role Slots */}
+                  <div className="divide-y divide-[var(--border-hairline)] rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)]">
+                    {stack.slots.map((slot) => {
+                      const model = getModelBySlug(slot.modelSlug);
+                      return (
+                        <div
+                          key={`${stack.id}-${slot.role}-${slot.modelSlug}`}
+                          className="space-y-1 px-3 py-2.5 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {slot.role}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {model ? (
+                                <a
+                                  href={`#/model/${model.slug}`}
+                                  className="font-mono text-[11.5px] font-medium wiki-link"
+                                >
+                                  {model.name}
+                                </a>
+                              ) : (
+                                <span className="font-mono text-[11.5px] text-[var(--text-secondary)]">
+                                  {slot.modelSlug}
+                                </span>
+                              )}
+                              <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                                {slot.quantHint}
+                              </span>
+                            </div>
+                          </div>
+                          <p className="m-0 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                            {slot.why}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <CodeBlock
+                    code={stack.quickStartCmd}
+                    label="Quick Start"
+                    language="bash"
+                    compact
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Grouped Hardware Preset Picker */}
       <section className="space-y-5 border-t border-[var(--border-hairline)] pt-6">
