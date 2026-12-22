@@ -6,8 +6,10 @@ import {
   ChevronDown,
   Code2,
   Eye,
+  FileText,
   Film,
   Image as ImageIcon,
+  Keyboard,
   Loader2,
   MessageSquare,
   Mic,
@@ -15,17 +17,22 @@ import {
   Radar,
   Search,
   SlidersHorizontal,
+  Sparkles,
+  Volume2,
   X,
 } from 'lucide-react';
 import type { Modality, ModelEntry, QuantTier, RuntimeId } from '../types/model';
 import type { FitStatus, HardwareProfile, QuantFitEvaluation } from '../types/hardware';
+import type { PlaybookEntry } from '../types/playbook';
 import { ALL_MODELS, getModelsByModality } from '../data/models';
+import { PLAYBOOKS } from '../data/playbooks';
 import { useWiki } from '../context/WikiContext';
 import { getPresetById } from '../lib/hardwarePresets';
 import { generateRuntimeRecipes } from '../lib/commands';
 import { getOneLineRunCommand } from '../lib/plainEnglish';
 import { searchModels } from '../lib/search';
 import { CopyButton } from '../components/CopyButton';
+import { ConciergeWidget } from '../components/ConciergeWidget';
 
 type GoalId = 'llm' | 'coding' | 'image' | 'audio' | 'reasoning' | 'vision' | 'video';
 type SpotlightMode = 'best' | 'fastest' | 'strongest';
@@ -391,6 +398,29 @@ function buildTerminalTabs(
   return tabs;
 }
 
+function getPlaybookCardIcon(icon: PlaybookEntry['icon']) {
+  switch (icon) {
+    case 'mic':
+      return Mic;
+    case 'volume':
+      return Volume2;
+    case 'file-text':
+      return FileText;
+    case 'keyboard':
+      return Keyboard;
+    case 'message':
+      return MessageSquare;
+    case 'code':
+      return Code2;
+    case 'eye':
+      return Eye;
+    case 'image':
+      return ImageIcon;
+    default:
+      return Sparkles;
+  }
+}
+
 export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageProps) {
   const {
     hardware,
@@ -405,6 +435,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     detectionResult,
   } = useWiki();
 
+  const [playbookFilter, setPlaybookFilter] = useState<'all' | 'any-laptop'>('all');
   const [activeGoal, setActiveGoal] = useState<GoalId>(() =>
     VALID_GOALS.has(initialModality) ? (initialModality as GoalId) : 'llm'
   );
@@ -605,6 +636,19 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     return picked.slice(0, 6);
   }, [pairingMap]);
 
+  // Practical beginner Playbooks filtered by "All" vs "Runs on almost any laptop"
+  const filteredPlaybooks = useMemo(() => {
+    if (playbookFilter === 'any-laptop') {
+      return PLAYBOOKS.filter((p) => p.runsOnAlmostAnything);
+    }
+    return PLAYBOOKS;
+  }, [playbookFilter]);
+
+  const anyLaptopCount = useMemo(
+    () => PLAYBOOKS.filter((p) => p.runsOnAlmostAnything).length,
+    []
+  );
+
   // Live instant Spotlight search across all 54 models
   const trimmedSearch = searchQuery.trim();
   const searchResults = useMemo(() => {
@@ -623,27 +667,165 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   return (
     <div className="editorial-hero-wash">
-      {/* Section 1 — Sculptural Minimalist Hero */}
-      <section className="mx-auto max-w-5xl px-4 pt-12 pb-8 text-center sm:px-6 sm:pt-20 sm:pb-11">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] shadow-2xs">
-          <span className="relative flex h-2 w-2" aria-hidden="true">
+      {/* Section 1 — Minimalist 2026 Hero + Interactive On-Page AI Concierge */}
+      <section className="mx-auto max-w-5xl px-4 pt-10 pb-8 text-center sm:px-6 sm:pt-16 sm:pb-10">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-medium text-[var(--text-secondary)] shadow-2xs">
+          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-65" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
           </span>
-          <span>Private · Free · Offline</span>
+          <span>Free · Private · Runs on the laptop you already own</span>
         </div>
 
         <h1 className="mt-5 font-display text-4xl font-bold tracking-[-0.04em] leading-[1.03] text-[var(--text-primary)] sm:text-6xl">
-          Run AI on your device.
+          Private AI you actually own.
         </h1>
 
-        <p className="mx-auto mt-4 max-w-xl text-base text-[var(--text-secondary)] sm:text-lg">
-          Pick a goal. Match your machine. Copy one command.
+        <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+          Transcribe meetings, narrate books, chat with private PDFs — free, offline, and matched to your computer.
         </p>
+
+        {/* On-page interactive AI Guide / Concierge */}
+        <div className="mx-auto mt-7 w-full max-w-3xl text-left">
+          <ConciergeWidget variant="inline" />
+        </div>
       </section>
 
-      {/* Section 2 — Interactive Guided Studio */}
+      {/* Section 2 — Practical Playbooks Showcase (Value Within the First 15 Seconds) */}
+      <section
+        id="playbooks"
+        aria-label="Practical everyday workflows"
+        className="mx-auto max-w-5xl px-4 pt-4 pb-12 sm:px-6 sm:pt-6 sm:pb-16"
+      >
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[var(--text-muted)]">
+              START HERE · PRACTICAL EVERYDAY WORKFLOWS
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[28px]">
+              Things your laptop can do today.
+            </h2>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter practical workflows"
+            className="inline-flex self-start rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5 sm:self-auto"
+          >
+            <button
+              type="button"
+              onClick={() => setPlaybookFilter('all')}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                playbookFilter === 'all'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs ring-1 ring-black/[0.05] dark:ring-white/[0.08]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              All ({PLAYBOOKS.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPlaybookFilter('any-laptop')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                playbookFilter === 'any-laptop'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs ring-1 ring-black/[0.05] dark:ring-white/[0.08]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>Runs on almost any laptop ({anyLaptopCount})</span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`grid gap-4 ${
+            filteredPlaybooks.length <= 2
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          {filteredPlaybooks.map((playbook) => {
+            const Icon = getPlaybookCardIcon(playbook.icon);
+            const firstReplaced = playbook.replacesTools[0];
+            return (
+              <a
+                key={playbook.slug}
+                href={`#/playbook/${playbook.slug}`}
+                className="editorial-card editorial-card-interactive group flex min-w-0 flex-col justify-between rounded-2xl p-5 no-underline"
+              >
+                <div>
+                  {/* Top icon + pills */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors group-hover:border-[var(--border-strong)]">
+                      <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                    </span>
+
+                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+                      {playbook.runsOnAlmostAnything ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          <span
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                            aria-hidden="true"
+                          />
+                          <span>Runs on any laptop</span>
+                        </span>
+                      ) : null}
+                      <span className="shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)] tabular-nums">
+                        {playbook.setupMinutes} min
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Crisp title + 1-line plain-English hook */}
+                  <h3 className="mt-4 font-display text-[17px] font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+                    {playbook.shortTitle}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+                    {playbook.hook}
+                  </p>
+                </div>
+
+                {/* Subtle bottom savings & replacement strip */}
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[11.5px]">
+                  <span className="min-w-0 truncate text-[var(--text-muted)]">
+                    {firstReplaced ? `Replaces ${firstReplaced}` : playbook.hardwareFloorLabel}
+                    <span className="mx-1.5 opacity-60">·</span>
+                    <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                      Saves {playbook.monthlySavings}
+                    </span>
+                  </span>
+                  <ArrowRight
+                    size={14}
+                    className="shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]"
+                    aria-hidden="true"
+                  />
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 3 — Interactive Guided Model Studio */}
       <section aria-label="Guided AI Finder Studio" className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[var(--text-muted)]">
+              INTERACTIVE MODEL STUDIO
+            </p>
+            <h2 className="mt-1 font-display text-xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-2xl">
+              Match any open model to your computer.
+            </h2>
+          </div>
+          <a
+            href="#/hardware"
+            className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Full hardware calculator →
+          </a>
+        </div>
+
         <div className="studio-surface overflow-hidden rounded-2xl">
           {/* Top Interactive Goal Bar */}
           <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2.5 sm:px-5">
