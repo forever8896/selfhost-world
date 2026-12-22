@@ -21,11 +21,23 @@ export interface DetectionSignalsInput {
   maxTouchPoints?: number;
   platformHint?: string;
   architectureHint?: string;
+  /** WebGPU adapter.limits.maxStorageBufferBindingSize in GB (optional, informational). */
+  maxStorageBufferBindingSizeGb?: number;
+  /** WebGPU adapter.info.vendor (e.g. "nvidia", "apple", "amd", "intel"). */
+  webgpuAdapterVendor?: string;
+  /** WebGPU adapter.info.architecture (e.g. "blackwell", "rdna-3", "metal-3"). */
+  webgpuAdapterArchitecture?: string;
+  /** navigator.userAgentData high-entropy bitness ("64" / "32"). */
+  bitnessHint?: string;
 }
+
+/** Browser-side hardware signals (alias kept for readability at call sites). */
+export type BrowserHardwareSignals = DetectionSignalsInput;
 
 interface UserAgentDataHints {
   platform?: string;
   architecture?: string;
+  bitness?: string;
   mobile?: boolean;
 }
 
@@ -41,6 +53,10 @@ interface GpuChipSpec {
   family: DetectedHardwareFamily;
   needsVramConfirm?: boolean;
   unifiedMemory?: boolean;
+  /** Default unified RAM assumed for the profile (GB). */
+  unifiedRamGb?: number;
+  /** Integrated / unified GPU whose shared RAM size the browser cannot see. */
+  unifiedRamUnknown?: boolean;
 }
 
 const MAC_OS_PATTERN = /(mac\s?os|macintosh|macintel|darwin|iphone|ipod|ipad)/i;
@@ -98,68 +114,298 @@ function isMobileFromHints(input: {
   return false;
 }
 
-// Laptop patterns MUST precede desktop counterparts so "RTX 4090 Laptop" never matches desktop 24 GB RTX 4090.
+type SpecExtras = Partial<
+  Pick<GpuChipSpec, 'id' | 'needsVramConfirm' | 'unifiedRamUnknown' | 'unifiedMemory' | 'unifiedRamGb'>
+>;
+
+const MOBILE_GPU_SUFFIX = '(?:laptop|mobile|max-q|notebook)';
+
+/** Matches "<model> ... Laptop" or "Laptop ... <model>" so laptop SKUs never fall through to desktop VRAM. */
+function laptopPattern(model: string): RegExp {
+  return new RegExp(
+    `\\b${model}\\b.*\\b${MOBILE_GPU_SUFFIX}\\b|\\b${MOBILE_GPU_SUFFIX}\\b.*\\b${model}\\b`,
+    'i'
+  );
+}
+
+function chip(
+  pattern: RegExp,
+  name: string,
+  shortName: string,
+  vramGb: number,
+  bandwidthGBs: number,
+  category: HardwareProfile['category'],
+  backend: HardwareBackend,
+  family: DetectedHardwareFamily,
+  extras: SpecExtras = {}
+): GpuChipSpec {
+  return { pattern, name, shortName, vramGb, bandwidthGBs, category, backend, family, ...extras };
+}
+
+const nv = (p: RegExp, name: string, short: string, vram: number, bw: number, extras?: SpecExtras) =>
+  chip(p, name, short, vram, bw, 'nvidia-consumer', 'cuda', 'nvidia', extras);
+const nvPro = (p: RegExp, name: string, short: string, vram: number, bw: number, extras?: SpecExtras) =>
+  chip(p, name, short, vram, bw, 'nvidia-workstation', 'cuda', 'nvidia', extras);
+const nvLaptop = (model: string, label: string, vram: number, bw: number) =>
+  nv(laptopPattern(model), `NVIDIA GeForce RTX ${label} Laptop · ${vram} GB`, `RTX ${label}M · ${vram} GB`, vram, bw);
+const amd = (p: RegExp, name: string, short: string, vram: number, bw: number, extras?: SpecExtras) =>
+  chip(p, name, short, vram, bw, 'amd-rocm', 'rocm', 'amd', extras);
+const amdApu = (p: RegExp, name: string, short: string, bw: number) =>
+  chip(p, name, short, 0, bw, 'custom', 'vulkan', 'amd', { unifiedMemory: true, unifiedRamGb: 32, unifiedRamUnknown: true });
+const arc = (p: RegExp, name: string, short: string, vram: number, bw: number) =>
+  chip(p, name, short, vram, bw, 'custom', 'vulkan', 'unknown');
+const arcIgpu = (p: RegExp, name: string, short: string, bw: number, ramGb = 32) =>
+  chip(p, name, short, 0, bw, 'custom', 'vulkan', 'unknown', { unifiedMemory: true, unifiedRamGb: ramGb, unifiedRamUnknown: true });
+
+// ORDER MATTERS: laptop SKUs precede desktop ones ("RTX 4090 Laptop" must never match the 24 GB desktop 4090),
+// and suffixed SKUs (Ti Super, Ti, Super, XT, XTX, GRE) precede their bare model numbers.
 const GPU_CHIP_SPECS: GpuChipSpec[] = [
-  // NVIDIA Laptop / Mobile GPUs
-  { pattern: /\b4090\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b4090\b/i, name: 'NVIDIA GeForce RTX 4090 Laptop · 16 GB', shortName: 'RTX 4090M · 16 GB', vramGb: 16, bandwidthGBs: 576, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4080\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b4080\b/i, name: 'NVIDIA GeForce RTX 4080 Laptop · 12 GB', shortName: 'RTX 4080M · 12 GB', vramGb: 12, bandwidthGBs: 432, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4070\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b4070\b/i, name: 'NVIDIA GeForce RTX 4070 Laptop · 8 GB', shortName: 'RTX 4070M · 8 GB', vramGb: 8, bandwidthGBs: 256, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4060\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b4060\b/i, name: 'NVIDIA GeForce RTX 4060 Laptop · 8 GB', shortName: 'RTX 4060M · 8 GB', vramGb: 8, bandwidthGBs: 256, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3080\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b3080\b/i, name: 'NVIDIA GeForce RTX 3080 Laptop (8/16 GB)', shortName: 'RTX 3080M', vramGb: 16, bandwidthGBs: 448, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia', needsVramConfirm: true },
-  { pattern: /\b3070\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b3070\b/i, name: 'NVIDIA GeForce RTX 3070 Laptop · 8 GB', shortName: 'RTX 3070M · 8 GB', vramGb: 8, bandwidthGBs: 448, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3060\b.*\b(laptop|mobile|max-q)\b|\b(laptop|mobile|max-q)\b.*\b3060\b/i, name: 'NVIDIA GeForce RTX 3060 Laptop · 6 GB', shortName: 'RTX 3060M · 6 GB', vramGb: 6, bandwidthGBs: 336, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
+  // ── NVIDIA GeForce Laptop / Mobile (Blackwell, Ada, Ampere) ──
+  nvLaptop('5090', '5090', 24, 896),
+  nvLaptop('5080', '5080', 16, 896),
+  nvLaptop('5070\\s*ti', '5070 Ti', 12, 672),
+  nvLaptop('5070', '5070', 8, 384),
+  nvLaptop('5060', '5060', 8, 384),
+  nvLaptop('5050', '5050', 8, 384),
+  nvLaptop('4090', '4090', 16, 576),
+  nvLaptop('4080', '4080', 12, 432),
+  nvLaptop('4070', '4070', 8, 256),
+  nvLaptop('4060', '4060', 8, 256),
+  nvLaptop('4050', '4050', 6, 192),
+  nvLaptop('3080\\s*ti', '3080 Ti', 16, 512),
+  nv(laptopPattern('3080'), 'NVIDIA GeForce RTX 3080 Laptop (8/16 GB)', 'RTX 3080M', 16, 448, { needsVramConfirm: true }),
+  nvLaptop('3070\\s*ti', '3070 Ti', 8, 448),
+  nvLaptop('3070', '3070', 8, 448),
+  nvLaptop('3060', '3060', 6, 336),
+  nvLaptop('3050\\s*ti', '3050 Ti', 4, 192),
+  nvLaptop('3050', '3050', 4, 192),
 
-  // NVIDIA Blackwell / Ada / Ampere / Turing Desktop & Workstation GPUs
-  { id: 'nvidia-rtx-5090-32gb', pattern: /\b5090\b/i, name: 'NVIDIA RTX 5090 · 32 GB VRAM', shortName: 'RTX 5090 · 32 GB', vramGb: 32, bandwidthGBs: 1792, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b5080\b/i, name: 'NVIDIA GeForce RTX 5080 · 16 GB', shortName: 'RTX 5080 · 16 GB', vramGb: 16, bandwidthGBs: 960, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b5070\s*ti\b/i, name: 'NVIDIA GeForce RTX 5070 Ti · 16 GB', shortName: 'RTX 5070 Ti · 16 GB', vramGb: 16, bandwidthGBs: 896, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b5070\b/i, name: 'NVIDIA GeForce RTX 5070 · 12 GB', shortName: 'RTX 5070 · 12 GB', vramGb: 12, bandwidthGBs: 672, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { id: 'nvidia-rtx-4090-24gb', pattern: /\b4090\b/i, name: 'NVIDIA RTX 4090 · 24 GB VRAM', shortName: 'RTX 4090 · 24 GB', vramGb: 24, bandwidthGBs: 1008, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4080\s*super\b/i, name: 'NVIDIA GeForce RTX 4080 Super · 16 GB', shortName: 'RTX 4080S · 16 GB', vramGb: 16, bandwidthGBs: 736, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4080\b/i, name: 'NVIDIA GeForce RTX 4080 · 16 GB', shortName: 'RTX 4080 · 16 GB', vramGb: 16, bandwidthGBs: 717, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4070\s*ti\s*super\b/i, name: 'NVIDIA GeForce RTX 4070 Ti Super · 16 GB', shortName: 'RTX 4070 TiS · 16 GB', vramGb: 16, bandwidthGBs: 672, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4070\s*ti\b/i, name: 'NVIDIA GeForce RTX 4070 Ti · 12 GB', shortName: 'RTX 4070 Ti · 12 GB', vramGb: 12, bandwidthGBs: 504, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4070\s*super\b/i, name: 'NVIDIA GeForce RTX 4070 Super · 12 GB', shortName: 'RTX 4070S · 12 GB', vramGb: 12, bandwidthGBs: 504, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4070\b/i, name: 'NVIDIA GeForce RTX 4070 · 12 GB', shortName: 'RTX 4070 · 12 GB', vramGb: 12, bandwidthGBs: 504, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b4060\s*ti\b/i, name: 'NVIDIA GeForce RTX 4060 Ti (8/16 GB)', shortName: 'RTX 4060 Ti', vramGb: 16, bandwidthGBs: 288, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia', needsVramConfirm: true },
-  { pattern: /\b4060\b/i, name: 'NVIDIA GeForce RTX 4060 · 8 GB', shortName: 'RTX 4060 · 8 GB', vramGb: 8, bandwidthGBs: 272, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3090\s*ti\b/i, name: 'NVIDIA GeForce RTX 3090 Ti · 24 GB', shortName: 'RTX 3090 Ti · 24 GB', vramGb: 24, bandwidthGBs: 1008, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { id: 'nvidia-rtx-3090-24gb', pattern: /\b3090\b/i, name: 'NVIDIA RTX 3090 · 24 GB VRAM', shortName: 'RTX 3090 · 24 GB', vramGb: 24, bandwidthGBs: 936, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3080\s*ti\b/i, name: 'NVIDIA GeForce RTX 3080 Ti · 12 GB', shortName: 'RTX 3080 Ti · 12 GB', vramGb: 12, bandwidthGBs: 912, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3080\b/i, name: 'NVIDIA GeForce RTX 3080 · 10 GB', shortName: 'RTX 3080 · 10 GB', vramGb: 10, bandwidthGBs: 760, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3070\s*ti\b/i, name: 'NVIDIA GeForce RTX 3070 Ti · 8 GB', shortName: 'RTX 3070 Ti · 8 GB', vramGb: 8, bandwidthGBs: 608, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3070\b/i, name: 'NVIDIA GeForce RTX 3070 · 8 GB', shortName: 'RTX 3070 · 8 GB', vramGb: 8, bandwidthGBs: 448, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b3060\s*ti\b/i, name: 'NVIDIA GeForce RTX 3060 Ti · 8 GB', shortName: 'RTX 3060 Ti · 8 GB', vramGb: 8, bandwidthGBs: 448, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { id: 'nvidia-rtx-3060-12gb', pattern: /\b3060\b/i, name: 'NVIDIA RTX 3060 · 12 GB VRAM', shortName: 'RTX 3060 · 12 GB', vramGb: 12, bandwidthGBs: 360, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\b2080\s*ti\b/i, name: 'NVIDIA GeForce RTX 2080 Ti · 11 GB', shortName: 'RTX 2080 Ti · 11 GB', vramGb: 11, bandwidthGBs: 616, category: 'nvidia-consumer', backend: 'cuda', family: 'nvidia' },
-  { id: 'nvidia-rtx-6000-ada-48gb', pattern: /6000\s*ada/i, name: 'NVIDIA RTX 6000 Ada · 48 GB VRAM', shortName: 'RTX 6000 Ada · 48 GB', vramGb: 48, bandwidthGBs: 960, category: 'nvidia-workstation', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\ba6000\b/i, name: 'NVIDIA RTX A6000 · 48 GB', shortName: 'RTX A6000 · 48 GB', vramGb: 48, bandwidthGBs: 768, category: 'nvidia-workstation', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\ba5000\b/i, name: 'NVIDIA RTX A5000 · 24 GB', shortName: 'RTX A5000 · 24 GB', vramGb: 24, bandwidthGBs: 768, category: 'nvidia-workstation', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\ba4000\b/i, name: 'NVIDIA RTX A4000 · 16 GB', shortName: 'RTX A4000 · 16 GB', vramGb: 16, bandwidthGBs: 448, category: 'nvidia-workstation', backend: 'cuda', family: 'nvidia' },
-  { pattern: /\bl40s\b/i, name: 'NVIDIA L40S · 48 GB', shortName: 'L40S · 48 GB', vramGb: 48, bandwidthGBs: 864, category: 'nvidia-workstation', backend: 'cuda', family: 'nvidia' },
-  { id: 'nvidia-h100-80gb', pattern: /\bh100\b|\ba100\b/i, name: 'NVIDIA A100 / H100 · 80 GB HBM', shortName: 'H100 · 80 GB', vramGb: 80, bandwidthGBs: 3350, category: 'nvidia-workstation', backend: 'cuda', family: 'nvidia' },
+  // ── NVIDIA Workstation (Blackwell, Ada, Ampere, Turing) ──
+  nvPro(/rtx\s*pro\s*6000|6000\s*blackwell/i, 'NVIDIA RTX PRO 6000 Blackwell · 96 GB', 'RTX PRO 6000 · 96 GB', 96, 1792),
+  nvPro(/rtx\s*pro\s*5000|5000\s*blackwell/i, 'NVIDIA RTX PRO 5000 Blackwell · 48 GB', 'RTX PRO 5000 · 48 GB', 48, 1344),
+  nvPro(/rtx\s*pro\s*4500|4500\s*blackwell/i, 'NVIDIA RTX PRO 4500 Blackwell · 32 GB', 'RTX PRO 4500 · 32 GB', 32, 896),
+  nvPro(/rtx\s*pro\s*4000|4000\s*blackwell/i, 'NVIDIA RTX PRO 4000 Blackwell · 24 GB', 'RTX PRO 4000 · 24 GB', 24, 672),
+  nvPro(/6000\s*ada/i, 'NVIDIA RTX 6000 Ada · 48 GB VRAM', 'RTX 6000 Ada · 48 GB', 48, 960, { id: 'nvidia-rtx-6000-ada-48gb' }),
+  nvPro(/5000\s*ada/i, 'NVIDIA RTX 5000 Ada · 32 GB', 'RTX 5000 Ada · 32 GB', 32, 576),
+  nvPro(/4500\s*ada/i, 'NVIDIA RTX 4500 Ada · 24 GB', 'RTX 4500 Ada · 24 GB', 24, 432),
+  nvPro(/4000\s*sff\s*ada/i, 'NVIDIA RTX 4000 SFF Ada · 20 GB', 'RTX 4000 SFF · 20 GB', 20, 280),
+  nvPro(/4000\s*ada/i, 'NVIDIA RTX 4000 Ada · 20 GB', 'RTX 4000 Ada · 20 GB', 20, 360),
+  nvPro(/2000\s*ada/i, 'NVIDIA RTX 2000 Ada · 16 GB', 'RTX 2000 Ada · 16 GB', 16, 224),
+  nvPro(/\ba6000\b/i, 'NVIDIA RTX A6000 · 48 GB', 'RTX A6000 · 48 GB', 48, 768),
+  nvPro(/\ba5500\b/i, 'NVIDIA RTX A5500 · 24 GB', 'RTX A5500 · 24 GB', 24, 768),
+  nvPro(/\ba5000\b/i, 'NVIDIA RTX A5000 · 24 GB', 'RTX A5000 · 24 GB', 24, 768),
+  nvPro(/\ba4500\b/i, 'NVIDIA RTX A4500 · 20 GB', 'RTX A4500 · 20 GB', 20, 640),
+  nvPro(/\ba4000\b/i, 'NVIDIA RTX A4000 · 16 GB', 'RTX A4000 · 16 GB', 16, 448),
+  nvPro(/\ba2000\b/i, 'NVIDIA RTX A2000 (6/12 GB)', 'RTX A2000', 12, 288, { needsVramConfirm: true }),
+  nvPro(/quadro\s*rtx\s*8000/i, 'NVIDIA Quadro RTX 8000 · 48 GB', 'Quadro RTX 8000 · 48 GB', 48, 672),
+  nvPro(/quadro\s*rtx\s*6000/i, 'NVIDIA Quadro RTX 6000 · 24 GB', 'Quadro RTX 6000 · 24 GB', 24, 672),
 
-  // AMD Radeon / ROCm / Strix Halo
-  { id: 'amd-strix-halo-128gb', pattern: /8060s|strix\s*halo|ryzen\s*ai\s*max/i, name: 'AMD Ryzen AI Max+ 395 (Strix Halo) · 128 GB Unified', shortName: 'Strix Halo · 128 GB', vramGb: 0, bandwidthGBs: 256, category: 'amd-rocm', backend: 'rocm', family: 'amd', unifiedMemory: true },
-  { pattern: /\b9070\s*xt\b/i, name: 'AMD Radeon RX 9070 XT · 16 GB', shortName: 'RX 9070 XT · 16 GB', vramGb: 16, bandwidthGBs: 640, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b9070\b/i, name: 'AMD Radeon RX 9070 · 16 GB', shortName: 'RX 9070 · 16 GB', vramGb: 16, bandwidthGBs: 640, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { id: 'amd-rx-7900-xtx-24gb', pattern: /\b7900\s*xtx\b/i, name: 'AMD Radeon RX 7900 XTX · 24 GB (ROCm)', shortName: 'RX 7900 XTX · 24 GB', vramGb: 24, bandwidthGBs: 960, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b7900\s*xt\b/i, name: 'AMD Radeon RX 7900 XT · 20 GB', shortName: 'RX 7900 XT · 20 GB', vramGb: 20, bandwidthGBs: 800, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b7900\s*gre\b/i, name: 'AMD Radeon RX 7900 GRE · 16 GB', shortName: 'RX 7900 GRE · 16 GB', vramGb: 16, bandwidthGBs: 576, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b7800\s*xt\b/i, name: 'AMD Radeon RX 7800 XT · 16 GB', shortName: 'RX 7800 XT · 16 GB', vramGb: 16, bandwidthGBs: 624, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b7700\s*xt\b/i, name: 'AMD Radeon RX 7700 XT · 12 GB', shortName: 'RX 7700 XT · 12 GB', vramGb: 12, bandwidthGBs: 432, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b7600\b/i, name: 'AMD Radeon RX 7600 · 8 GB', shortName: 'RX 7600 · 8 GB', vramGb: 8, bandwidthGBs: 288, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b6950\s*xt\b/i, name: 'AMD Radeon RX 6950 XT · 16 GB', shortName: 'RX 6950 XT · 16 GB', vramGb: 16, bandwidthGBs: 576, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b6900\s*xt\b/i, name: 'AMD Radeon RX 6900 XT · 16 GB', shortName: 'RX 6900 XT · 16 GB', vramGb: 16, bandwidthGBs: 512, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b6800\s*xt\b/i, name: 'AMD Radeon RX 6800 XT · 16 GB', shortName: 'RX 6800 XT · 16 GB', vramGb: 16, bandwidthGBs: 512, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b6800\b/i, name: 'AMD Radeon RX 6800 · 16 GB', shortName: 'RX 6800 · 16 GB', vramGb: 16, bandwidthGBs: 512, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
-  { pattern: /\b6700\s*xt\b/i, name: 'AMD Radeon RX 6700 XT · 12 GB', shortName: 'RX 6700 XT · 12 GB', vramGb: 12, bandwidthGBs: 384, category: 'amd-rocm', backend: 'rocm', family: 'amd' },
+  // ── NVIDIA Datacenter (Blackwell, Hopper, Ada, Ampere, Turing, Volta) ──
+  nvPro(/\bb200\b/i, 'NVIDIA B200 · 180 GB HBM3e', 'B200 · 180 GB', 180, 8000),
+  nvPro(/\bh200\b/i, 'NVIDIA H200 · 141 GB HBM3e', 'H200 · 141 GB', 141, 4800),
+  nvPro(/\bh100\b/i, 'NVIDIA H100 · 80 GB HBM3', 'H100 · 80 GB', 80, 3350, { id: 'nvidia-h100-80gb' }),
+  nvPro(/\ba100\b.*\b80\s*gb\b/i, 'NVIDIA A100 · 80 GB HBM2e', 'A100 · 80 GB', 80, 2039),
+  nvPro(/\ba100\b/i, 'NVIDIA A100 (40/80 GB)', 'A100', 40, 1555, { needsVramConfirm: true }),
+  nvPro(/\bl40s\b/i, 'NVIDIA L40S · 48 GB', 'L40S · 48 GB', 48, 864),
+  nvPro(/\bl40\b/i, 'NVIDIA L40 · 48 GB', 'L40 · 48 GB', 48, 864),
+  nvPro(/\bl4\b/i, 'NVIDIA L4 · 24 GB', 'L4 · 24 GB', 24, 300),
+  nvPro(/\ba40\b/i, 'NVIDIA A40 · 48 GB', 'A40 · 48 GB', 48, 696),
+  nvPro(/nvidia\s*a10\b|\ba10g\b/i, 'NVIDIA A10 · 24 GB', 'A10 · 24 GB', 24, 600),
+  nvPro(/\b(?:tesla|nvidia)\s+t4\b/i, 'NVIDIA T4 · 16 GB', 'T4 · 16 GB', 16, 320),
+  nvPro(/\bv100\b/i, 'NVIDIA V100 (16/32 GB)', 'V100', 32, 900, { needsVramConfirm: true }),
 
-  // Intel Arc GPUs (Vulkan)
-  { pattern: /\bb580\b/i, name: 'Intel Arc B580 · 12 GB', shortName: 'Arc B580 · 12 GB', vramGb: 12, bandwidthGBs: 456, category: 'custom', backend: 'vulkan', family: 'unknown' },
-  { pattern: /\ba770\b/i, name: 'Intel Arc A770 · 16 GB', shortName: 'Arc A770 · 16 GB', vramGb: 16, bandwidthGBs: 560, category: 'custom', backend: 'vulkan', family: 'unknown' },
-  { pattern: /\ba750\b/i, name: 'Intel Arc A750 · 8 GB', shortName: 'Arc A750 · 8 GB', vramGb: 8, bandwidthGBs: 512, category: 'custom', backend: 'vulkan', family: 'unknown' },
+  // ── NVIDIA GeForce RTX 50-series (Blackwell) ──
+  nv(/\b5090\b/i, 'NVIDIA RTX 5090 · 32 GB VRAM', 'RTX 5090 · 32 GB', 32, 1792, { id: 'nvidia-rtx-5090-32gb' }),
+  nv(/\b5080\b/i, 'NVIDIA GeForce RTX 5080 · 16 GB', 'RTX 5080 · 16 GB', 16, 960),
+  nv(/\b5070\s*ti\b/i, 'NVIDIA GeForce RTX 5070 Ti · 16 GB', 'RTX 5070 Ti · 16 GB', 16, 896),
+  nv(/\b5070\b/i, 'NVIDIA GeForce RTX 5070 · 12 GB', 'RTX 5070 · 12 GB', 12, 672),
+  nv(/\b5060\s*ti\b.*\b16\s*gb\b/i, 'NVIDIA GeForce RTX 5060 Ti · 16 GB', 'RTX 5060 Ti · 16 GB', 16, 448),
+  nv(/\b5060\s*ti\b.*\b8\s*gb\b/i, 'NVIDIA GeForce RTX 5060 Ti · 8 GB', 'RTX 5060 Ti · 8 GB', 8, 448),
+  nv(/\b5060\s*ti\b/i, 'NVIDIA GeForce RTX 5060 Ti (8/16 GB)', 'RTX 5060 Ti', 16, 448, { needsVramConfirm: true }),
+  nv(/\b5060\b/i, 'NVIDIA GeForce RTX 5060 · 8 GB', 'RTX 5060 · 8 GB', 8, 448),
+  nv(/\b5050\b/i, 'NVIDIA GeForce RTX 5050 · 8 GB', 'RTX 5050 · 8 GB', 8, 320),
+
+  // ── NVIDIA GeForce RTX 40-series (Ada Lovelace) ──
+  nv(/\b4090\b/i, 'NVIDIA RTX 4090 · 24 GB VRAM', 'RTX 4090 · 24 GB', 24, 1008, { id: 'nvidia-rtx-4090-24gb' }),
+  nv(/\b4080\s*super\b/i, 'NVIDIA GeForce RTX 4080 Super · 16 GB', 'RTX 4080S · 16 GB', 16, 736),
+  nv(/\b4080\b/i, 'NVIDIA GeForce RTX 4080 · 16 GB', 'RTX 4080 · 16 GB', 16, 717),
+  nv(/\b4070\s*ti\s*super\b/i, 'NVIDIA GeForce RTX 4070 Ti Super · 16 GB', 'RTX 4070 TiS · 16 GB', 16, 672),
+  nv(/\b4070\s*ti\b/i, 'NVIDIA GeForce RTX 4070 Ti · 12 GB', 'RTX 4070 Ti · 12 GB', 12, 504),
+  nv(/\b4070\s*super\b/i, 'NVIDIA GeForce RTX 4070 Super · 12 GB', 'RTX 4070S · 12 GB', 12, 504),
+  nv(/\b4070\b/i, 'NVIDIA GeForce RTX 4070 · 12 GB', 'RTX 4070 · 12 GB', 12, 504),
+  nv(/\b4060\s*ti\b.*\b16\s*gb\b/i, 'NVIDIA GeForce RTX 4060 Ti · 16 GB', 'RTX 4060 Ti · 16 GB', 16, 288),
+  nv(/\b4060\s*ti\b.*\b8\s*gb\b/i, 'NVIDIA GeForce RTX 4060 Ti · 8 GB', 'RTX 4060 Ti · 8 GB', 8, 288),
+  nv(/\b4060\s*ti\b/i, 'NVIDIA GeForce RTX 4060 Ti (8/16 GB)', 'RTX 4060 Ti', 16, 288, { needsVramConfirm: true }),
+  nv(/\b4060\b/i, 'NVIDIA GeForce RTX 4060 · 8 GB', 'RTX 4060 · 8 GB', 8, 272),
+
+  // ── NVIDIA GeForce RTX 30-series (Ampere) ──
+  nv(/\b3090\s*ti\b/i, 'NVIDIA GeForce RTX 3090 Ti · 24 GB', 'RTX 3090 Ti · 24 GB', 24, 1008),
+  nv(/\b3090\b/i, 'NVIDIA RTX 3090 · 24 GB VRAM', 'RTX 3090 · 24 GB', 24, 936, { id: 'nvidia-rtx-3090-24gb' }),
+  nv(/\b3080\s*ti\b/i, 'NVIDIA GeForce RTX 3080 Ti · 12 GB', 'RTX 3080 Ti · 12 GB', 12, 912),
+  nv(/\b3080\b.*\b12\s*gb\b/i, 'NVIDIA GeForce RTX 3080 · 12 GB', 'RTX 3080 · 12 GB', 12, 912),
+  nv(/\b3080\b/i, 'NVIDIA GeForce RTX 3080 (10/12 GB)', 'RTX 3080', 10, 760, { needsVramConfirm: true }),
+  nv(/\b3070\s*ti\b/i, 'NVIDIA GeForce RTX 3070 Ti · 8 GB', 'RTX 3070 Ti · 8 GB', 8, 608),
+  nv(/\b3070\b/i, 'NVIDIA GeForce RTX 3070 · 8 GB', 'RTX 3070 · 8 GB', 8, 448),
+  nv(/\b3060\s*ti\b/i, 'NVIDIA GeForce RTX 3060 Ti · 8 GB', 'RTX 3060 Ti · 8 GB', 8, 448),
+  nv(/\b3060\b/i, 'NVIDIA RTX 3060 · 12 GB VRAM', 'RTX 3060 · 12 GB', 12, 360, { id: 'nvidia-rtx-3060-12gb' }),
+  nv(/\b3050\b/i, 'NVIDIA GeForce RTX 3050 · 8 GB', 'RTX 3050 · 8 GB', 8, 224),
+
+  // ── NVIDIA GeForce RTX 20-series (Turing) & GTX 16/10-series ──
+  nv(/\b2080\s*ti\b/i, 'NVIDIA GeForce RTX 2080 Ti · 11 GB', 'RTX 2080 Ti · 11 GB', 11, 616),
+  nv(/\b2080\s*super\b/i, 'NVIDIA GeForce RTX 2080 Super · 8 GB', 'RTX 2080S · 8 GB', 8, 496),
+  nv(/\b2080\b/i, 'NVIDIA GeForce RTX 2080 · 8 GB', 'RTX 2080 · 8 GB', 8, 448),
+  nv(/\b2070\s*super\b/i, 'NVIDIA GeForce RTX 2070 Super · 8 GB', 'RTX 2070S · 8 GB', 8, 448),
+  nv(/\b2070\b/i, 'NVIDIA GeForce RTX 2070 · 8 GB', 'RTX 2070 · 8 GB', 8, 448),
+  nv(/\b2060\s*super\b/i, 'NVIDIA GeForce RTX 2060 Super · 8 GB', 'RTX 2060S · 8 GB', 8, 448),
+  nv(/\b2060\b/i, 'NVIDIA GeForce RTX 2060 · 6 GB', 'RTX 2060 · 6 GB', 6, 336),
+  nv(/\b1660\s*super\b/i, 'NVIDIA GeForce GTX 1660 Super · 6 GB', 'GTX 1660S · 6 GB', 6, 336),
+  nv(/\b1660\s*ti\b/i, 'NVIDIA GeForce GTX 1660 Ti · 6 GB', 'GTX 1660 Ti · 6 GB', 6, 288),
+  nv(/\b1660\b/i, 'NVIDIA GeForce GTX 1660 · 6 GB', 'GTX 1660 · 6 GB', 6, 192),
+  nv(/\b1650\b/i, 'NVIDIA GeForce GTX 1650 · 4 GB', 'GTX 1650 · 4 GB', 4, 128),
+  nv(/\b1080\s*ti\b/i, 'NVIDIA GeForce GTX 1080 Ti · 11 GB', 'GTX 1080 Ti · 11 GB', 11, 484),
+  nv(/\bgtx\s*1080\b/i, 'NVIDIA GeForce GTX 1080 · 8 GB', 'GTX 1080 · 8 GB', 8, 320),
+  nv(/\bgtx\s*1070\b/i, 'NVIDIA GeForce GTX 1070 · 8 GB', 'GTX 1070 · 8 GB', 8, 256),
+  nv(/\bgtx\s*1060\b/i, 'NVIDIA GeForce GTX 1060 · 6 GB', 'GTX 1060 · 6 GB', 6, 192),
+
+  // ── AMD Strix Halo / Ryzen AI Max (unified LPDDR5X-8000, 256-bit) ──
+  chip(/8060s|strix\s*halo|ryzen\s*ai\s*max/i, 'AMD Ryzen AI Max+ 395 (Strix Halo) · 128 GB Unified', 'Strix Halo · 128 GB', 0, 256, 'amd-rocm', 'rocm', 'amd', { id: 'amd-strix-halo-128gb', unifiedMemory: true, unifiedRamGb: 128 }),
+  chip(/\b8050s\b/i, 'AMD Radeon 8050S (Ryzen AI Max 385) · Unified', 'Radeon 8050S', 0, 256, 'amd-rocm', 'rocm', 'amd', { unifiedMemory: true, unifiedRamGb: 64, unifiedRamUnknown: true }),
+  chip(/\b8040s\b/i, 'AMD Radeon 8040S (Ryzen AI Max 380) · Unified', 'Radeon 8040S', 0, 256, 'amd-rocm', 'rocm', 'amd', { unifiedMemory: true, unifiedRamGb: 32, unifiedRamUnknown: true }),
+
+  // ── AMD Instinct & Radeon PRO ──
+  amd(/\bmi325x\b/i, 'AMD Instinct MI325X · 256 GB HBM3e', 'MI325X · 256 GB', 256, 6000),
+  amd(/\bmi300x\b/i, 'AMD Instinct MI300X · 192 GB HBM3', 'MI300X · 192 GB', 192, 5300),
+  amd(/\bmi250x?\b/i, 'AMD Instinct MI250X · 128 GB HBM2e', 'MI250X · 128 GB', 128, 3277),
+  amd(/\bmi210\b/i, 'AMD Instinct MI210 · 64 GB HBM2e', 'MI210 · 64 GB', 64, 1638),
+  amd(/\bw7900\b/i, 'AMD Radeon PRO W7900 · 48 GB', 'PRO W7900 · 48 GB', 48, 864),
+  amd(/\bw7800\b/i, 'AMD Radeon PRO W7800 · 32 GB', 'PRO W7800 · 32 GB', 32, 576),
+  amd(/\bw7700\b/i, 'AMD Radeon PRO W7700 · 16 GB', 'PRO W7700 · 16 GB', 16, 576),
+  amd(/\bw6800\b/i, 'AMD Radeon PRO W6800 · 32 GB', 'PRO W6800 · 32 GB', 32, 512),
+
+  // ── AMD Radeon RX 9000 (RDNA 4), 7000 (RDNA 3), 6000 (RDNA 2) ──
+  amd(/\b9070\s*xt\b/i, 'AMD Radeon RX 9070 XT · 16 GB', 'RX 9070 XT · 16 GB', 16, 640),
+  amd(/\b9070\s*gre\b/i, 'AMD Radeon RX 9070 GRE · 12 GB', 'RX 9070 GRE · 12 GB', 12, 432),
+  amd(/\b9070\b/i, 'AMD Radeon RX 9070 · 16 GB', 'RX 9070 · 16 GB', 16, 640),
+  amd(/\b9060\s*xt\b/i, 'AMD Radeon RX 9060 XT (8/16 GB)', 'RX 9060 XT', 16, 320, { needsVramConfirm: true }),
+  amd(/\b7900\s*xtx\b/i, 'AMD Radeon RX 7900 XTX · 24 GB (ROCm)', 'RX 7900 XTX · 24 GB', 24, 960, { id: 'amd-rx-7900-xtx-24gb' }),
+  amd(/\b7900\s*xt\b/i, 'AMD Radeon RX 7900 XT · 20 GB', 'RX 7900 XT · 20 GB', 20, 800),
+  amd(/\b7900\s*gre\b/i, 'AMD Radeon RX 7900 GRE · 16 GB', 'RX 7900 GRE · 16 GB', 16, 576),
+  amd(/\b7800\s*xt\b/i, 'AMD Radeon RX 7800 XT · 16 GB', 'RX 7800 XT · 16 GB', 16, 624),
+  amd(/\b7700\s*xt\b/i, 'AMD Radeon RX 7700 XT · 12 GB', 'RX 7700 XT · 12 GB', 12, 432),
+  amd(/\b7600\s*xt\b/i, 'AMD Radeon RX 7600 XT · 16 GB', 'RX 7600 XT · 16 GB', 16, 288),
+  amd(/\b7600\b/i, 'AMD Radeon RX 7600 · 8 GB', 'RX 7600 · 8 GB', 8, 288),
+  amd(/\b6950\s*xt\b/i, 'AMD Radeon RX 6950 XT · 16 GB', 'RX 6950 XT · 16 GB', 16, 576),
+  amd(/\b6900\s*xt\b/i, 'AMD Radeon RX 6900 XT · 16 GB', 'RX 6900 XT · 16 GB', 16, 512),
+  amd(/\b6800\s*xt\b/i, 'AMD Radeon RX 6800 XT · 16 GB', 'RX 6800 XT · 16 GB', 16, 512),
+  amd(/\b6800\b/i, 'AMD Radeon RX 6800 · 16 GB', 'RX 6800 · 16 GB', 16, 512),
+  amd(/\b6750\s*xt\b/i, 'AMD Radeon RX 6750 XT · 12 GB', 'RX 6750 XT · 12 GB', 12, 432),
+  amd(/\b6700\s*xt\b/i, 'AMD Radeon RX 6700 XT · 12 GB', 'RX 6700 XT · 12 GB', 12, 384),
+  amd(/\b6700\b/i, 'AMD Radeon RX 6700 · 10 GB', 'RX 6700 · 10 GB', 10, 320),
+  amd(/\b6650\s*xt\b/i, 'AMD Radeon RX 6650 XT · 8 GB', 'RX 6650 XT · 8 GB', 8, 280),
+  amd(/\b6600\s*xt\b/i, 'AMD Radeon RX 6600 XT · 8 GB', 'RX 6600 XT · 8 GB', 8, 256),
+  amd(/\b6600\b/i, 'AMD Radeon RX 6600 · 8 GB', 'RX 6600 · 8 GB', 8, 224),
+  amd(/\b6500\s*xt\b/i, 'AMD Radeon RX 6500 XT · 4 GB', 'RX 6500 XT · 4 GB', 4, 144),
+  amd(/radeon\s*vii\b/i, 'AMD Radeon VII · 16 GB HBM2', 'Radeon VII · 16 GB', 16, 1024),
+
+  // ── AMD Ryzen APU integrated graphics (shared system RAM; size hidden by browsers) ──
+  amdApu(/\b890m\b/i, 'AMD Radeon 890M (Strix Point, integrated)', 'Radeon 890M', 120),
+  amdApu(/\b880m\b/i, 'AMD Radeon 880M (Strix Point, integrated)', 'Radeon 880M', 120),
+  amdApu(/\b780m\b/i, 'AMD Radeon 780M (Phoenix/Hawk Point, integrated)', 'Radeon 780M', 100),
+  amdApu(/\b760m\b/i, 'AMD Radeon 760M (Phoenix, integrated)', 'Radeon 760M', 100),
+  amdApu(/\b740m\b/i, 'AMD Radeon 740M (Phoenix, integrated)', 'Radeon 740M', 80),
+  amdApu(/\b680m\b/i, 'AMD Radeon 680M (Rembrandt, integrated)', 'Radeon 680M', 100),
+  amdApu(/\b660m\b/i, 'AMD Radeon 660M (Rembrandt, integrated)', 'Radeon 660M', 80),
+
+  // ── Intel Arc discrete (Battlemage, Alchemist) — Vulkan / SYCL ──
+  arc(/\barc\b.*\bb60\b|\bpro\s*b60\b/i, 'Intel Arc Pro B60 · 24 GB', 'Arc Pro B60 · 24 GB', 24, 456),
+  arc(/\barc\b.*\bb50\b|\bpro\s*b50\b/i, 'Intel Arc Pro B50 · 16 GB', 'Arc Pro B50 · 16 GB', 16, 224),
+  arc(/\bb580\b/i, 'Intel Arc B580 · 12 GB', 'Arc B580 · 12 GB', 12, 456),
+  arc(/\bb570\b/i, 'Intel Arc B570 · 10 GB', 'Arc B570 · 10 GB', 10, 380),
+  arc(/\ba770\b/i, 'Intel Arc A770 · 16 GB', 'Arc A770 · 16 GB', 16, 560),
+  arc(/\ba750\b/i, 'Intel Arc A750 · 8 GB', 'Arc A750 · 8 GB', 8, 512),
+  arc(/\ba580\b/i, 'Intel Arc A580 · 8 GB', 'Arc A580 · 8 GB', 8, 512),
+  arc(/\ba380\b/i, 'Intel Arc A380 · 6 GB', 'Arc A380 · 6 GB', 6, 186),
+  arc(/\ba310\b/i, 'Intel Arc A310 · 4 GB', 'Arc A310 · 4 GB', 4, 124),
+
+  // ── Intel Arc integrated (Lunar Lake, Arrow Lake, Meteor Lake) ──
+  arcIgpu(/\b140v\b/i, 'Intel Arc 140V (Lunar Lake, integrated)', 'Arc 140V', 136),
+  arcIgpu(/\b130v\b/i, 'Intel Arc 130V (Lunar Lake, integrated)', 'Arc 130V', 136, 16),
+  arcIgpu(/\b140t\b/i, 'Intel Arc 140T (Arrow Lake-H, integrated)', 'Arc 140T', 120),
+  arcIgpu(/\barc\b(?:\(tm\))?\s+graphics\b/i, 'Intel Arc Graphics (Meteor Lake, integrated)', 'Arc iGPU', 120, 16),
 ];
+
+interface AppleChipSpec {
+  label: string;
+  bandwidthGBs: number;
+  /** Unified memory configurations Apple shipped for this chip (GB). */
+  ramOptionsGb: number[];
+  /** Closest built-in preset to start from while unified RAM is unconfirmed. */
+  presetId: string;
+}
+
+/**
+ * Apple Silicon unified-memory bandwidth (full-bin chips) and shipped RAM configurations.
+ * Browsers never expose total unified RAM, so these drive bandwidth plus an honest
+ * "ships with X / Y GB" prompt instead of a guess.
+ */
+const APPLE_CHIP_SPECS: AppleChipSpec[] = [
+  { label: 'M1', bandwidthGBs: 68, ramOptionsGb: [8, 16], presetId: 'apple-m1-8gb' },
+  { label: 'M1 Pro', bandwidthGBs: 200, ramOptionsGb: [16, 32], presetId: 'apple-m4-pro-24gb' },
+  { label: 'M1 Max', bandwidthGBs: 400, ramOptionsGb: [32, 64], presetId: 'apple-m3-max-64gb' },
+  { label: 'M1 Ultra', bandwidthGBs: 800, ramOptionsGb: [64, 128], presetId: 'apple-m2-ultra-192gb' },
+  { label: 'M2', bandwidthGBs: 100, ramOptionsGb: [8, 16, 24], presetId: 'apple-m2-16gb' },
+  { label: 'M2 Pro', bandwidthGBs: 200, ramOptionsGb: [16, 32], presetId: 'apple-m4-pro-24gb' },
+  { label: 'M2 Max', bandwidthGBs: 400, ramOptionsGb: [32, 64, 96], presetId: 'apple-m3-max-64gb' },
+  { label: 'M2 Ultra', bandwidthGBs: 800, ramOptionsGb: [64, 128, 192], presetId: 'apple-m2-ultra-192gb' },
+  { label: 'M3', bandwidthGBs: 100, ramOptionsGb: [8, 16, 24], presetId: 'apple-m2-16gb' },
+  { label: 'M3 Pro', bandwidthGBs: 150, ramOptionsGb: [18, 36], presetId: 'apple-m3-pro-36gb' },
+  { label: 'M3 Max', bandwidthGBs: 400, ramOptionsGb: [36, 48, 64, 96, 128], presetId: 'apple-m3-max-64gb' },
+  { label: 'M3 Ultra', bandwidthGBs: 819, ramOptionsGb: [96, 256, 512], presetId: 'apple-m3-ultra-512gb' },
+  { label: 'M4', bandwidthGBs: 120, ramOptionsGb: [16, 24, 32], presetId: 'apple-m2-16gb' },
+  { label: 'M4 Pro', bandwidthGBs: 273, ramOptionsGb: [24, 48, 64], presetId: 'apple-m4-pro-24gb' },
+  { label: 'M4 Max', bandwidthGBs: 546, ramOptionsGb: [36, 48, 64, 128], presetId: 'apple-m4-max-128gb' },
+  { label: 'M5', bandwidthGBs: 153, ramOptionsGb: [16, 24, 32], presetId: 'apple-m2-16gb' },
+];
+
+const APPLE_CHIP_PATTERN = /\b(M[1-5])(?:\s+(Pro|Max|Ultra))?\b/i;
+
+/** Looks up an Apple Silicon chip (e.g. "ANGLE Metal Renderer: Apple M3 Pro") in the bandwidth table. */
+export function lookupAppleChip(label: string): AppleChipSpec | undefined {
+  const m = label.match(APPLE_CHIP_PATTERN);
+  if (!m) return undefined;
+  const gen = m[1].toUpperCase();
+  const tier = m[2] ? m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase() : '';
+  const key = tier ? `${gen} ${tier}` : gen;
+  return APPLE_CHIP_SPECS.find((spec) => spec.label === key);
+}
+
+export interface KnownGpuEntry {
+  name: string;
+  vramGb: number;
+  bandwidthGBs: number;
+  family: DetectedHardwareFamily;
+  unifiedMemory: boolean;
+}
+
+/** Flat view of every GPU / SoC the matcher knows (discrete, integrated and Apple Silicon). */
+export function getKnownGpuDatabase(): KnownGpuEntry[] {
+  return [
+    ...GPU_CHIP_SPECS.map((spec) => ({
+      name: spec.name,
+      vramGb: spec.vramGb,
+      bandwidthGBs: spec.bandwidthGBs,
+      family: spec.family,
+      unifiedMemory: Boolean(spec.unifiedMemory),
+    })),
+    ...APPLE_CHIP_SPECS.map((spec) => ({
+      name: `Apple ${spec.label} · ${spec.ramOptionsGb.join('/')} GB Unified`,
+      vramGb: 0,
+      bandwidthGBs: spec.bandwidthGBs,
+      family: 'apple' as DetectedHardwareFamily,
+      unifiedMemory: true,
+    })),
+  ];
+}
 
 function buildProfileFromChip(spec: GpuChipSpec, os: HostOS, systemRamGb = 32): HardwareProfile {
   if (spec.id) {
@@ -179,25 +425,19 @@ function buildProfileFromChip(spec: GpuChipSpec, os: HostOS, systemRamGb = 32): 
     unifiedMemory: Boolean(spec.unifiedMemory),
     gpuCount: 1,
     vramPerGpuGb: spec.unifiedMemory ? 0 : spec.vramGb,
-    systemRamGb: spec.unifiedMemory ? 128 : systemRamGb,
+    systemRamGb: spec.unifiedMemory ? spec.unifiedRamGb ?? 128 : systemRamGb,
     memoryBandwidthGBs: spec.bandwidthGBs,
     cpuRamBandwidthGBs: spec.unifiedMemory ? undefined : 55,
-    notes: `Detected directly from browser GPU string (${spec.name}).`,
+    notes: spec.unifiedRamUnknown
+      ? `Detected ${spec.name} from the browser GPU string. Shared system RAM is hidden by the browser; confirm it with the 1-second exact check.`
+      : `Detected directly from browser GPU string (${spec.name}).`,
   };
 }
 
 function getAppleBandwidthGBs(modelLabel: string): number {
-  const lower = modelLabel.toLowerCase();
-  if (lower.includes('m3 ultra')) return 819;
-  if (lower.includes('ultra')) return 800;
-  if (lower.includes('m4 max')) return 546;
-  if (lower.includes('m3 max') || lower.includes('m2 max') || lower.includes('m1 max')) return 400;
-  if (lower.includes('m4 pro')) return 273;
-  if (lower.includes('m3 pro')) return 150;
-  if (lower.includes('m2 pro') || lower.includes('m1 pro')) return 200;
-  if (lower.includes('m4')) return 120;
-  if (lower.includes('m3') || lower.includes('m2')) return 100;
-  return 68;
+  const spec = lookupAppleChip(modelLabel);
+  if (spec) return spec.bandwidthGBs;
+  return /ultra/i.test(modelLabel) ? 800 : 68;
 }
 
 async function probeUserAgentData(): Promise<UserAgentDataHints> {
@@ -209,6 +449,7 @@ async function probeUserAgentData(): Promise<UserAgentDataHints> {
       getHighEntropyValues?: (hints: string[]) => Promise<{
         platform?: string;
         architecture?: string;
+        bitness?: string;
       }>;
     };
   };
@@ -222,9 +463,10 @@ async function probeUserAgentData(): Promise<UserAgentDataHints> {
 
   if (typeof uaData.getHighEntropyValues === 'function') {
     try {
-      const highEntropy = await uaData.getHighEntropyValues(['platform', 'architecture']);
+      const highEntropy = await uaData.getHighEntropyValues(['platform', 'architecture', 'bitness']);
       if (highEntropy?.platform) hints.platform = String(highEntropy.platform);
       if (highEntropy?.architecture) hints.architecture = String(highEntropy.architecture);
+      if (highEntropy?.bitness) hints.bitness = String(highEntropy.bitness);
     } catch {
       // Ignore permission or browser rejections silently
     }
@@ -261,6 +503,14 @@ interface WebGPUProbe {
   vendor?: string;
   maxBufferSizeGb?: number;
   maxStorageBufferGb?: number;
+  adapterVendor?: string;
+  adapterArchitecture?: string;
+}
+
+function bytesToGb(bytes: unknown): number | undefined {
+  return typeof bytes === 'number' && Number.isFinite(bytes) && bytes > 0
+    ? Math.round((bytes / 1024 ** 3) * 10) / 10
+    : undefined;
 }
 
 async function probeWebGPU(): Promise<WebGPUProbe> {
@@ -294,8 +544,11 @@ async function probeWebGPU(): Promise<WebGPUProbe> {
     }
     if (!adapter) return { available: false };
 
+    // Prefer the synchronous adapter.info (Chrome 127+, Safari 26+); fall back to the legacy
+    // async requestAdapterInfo() only when the sync attribute is missing or empty.
     let info = adapter.info || {};
-    if (typeof adapter.requestAdapterInfo === 'function') {
+    const syncInfoEmpty = !info.vendor && !info.architecture && !info.device && !info.description;
+    if (syncInfoEmpty && typeof adapter.requestAdapterInfo === 'function') {
       try {
         const asyncInfo = await adapter.requestAdapterInfo();
         if (asyncInfo) {
@@ -316,24 +569,14 @@ async function probeWebGPU(): Promise<WebGPUProbe> {
       .join(' ')
       .trim();
 
-    const maxBufferBytes = adapter.limits?.maxBufferSize;
-    const maxBufferSizeGb =
-      typeof maxBufferBytes === 'number' && maxBufferBytes > 0
-        ? Math.round((maxBufferBytes / 1024 ** 3) * 10) / 10
-        : undefined;
-
-    const maxStorageBytes = adapter.limits?.maxStorageBufferBindingSize;
-    const maxStorageBufferGb =
-      typeof maxStorageBytes === 'number' && maxStorageBytes > 0
-        ? Math.round((maxStorageBytes / 1024 ** 3) * 10) / 10
-        : undefined;
-
     return {
       available: true,
       renderer: desc || undefined,
       vendor: info.vendor || undefined,
-      maxBufferSizeGb,
-      maxStorageBufferGb,
+      maxBufferSizeGb: bytesToGb(adapter.limits?.maxBufferSize),
+      maxStorageBufferGb: bytesToGb(adapter.limits?.maxStorageBufferBindingSize),
+      adapterVendor: info.vendor || undefined,
+      adapterArchitecture: info.architecture || undefined,
     };
   } catch {
     return { available: false };
@@ -488,7 +731,7 @@ export function parseExactHardwareReceipt(raw: string, fallbackOs: HostOS): Exac
     m = seg.match(/^(?:CPU|CHIP)\s*:\s*(.+)$/i);
     if (m) {
       cpuLabel = m[1].trim();
-      if (/\bM[1-4]\b/i.test(cpuLabel)) passthrough.push(cpuLabel);
+      if (/\bM[1-5]\b/i.test(cpuLabel)) passthrough.push(cpuLabel);
       continue;
     }
     m = seg.match(/^RAM\s*:\s*(\d{1,4})\s*GB/i);
@@ -564,7 +807,7 @@ function parseLegacyExactProfile(
   if (!text) return null;
 
   // 1. macOS sysctl output: e.g. "Apple M3 Max\n68719476736"
-  const appleChipMatch = text.match(/\b(Apple\s+)?(M[1-4])(?:\s+(Pro|Max|Ultra))?\b/i);
+  const appleChipMatch = text.match(/\b(Apple\s+)?(M[1-5])(?:\s+(Pro|Max|Ultra))?\b/i);
   const byteSizeMatch = text.match(/\b(\d{10,13})\b/);
   if (appleChipMatch) {
     const gen = appleChipMatch[2].toUpperCase();
@@ -668,7 +911,7 @@ function parseLegacyExactProfile(
     const slug = `${count}x-${shortBase}-${totalVram}gb`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     if (matchedSpec.unifiedMemory) {
-      const unifiedRam = explicitVramMatch ? Number(explicitVramMatch[1]) : 128;
+      const unifiedRam = explicitVramMatch ? Number(explicitVramMatch[1]) : matchedSpec.unifiedRamGb ?? 128;
       return {
         id: `exact-${slug}`,
         name: `${matchedSpec.name.replace(/\d+\s*GB/, `${unifiedRam} GB`)}`,
@@ -735,7 +978,48 @@ function parseLegacyExactProfile(
  * Pure matching function exported for unit testing as well as runtime browser detection.
  */
 export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDetectionResult {
-  const gpuStr = `${signals.gpuVendor || ''} ${signals.gpuRenderer || ''}`.toLowerCase().trim();
+  const result = matchDetectedSignalsCore(signals);
+  if (result.isMobileDevice) return result;
+  const note = webgpuLimitsNote(signals);
+  return note ? { ...result, explanation: `${result.explanation}${note}` } : result;
+}
+
+function formatGb(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+/** Short transparency note describing WebGPU adapter.limits (informational: they cap buffers, not VRAM). */
+function webgpuLimitsNote(signals: DetectionSignalsInput): string {
+  const parts: string[] = [];
+  if (typeof signals.maxBufferSizeGb === 'number' && signals.maxBufferSizeGb > 0) {
+    parts.push(`maxBufferSize ${formatGb(signals.maxBufferSizeGb)} GB`);
+  }
+  if (typeof signals.maxStorageBufferBindingSizeGb === 'number' && signals.maxStorageBufferBindingSizeGb > 0) {
+    parts.push(`maxStorageBufferBindingSize ${formatGb(signals.maxStorageBufferBindingSizeGb)} GB`);
+  }
+  return parts.length ? ` WebGPU adapter limits: ${parts.join(', ')}.` : '';
+}
+
+function normalizeArchitecture(arch?: string): 'arm' | 'x86' | undefined {
+  const a = (arch || '').toLowerCase().trim();
+  if (!a) return undefined;
+  if (a === 'arm' || a.startsWith('arm') || a === 'aarch64') return 'arm';
+  if (a === 'x86' || a === 'x86_64' || a === 'x64' || a === 'amd64' || a === 'ia32') return 'x86';
+  return undefined;
+}
+
+function matchDetectedSignalsCore(signals: DetectionSignalsInput): HardwareDetectionResult {
+  const gpuStr = [
+    signals.gpuVendor,
+    signals.gpuRenderer,
+    signals.webgpuAdapterVendor,
+    signals.webgpuAdapterArchitecture,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .trim();
+  const arch = normalizeArchitecture(signals.architectureHint);
   const cores = signals.hardwareConcurrency ?? 8;
   const mobile = isMobileFromHints({
     isMobile: signals.isMobile,
@@ -749,7 +1033,7 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
     gpuRenderer: signals.gpuRenderer,
     gpuVendor: signals.gpuVendor,
     webgpuAvailable: signals.webgpuAvailable,
-    maxBufferSizeGb: signals.maxBufferSizeGb,
+    maxBufferSizeGb: signals.maxBufferSizeGb ?? signals.maxStorageBufferBindingSizeGb,
     deviceMemoryGb: signals.deviceMemoryGb,
     hardwareConcurrency: signals.hardwareConcurrency,
     os: signals.os,
@@ -788,8 +1072,11 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
     const profile = buildProfileFromChip(matchedSpec, signals.os);
     const certaintyMode: HardwareCertaintyMode = matchedSpec.needsVramConfirm
       ? 'needs-vram'
+      : matchedSpec.unifiedRamUnknown
+      ? 'needs-device'
       : 'confirmed';
-    const confidence: 'high' | 'medium' = matchedSpec.needsVramConfirm ? 'medium' : 'high';
+    const confidence: 'high' | 'medium' =
+      matchedSpec.needsVramConfirm || matchedSpec.unifiedRamUnknown ? 'medium' : 'high';
     const suggestions =
       matchedSpec.family === 'amd'
         ? ['amd-rx-7900-xtx-24gb', 'amd-strix-halo-128gb', 'cpu-laptop-16gb']
@@ -814,6 +1101,8 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
       explanation:
         certaintyMode === 'confirmed'
           ? `Detected ${signals.gpuRenderer || profile.name}. Matched ${profile.name} directly.`
+          : certaintyMode === 'needs-device'
+          ? `Detected ${signals.gpuRenderer || profile.name}, an integrated GPU that shares system RAM. Browsers hide total RAM, so pick your computer below or run the 1-second exact check.`
           : `Detected ${signals.gpuRenderer || profile.name}, which ships in multiple VRAM sizes. Confirm your VRAM or run the 1-second exact check.`,
       suggestedPresetIds: suggestions,
     };
@@ -867,16 +1156,23 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
     };
   }
 
-  // 4. Apple Silicon macOS (always needs-ram because browsers hide total unified memory)
-  const isIntelMac = signals.os === 'macos' && gpuStr.includes('intel');
+  // 4. Apple Silicon macOS (always needs-ram because browsers hide total unified memory).
+  // High-entropy userAgentData architecture separates Apple Silicon ('arm') from Intel Macs ('x86')
+  // even when Safari/Chrome mask the WebGL renderer to "Apple GPU" or a software string.
   const isSoftwareRenderer = isSoftwareOrMaskedRenderer(gpuStr);
   const isAppleGpu = gpuStr.includes('apple');
-  const isAppleMacOS = signals.os === 'macos' && !isIntelMac && !isSoftwareRenderer;
+  const isIntelMac =
+    signals.os === 'macos' &&
+    (gpuStr.includes('intel') || (arch === 'x86' && !isAppleGpu));
+  const isAppleMacOS =
+    signals.os === 'macos' && !isIntelMac && (!isSoftwareRenderer || arch === 'arm');
 
   if (isAppleGpu || isAppleMacOS) {
-    const appleExact = (signals.gpuRenderer || '').match(/\b(M[1-4])(?:\s+(Pro|Max|Ultra))?\b/i);
+    const appleChip = lookupAppleChip(signals.gpuRenderer || '');
     let presetId = 'apple-m2-16gb';
-    if (gpuStr.includes('ultra') || cores >= 20) {
+    if (appleChip) {
+      presetId = appleChip.presetId;
+    } else if (gpuStr.includes('ultra') || cores >= 20) {
       presetId = 'apple-m2-ultra-192gb';
     } else if (gpuStr.includes('max') || cores >= 14) {
       presetId = 'apple-m3-max-64gb';
@@ -885,15 +1181,23 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
     }
 
     const base = getPresetById(presetId) ?? DEFAULT_HARDWARE_PRESET;
-    const profile: HardwareProfile = appleExact
+    const profile: HardwareProfile = appleChip
       ? {
           ...base,
           os: 'macos',
           backend: 'metal',
           unifiedMemory: true,
-          memoryBandwidthGBs: getAppleBandwidthGBs(appleExact[0]),
+          memoryBandwidthGBs: appleChip.bandwidthGBs,
         }
       : { ...base, os: 'macos' };
+
+    const chipSummary = appleChip
+      ? `Apple ${appleChip.label}, ${appleChip.bandwidthGBs} GB/s unified bandwidth, ships with ${appleChip.ramOptionsGb.join(' / ')} GB`
+      : `${signals.gpuRenderer || 'Apple GPU'}, ${cores} logical cores`;
+    const archNote =
+      arch === 'arm'
+        ? ' userAgentData reports architecture=arm, confirming Apple Silicon.'
+        : '';
 
     return {
       profile,
@@ -903,7 +1207,7 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
       detectedFamily: 'apple',
       quickHelpHint: gpuHelpHint('macos', 'apple'),
       signals: normalizedSignals,
-      explanation: `Detected Apple Silicon (${signals.gpuRenderer || 'Apple GPU'}, ${cores} logical cores). Browsers hide total unified RAM for privacy, so tap your exact Mac memory or paste the 1-second Terminal check.`,
+      explanation: `Detected Apple Silicon (${chipSummary}).${archNote} Browsers hide total unified RAM for privacy, so tap your exact Mac memory or paste the 1-second Terminal check.`,
       suggestedPresetIds: [
         'apple-m1-8gb',
         'apple-m2-16gb',
@@ -928,7 +1232,9 @@ export function matchDetectedSignals(signals: DetectionSignalsInput): HardwareDe
     detectedFamily: 'cpu',
     quickHelpHint: gpuHelpHint(signals.os, 'cpu'),
     signals: normalizedSignals,
-    explanation: signals.gpuRenderer
+    explanation: isIntelMac
+      ? `Detected an Intel-based Mac (${signals.gpuRenderer || `architecture=${signals.architectureHint}`}). Intel Macs run local models mostly on the CPU; pick your computer below or run the 1-second exact check.`
+      : signals.gpuRenderer
       ? `Detected integrated or virtualized graphics (${signals.gpuRenderer}). Pick your computer below or run the 1-second exact check.`
       : `Browser privacy settings hid GPU details (no WebGPU/WebGL renderer exposed). Pick your computer below or run the 1-second exact check.`,
     suggestedPresetIds: [
@@ -971,7 +1277,10 @@ export async function detectBrowserHardware(): Promise<HardwareDetectionResult> 
     gpuRenderer: bestRenderer,
     gpuVendor: bestVendor,
     webgpuAvailable: webgpu.available,
-    maxBufferSizeGb: webgpu.maxBufferSizeGb ?? webgpu.maxStorageBufferGb,
+    maxBufferSizeGb: webgpu.maxBufferSizeGb,
+    maxStorageBufferBindingSizeGb: webgpu.maxStorageBufferGb,
+    webgpuAdapterVendor: webgpu.adapterVendor,
+    webgpuAdapterArchitecture: webgpu.adapterArchitecture,
     deviceMemoryGb,
     hardwareConcurrency,
     os,
@@ -980,5 +1289,6 @@ export async function detectBrowserHardware(): Promise<HardwareDetectionResult> 
     maxTouchPoints,
     platformHint,
     architectureHint: uaData.architecture,
+    bitnessHint: uaData.bitness,
   });
 }
