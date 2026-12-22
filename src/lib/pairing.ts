@@ -322,7 +322,15 @@ export function evaluateModelPairing(
 ): ModelPairingResult {
   const allQuants = model.quants.map((q) => evaluateQuantFit(model, q, hw, prefs));
 
-  const bestQuant = [...allQuants].sort((a, b) => {
+  // MLX quantizations only execute on Apple Silicon (Metal). On Linux/Windows/CUDA/ROCm/CPU,
+  // exclude MLX candidates when picking bestQuant whenever any non-MLX format is available.
+  const nonMlxQuants =
+    hw.backend === 'metal'
+      ? allQuants
+      : allQuants.filter((q) => !q.format.startsWith('MLX'));
+  const candidateQuants = nonMlxQuants.length > 0 ? nonMlxQuants : allQuants;
+
+  const bestQuant = [...candidateQuants].sort((a, b) => {
     const rankDiff = STATUS_RANK[b.status] - STATUS_RANK[a.status];
     if (rankDiff !== 0) return rankDiff;
 

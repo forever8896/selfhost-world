@@ -10,115 +10,118 @@
 }
 
 :root {
-  /* 2026 Luminous Cartographic Atlas Light Mode */
-  --bg-page: #f8fafc;
+  /* OpenWeights Editorial Atlas Light Mode — Warm Architectural Stone & Mineral Pigments */
+  --bg-page: #f5f3ee;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --bg-code: #f1f5f9;
-  --border-hairline: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --link-wiki: #2563eb;
-  --link-wiki-hover: #1d4ed8;
+  --bg-subtle: #f1efe9;
+  --bg-code: #f5f3ee;
+  --border-hairline: #e2ddd4;
+  --border-strong: #ccc5b8;
+  --text-primary: #141311;
+  --text-secondary: #504e47;
+  --text-muted: #6b675e;
+  --link-wiki: #c84b28;
+  --link-wiki-hover: #1b5e4b;
 
-  /* 2026 Cartographic Atlas Color System */
-  --accent-primary: #2563eb;
+  /* Curated Architectural Mineral Pigments */
+  --signal: #c84b28;
+  --forest: #1b5e4b;
+  --ochre: #a9711b;
+  --ultra: #1e3f8a;
+  --plum: #7f2f4c;
+
+  /* Semantic Aliases */
+  --accent-primary: #c84b28;
   --accent-primary-fg: #ffffff;
-  --accent-cobalt: #2563eb;
-  --accent-sapphire: #2563eb;
-  --accent-emerald: #059669;
-  --accent-teal: #0d9488;
-  --accent-ochre: #d97706;
-  --accent-amber: #d97706;
-  --accent-rose: #e11d48;
-  --accent-indigo: #4f46e5;
+  --accent-cobalt: #1e3f8a;
+  --accent-sapphire: #1e3f8a;
+  --accent-emerald: #1b5e4b;
+  --accent-teal: #1b5e4b;
+  --accent-ochre: #a9711b;
+  --accent-amber: #a9711b;
+  --accent-rose: #7f2f4c;
+  --accent-indigo: #1e3f8a;
+  --ease-atlas: cubic-bezier(.22, 1, .36, 1);
+  --atlas-width: 1160px;
 
-  /* Tactile soft shadows with cool atmospheric depth */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.08);
-  --shadow-card-hover: 0 2px 8px rgba(15, 23, 42, 0.06), 0 18px 40px -14px rgba(37, 99, 235, 0.14);
+  /* Tactile paper shadows */
+  --shadow-card: 0 1px 2px rgba(49, 34, 8, 0.04), 0 10px 26px -14px rgba(49, 34, 8, 0.09);
+  --shadow-card-hover: 0 2px 8px rgba(49, 34, 8, 0.06), 0 16px 34px -14px rgba(200, 75, 40, 0.14);
   --shadow-studio:
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 22px 54px -20px rgba(37, 99, 235, 0.14),
-    0 0 0 1px rgba(37, 99, 235, 0.05);
+    0 1px 2px rgba(49, 34, 8, 0.05),
+    0 20px 48px -20px rgba(49, 34, 8, 0.14),
+    0 0 0 1px rgba(49, 34, 8, 0.04);
   --hero-wash:
     radial-gradient(
-      ellipse 56% 42% at 16% 0%,
-      rgba(37, 99, 235, 0.09) 0%,
-      rgba(37, 99, 235, 0.025) 48%,
-      rgba(248, 250, 252, 0) 78%
+      ellipse 56% 40% at 18% 0%,
+      rgba(200, 75, 40, 0.06) 0%,
+      rgba(200, 75, 40, 0.015) 48%,
+      rgba(245, 243, 238, 0) 78%
     ),
     radial-gradient(
-      ellipse 52% 40% at 84% 4%,
-      rgba(13, 148, 136, 0.08) 0%,
-      rgba(13, 148, 136, 0.02) 48%,
-      rgba(248, 250, 252, 0) 76%
-    ),
-    radial-gradient(
-      ellipse 46% 36% at 52% 14%,
-      rgba(245, 158, 11, 0.07) 0%,
-      rgba(245, 158, 11, 0.015) 50%,
-      rgba(248, 250, 252, 0) 78%
+      ellipse 52% 38% at 84% 4%,
+      rgba(27, 94, 75, 0.055) 0%,
+      rgba(27, 94, 75, 0.012) 48%,
+      rgba(245, 243, 238, 0) 76%
     );
 }
 
 .dark {
-  /* 2026 Midnight-Slate Obsidian Dark Mode */
-  --bg-page: #080a10;
-  --bg-surface: #0f131d;
-  --bg-subtle: #161c2a;
-  --bg-code: #0b0f18;
-  --border-hairline: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --link-wiki: #60a5fa;
-  --link-wiki-hover: #93c5fd;
+  /* OpenWeights Editorial Atlas Dark Mode — Warm Espresso Charcoal & Luminous Mineral Pigments */
+  --bg-page: #111110;
+  --bg-surface: #1a1917;
+  --bg-subtle: #252421;
+  --bg-code: #151413;
+  --border-hairline: #383631;
+  --border-strong: #534f47;
+  --text-primary: #f4f1ea;
+  --text-secondary: #cec9be;
+  --text-muted: #aca69a;
+  --link-wiki: #e86a42;
+  --link-wiki-hover: #3db893;
 
-  --accent-primary: #2563eb;
+  --signal: #e86a42;
+  --forest: #3db893;
+  --ochre: #e0a84b;
+  --ultra: #648df5;
+  --plum: #d66b8e;
+
+  --accent-primary: #e86a42;
   --accent-primary-fg: #ffffff;
-  --accent-cobalt: #3b82f6;
-  --accent-sapphire: #3b82f6;
-  --accent-emerald: #10b981;
-  --accent-teal: #14b8a6;
-  --accent-ochre: #f59e0b;
-  --accent-amber: #f59e0b;
-  --accent-rose: #f43f5e;
-  --accent-indigo: #6366f1;
+  --accent-cobalt: #648df5;
+  --accent-sapphire: #648df5;
+  --accent-emerald: #3db893;
+  --accent-teal: #3db893;
+  --accent-ochre: #e0a84b;
+  --accent-amber: #e0a84b;
+  --accent-rose: #d66b8e;
+  --accent-indigo: #648df5;
 
   --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 1px 2px rgba(0, 0, 0, 0.45),
-    0 14px 34px -12px rgba(0, 0, 0, 0.7);
+    0 14px 30px -12px rgba(0, 0, 0, 0.65);
   --shadow-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 2px 10px rgba(0, 0, 0, 0.52),
-    0 22px 46px -14px rgba(37, 99, 235, 0.24);
+    0 20px 42px -14px rgba(232, 106, 66, 0.18);
   --shadow-studio:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 1px 2px rgba(0, 0, 0, 0.55),
-    0 28px 66px -22px rgba(0, 0, 0, 0.88),
-    0 0 0 1px rgba(59, 130, 246, 0.12);
+    0 24px 58px -22px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(232, 106, 66, 0.1);
   --hero-wash:
     radial-gradient(
-      ellipse 56% 42% at 18% 0%,
-      rgba(59, 130, 246, 0.16) 0%,
-      rgba(59, 130, 246, 0.04) 48%,
-      rgba(8, 10, 16, 0) 78%
+      ellipse 56% 40% at 18% 0%,
+      rgba(232, 106, 66, 0.09) 0%,
+      rgba(232, 106, 66, 0.02) 48%,
+      rgba(17, 17, 16, 0) 78%
     ),
     radial-gradient(
-      ellipse 52% 40% at 84% 4%,
-      rgba(20, 184, 166, 0.12) 0%,
-      rgba(20, 184, 166, 0.03) 48%,
-      rgba(8, 10, 16, 0) 76%
-    ),
-    radial-gradient(
-      ellipse 44% 34% at 52% 14%,
-      rgba(245, 158, 11, 0.08) 0%,
-      rgba(245, 158, 11, 0.018) 50%,
-      rgba(8, 10, 16, 0) 78%
+      ellipse 52% 38% at 84% 4%,
+      rgba(61, 184, 147, 0.07) 0%,
+      rgba(61, 184, 147, 0.015) 48%,
+      rgba(17, 17, 16, 0) 76%
     );
 }
 
@@ -377,45 +380,38 @@ input[type="range"].wiki-range {
   transform: translateY(0) scale(0.99);
 }
 
-/* Museum-grade midnight-obsidian terminal chrome (works in both light & dark modes) */
+/* Warm charcoal editorial terminal chrome (works in both light & dark modes) */
 .ow-terminal-surface {
-  background: linear-gradient(180deg, #101625 0%, #090d16 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: linear-gradient(180deg, #1b1a18 0%, #131210 100%);
+  border: 1px solid #2e2c28;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 14px 36px -14px rgba(15, 23, 42, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 36px -14px rgba(20, 19, 17, 0.48);
 }
 
 .dark .ow-terminal-surface {
-  background: linear-gradient(180deg, #0d1220 0%, #070a12 100%);
-  border-color: rgba(148, 163, 184, 0.18);
+  background: linear-gradient(180deg, #161513 0%, #0e0e0d 100%);
+  border-color: #2f2d29;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 18px 40px -16px rgba(0, 0, 0, 0.85);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 40px -16px rgba(0, 0, 0, 0.8);
 }
 
-/* Vibrant Sapphire Primary CTA Button */
+/* Matte International Vermilion Primary CTA Button */
 .ow-btn-primary {
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  background: var(--signal);
   color: #ffffff;
-  border: 1px solid rgba(29, 78, 216, 0.85);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(29, 78, 216, 0.25),
-    0 8px 20px -8px rgba(37, 99, 235, 0.45);
+  border: 1px solid color-mix(in srgb, var(--signal) 85%, #000);
+  box-shadow: 0 1px 2px rgba(49, 34, 8, 0.14);
   transition:
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms ease,
+    background-color 180ms ease,
     filter 180ms ease;
 }
 
 .ow-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 2px 4px rgba(29, 78, 216, 0.3),
-    0 12px 24px -8px rgba(37, 99, 235, 0.58);
 }
 
 .ow-btn-primary:active:not(:disabled) {
@@ -423,36 +419,33 @@ input[type="range"].wiki-range {
 }
 
 .dark .ow-btn-primary {
-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-  border-color: rgba(96, 165, 250, 0.4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 1px 2px rgba(0, 0, 0, 0.45),
-    0 10px 24px -8px rgba(37, 99, 235, 0.55);
+  background: var(--signal);
+  border-color: color-mix(in srgb, var(--signal) 70%, #fff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-/* Subtle tinted surface elevation */
+/* Subtle warm surface elevation */
 .ow-surface-tinted {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--accent-sapphire) 3.5%, var(--bg-surface)) 0%,
+    color-mix(in srgb, var(--signal) 2.5%, var(--bg-surface)) 0%,
     var(--bg-surface) 100%
   );
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-card);
 }
 
-/* Crisp colored top accent edges for Cartographic Atlas cards */
+/* Crisp mineral pigment top accent edges */
 .ow-top-edge-sapphire {
-  border-top: 3px solid #2563eb;
+  border-top: 3px solid var(--ultra);
 }
 
 .ow-top-edge-emerald {
-  border-top: 3px solid #059669;
+  border-top: 3px solid var(--forest);
 }
 
 .ow-top-edge-amber {
-  border-top: 3px solid #d97706;
+  border-top: 3px solid var(--ochre);
 }
 
 .ow-top-edge-rose {
@@ -537,54 +530,15 @@ html.dark:has(.atlas) {
   --ultra: #648df5;
   --plum: #d66b8e;
 }
-body:has(.atlas) {
-  header {
-    background: var(--bg-page);
-    > div {
-      max-width: calc(var(--atlas-width) + 48px);
-      height: 66px;
-    }
-    a[href="#/"] > span:first-child,
-    [aria-label="Open Stack Cart"] span:last-child {
-      background: var(--signal);
-      box-shadow: none;
-    }
-    a[href="#/"] circle { fill: none; }
-    a[href="#/"] circle + circle { fill: #fff; }
-    a[href="#/"] > span:first-child { border-radius: 50%; width: 28px; height: 28px; }
-    a[href="#/"] svg { width: 20px; height: 20px; }
-    nav[aria-label="Main navigation"] {
-      background: none;
-      border: 0;
-      a { color: var(--text-secondary); font-weight: 500; font-size: 14px; }
-      a[href="#/"] {
-        color: var(--text-primary);
-        box-shadow: none;
-        background: none;
-        font-weight: 600;
-      }
-      a[href="#/"]::before {
-        content: "";
-        width: 7px;
-        height: 7px;
-        background: var(--signal);
-        margin-right: 7px;
-        border-radius: 50%;
-      }
-      a:hover { color: var(--signal); }
-    }
-    button {
-      border-radius: 7px;
-      color: var(--text-primary);
-      border-color: var(--border-hairline);
-      background: var(--bg-surface);
-      &:hover { border-color: var(--border-strong); }
-    }
-    [aria-label="Open Stack Cart"] svg { color: var(--signal); }
-    [aria-label^="Change active"] span:first-child { background: var(--forest); box-shadow: none; }
+/* Atlas header & navigation rhythm — applied consistently across all routes */
+header {
+  background: var(--bg-page);
+  > div {
+    max-width: calc(var(--atlas-width) + 48px);
+    height: 64px;
   }
-  footer svg { color: var(--text-muted); }
 }
+footer svg { color: var(--text-muted); }
 .atlas {
   font-size: 14px;
   line-height: 1.52;

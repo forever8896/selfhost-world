@@ -272,4 +272,15 @@ describe('Hardware Pairing Engine (Eval Set >= 18 cases)', () => {
     const llama = cpuRecipes.find((r) => r.runtime === 'llamacpp')!;
     expect(llama.runCmd).toContain('-ngl 0');
   });
+
+  it('19: Non-Apple hardware never picks Apple-only MLX quantization when GGUF/FP quants exist', () => {
+    const cpuRes = evaluateModelPairing(model8b, cpu16, DEFAULT_PAIRING_PREFS);
+    expect(cpuRes.bestQuant.format.startsWith('MLX')).toBe(false);
+
+    const cudaRes = evaluateModelPairing(model8b, rtx4090, DEFAULT_PAIRING_PREFS);
+    expect(cudaRes.bestQuant.format.startsWith('MLX')).toBe(false);
+
+    const amdRes = evaluateModelPairing(model8b, amd7900, DEFAULT_PAIRING_PREFS);
+    expect(amdRes.bestQuant.format.startsWith('MLX')).toBe(false);
+  });
 });
