@@ -12,6 +12,7 @@
   --bg-page: #fbfbfa;
   --bg-surface: #ffffff;
   --bg-subtle: #f4f3ef;
+  --bg-code: #f5f4f0;
   --border-hairline: #e4e2da;
   --border-strong: #cbc8bc;
   --text-primary: #1a1a18;
@@ -25,6 +26,7 @@
   --bg-page: #111214;
   --bg-surface: #181a1e;
   --bg-subtle: #202329;
+  --bg-code: #14161a;
   --border-hairline: #2a2e36;
   --border-strong: #3c424e;
   --text-primary: #ecece7;
@@ -40,6 +42,7 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -47,4 +50,65 @@ body {
   min-height: 100vh;
   background-color: var(--bg-page);
   color: var(--text-primary);
+  overflow-x: clip;
+}
+
+/* Classic editorial link styling */
+.wiki-link {
+  color: var(--link-wiki);
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.wiki-link:hover {
+  color: var(--link-wiki-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Editorial card surface */
+.wiki-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.wiki-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Tabular numbers for VRAM, context, speed, specs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle horizontal scrollbar for modality tabs & code blocks */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--link-wiki);
+  outline-offset: 2px;
+}
+
+/* Custom range slider for hardware builder */
+input[type="range"].wiki-range {
+  accent-color: var(--link-wiki);
 }
