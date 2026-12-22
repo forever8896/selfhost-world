@@ -42,6 +42,12 @@ export function Footer() {
             Library ({ALL_MODELS.length})
           </a>
           <a
+            href="#/interface"
+            className="transition-colors hover:text-[var(--text-primary)] no-underline"
+          >
+            Interface Studio
+          </a>
+          <a
             href="#/hardware"
             className="transition-colors hover:text-[var(--text-primary)] no-underline"
           >

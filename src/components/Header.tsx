@@ -65,6 +65,7 @@ export function Header({ currentPath }: HeaderProps) {
       href: '#/library',
       match: (p: string) => p === '/library' || p.startsWith('/model/'),
     },
+    { label: 'Interface', href: '#/interface', match: (p: string) => p === '/interface' },
     {
       label: 'Learn',
       href: '#/guides',

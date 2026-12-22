@@ -23,6 +23,7 @@ import type { FitStatus } from '../types/hardware';
 import type { ModelEntry } from '../types/model';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import { useWiki } from '../context/WikiContext';
+import { getModelBenchmarks } from '../data/modelBenchmarks';
 import { evaluateQuantFit } from '../lib/pairing';
 import {
   findFittingAlternatives,
@@ -1018,6 +1019,64 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             <h2 className="border-b border-[var(--border-hairline)] pb-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Benchmarks &amp; Positioning
             </h2>
+            {(() => {
+              const bench = getModelBenchmarks(model.slug);
+              if (!bench) return null;
+              const dims = [
+                { label: 'General Quality', value: bench.scores.generalQuality, color: '#2563eb' },
+                { label: 'Coding', value: bench.scores.coding, color: '#10b981' },
+                { label: 'Reasoning', value: bench.scores.reasoning, color: '#f59e0b' },
+                { label: 'Multimodal / Creative', value: bench.scores.multimodalOrCreative, color: '#f43f5e' },
+                { label: 'Efficiency', value: bench.scores.efficiency, color: '#14b8a6' },
+              ].filter((d): d is { label: string; value: number; color: string } => d.value !== null);
+              return (
+                <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 sm:p-5">
+                  <h3 className="m-0 font-display text-base font-semibold text-[var(--text-primary)]">
+                    Capability Profile &amp; Published Benchmarks
+                  </h3>
+                  <p className="m-0 text-sm text-[var(--text-secondary)]">{bench.verdict}</p>
+                  <div className="space-y-2.5">
+                    {dims.map((d) => (
+                      <div key={d.label}>
+                        <div className="mb-1 flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
+                          <span>{d.label}</span>
+                          <span className="font-mono tabular-nums text-[var(--text-primary)]">{d.value}</span>
+                        </div>
+                        <div
+                          className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]"
+                          role="progressbar"
+                          aria-label={d.label}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={d.value}
+                        >
+                          <div
+                            className="h-full rounded-full transition-[width] duration-700 ease-out"
+                            style={{ width: `${d.value}%`, backgroundColor: d.color }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {bench.highlights.map((h) => (
+                      <div
+                        key={h.metric}
+                        className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3"
+                      >
+                        <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                          {h.metric}
+                        </div>
+                        <div className="mt-0.5 font-mono text-base font-semibold text-[var(--text-primary)]">
+                          {h.value}
+                        </div>
+                        <div className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">{h.note}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             <div className="max-w-[68ch] space-y-3.5 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
               {model.article.benchmarksAndPositioning.map((paragraph, idx) => (
                 <p key={idx} className="m-0">
