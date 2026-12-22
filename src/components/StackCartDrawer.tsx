@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ModelEntry } from '../types/model';
+import type { HostOS } from '../types/hardware';
 import { INTERFACE_CHOICES } from '../types/cart';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import {
@@ -23,6 +24,100 @@ import { useWiki } from '../context/WikiContext';
 import { FitBadge } from './FitBadge';
 import { CopyButton } from './CopyButton';
 import { getModalityMeta } from './formatters';
+
+const OS_OPTIONS: { id: HostOS; label: string }[] = [
+  { id: 'macos', label: 'macOS' },
+  { id: 'linux', label: 'Linux' },
+  { id: 'windows', label: 'Windows' },
+];
+
+const CMD_KEYWORDS = new Set([
+  'ollama',
+  'brew',
+  'winget',
+  'curl',
+  'uvx',
+  'pip',
+  'npm',
+  'python3',
+  'open',
+  'echo',
+  'command',
+  'sh',
+  'pull',
+  'install',
+  'serve',
+  'run',
+  'i',
+  'opencode',
+]);
+
+const MODEL_OR_PKG_TOKENS = new Set([
+  'faster-whisper',
+  'kokoro',
+  'soundfile',
+  'open-webui',
+  'opencode-ai',
+  'lm-studio',
+  'anythingllm',
+  'Ollama.Ollama',
+  '"LM',
+  'Studio"',
+  '"AnythingLLM"',
+  'http.server',
+]);
+
+function renderHighlightedCommand(command: string) {
+  const parts = command.split(/(\s+)/);
+  return parts.map((part, idx) => {
+    if (!part || /^\s+$/.test(part)) {
+      return <span key={idx}>{part}</span>;
+    }
+    if (part === '&&' || part === '||' || part === '|' || part === '&' || part === '>/dev/null') {
+      return (
+        <span key={idx} className="text-slate-500">
+          {part}
+        </span>
+      );
+    }
+    if (part.includes('http://') || part.includes('https://') || part.startsWith('OLLAMA_')) {
+      return (
+        <span key={idx} className="text-teal-300">
+          {part}
+        </span>
+      );
+    }
+    if (CMD_KEYWORDS.has(part)) {
+      return (
+        <span key={idx} className="font-medium text-sky-300">
+          {part}
+        </span>
+      );
+    }
+    if (
+      MODEL_OR_PKG_TOKENS.has(part) ||
+      (part.includes(':') && !part.startsWith('-'))
+    ) {
+      return (
+        <span key={idx} className="text-amber-300">
+          {part}
+        </span>
+      );
+    }
+    if (part.startsWith('-')) {
+      return (
+        <span key={idx} className="text-slate-400">
+          {part}
+        </span>
+      );
+    }
+    return (
+      <span key={idx} className="text-slate-200">
+        {part}
+      </span>
+    );
+  });
+}
 
 function downloadTextFile(content: string, filename: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
@@ -47,6 +142,7 @@ export function StackCartDrawer() {
     loadStackIntoCart,
     clearCart,
     hardware,
+    setHardware,
     prefs,
     pairingMap,
     setHardwareModalOpen,
@@ -107,27 +203,32 @@ export function StackCartDrawer() {
     >
       <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-gradient-to-r from-blue-500/[0.05] via-transparent to-teal-500/[0.04] px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--accent-cobalt)]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white shadow-xs shadow-blue-600/25">
               <Layers size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2
-                id="stack-cart-title"
-                className="m-0 truncate font-display text-base font-bold tracking-tight text-[var(--text-primary)]"
-              >
-                Stack Cart ({cartModels.length})
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2
+                  id="stack-cart-title"
+                  className="m-0 truncate font-display text-base font-bold tracking-tight text-[var(--text-primary)]"
+                >
+                  Stack Cart
+                </h2>
+                <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-blue-500/25 bg-blue-500/10 px-1.5 font-mono text-[11px] font-semibold text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300 tabular-nums">
+                  {cartModels.length}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setCartDrawerOpen(false);
                   setHardwareModalOpen(true);
                 }}
-                className="inline-flex max-w-full items-center gap-1 border-0 bg-transparent p-0 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--accent-cobalt)] cursor-pointer"
+                className="inline-flex max-w-full items-center gap-1 border-0 bg-transparent p-0 text-[11.5px] text-[var(--text-muted)] hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
               >
-                <Cpu size={11} className="shrink-0" aria-hidden="true" />
+                <Cpu size={11} className="shrink-0 text-emerald-500" aria-hidden="true" />
                 <span className="truncate font-mono">{hardware.shortName}</span>
               </button>
             </div>
@@ -254,7 +355,7 @@ export function StackCartDrawer() {
 
           {/* Choose Your Interface */}
           <section className="space-y-2.5">
-            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
               Choose Your Interface
             </h3>
             <div className="space-y-1.5" role="radiogroup" aria-label="Interaction interface">
@@ -267,18 +368,24 @@ export function StackCartDrawer() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setCartInterface(choice.id)}
-                    className={`flex w-full items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                    className={`flex w-full items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)]/8'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]'
+                        ? 'border-blue-500/60 bg-blue-500/[0.08] shadow-2xs dark:border-blue-400/55 dark:bg-blue-500/[0.14]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-blue-500/35 hover:bg-[var(--bg-surface)]'
                     }`}
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                        <span
+                          className={`text-xs font-semibold ${
+                            selected
+                              ? 'text-blue-700 dark:text-blue-300'
+                              : 'text-[var(--text-primary)]'
+                          }`}
+                        >
                           {choice.name}
                         </span>
-                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        <span className="rounded bg-teal-500/10 px-1.5 py-0.5 font-mono text-[10px] text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
                           {choice.localUrl}
                         </span>
                       </div>
@@ -287,9 +394,9 @@ export function StackCartDrawer() {
                       </p>
                     </div>
                     <span
-                      className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border ${
+                      className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                         selected
-                          ? 'border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)] text-white'
+                          ? 'border-emerald-500 bg-emerald-500 text-white shadow-2xs'
                           : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                       }`}
                       aria-hidden="true"
@@ -304,20 +411,57 @@ export function StackCartDrawer() {
 
           {/* Live 1-Command Setup & Interface Launcher */}
           <section className="space-y-2.5">
-            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-400">
               1-Command Setup &amp; Launcher
             </h3>
 
-            <div className="overflow-hidden rounded-xl border border-[#262b35] bg-[#0e1116] text-[#e6edf3]">
-              <div className="flex items-center justify-between gap-2 border-b border-[#21262d] bg-[#161b22] px-3 py-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-[#9da7b3]">
-                  <Terminal size={12} className="shrink-0" aria-hidden="true" />
-                  <span className="truncate">{bundle.scriptFilename}</span>
-                </span>
-                <CopyButton text={bundle.oneLineCommand} size="xs" />
+            <div className="ow-terminal-surface overflow-hidden rounded-xl text-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Terminal size={12} className="shrink-0 text-sky-400" aria-hidden="true" />
+                  <span className="truncate font-mono text-[10.5px] text-slate-300">
+                    {bundle.scriptFilename}
+                  </span>
+                </div>
+
+                {/* Live macOS | Linux | Windows OS Switcher */}
+                <div className="flex items-center gap-1.5">
+                  <div
+                    role="group"
+                    aria-label="Target operating system"
+                    className="inline-flex rounded-full border border-white/10 bg-black/35 p-0.5"
+                  >
+                    {OS_OPTIONS.map((opt) => {
+                      const activeOs = hardware.os === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={activeOs}
+                          onClick={() => setHardware({ ...hardware, os: opt.id })}
+                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-all cursor-pointer ${
+                            activeOs
+                              ? 'bg-blue-600 text-white shadow-2xs'
+                              : 'text-slate-400 hover:text-slate-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <CopyButton
+                    text={bundle.oneLineCommand}
+                    size="xs"
+                    className="!border-white/15 !bg-white/10 !text-slate-100 hover:!border-white/30 hover:!bg-white/15"
+                  />
+                </div>
               </div>
-              <pre className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-[#e6edf3]">
-                <code>{bundle.oneLineCommand}</code>
+              <pre className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-slate-100">
+                <code className="whitespace-pre-wrap break-words">
+                  <span className="mr-1.5 select-none font-bold text-emerald-400">$</span>
+                  {renderHighlightedCommand(bundle.oneLineCommand)}
+                </code>
               </pre>
             </div>
 
@@ -331,7 +475,7 @@ export function StackCartDrawer() {
                     'text/plain;charset=utf-8'
                   )
                 }
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+                className="ow-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
                 <Download size={13} aria-hidden="true" />
                 <span>Download Script</span>
@@ -347,7 +491,7 @@ export function StackCartDrawer() {
                       'text/html;charset=utf-8'
                     )
                   }
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)]/10 px-3.5 py-2 text-xs font-semibold text-[var(--accent-cobalt)] transition-colors hover:bg-[var(--accent-cobalt)]/15 cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-teal-500/35 bg-teal-500/12 px-3.5 py-2 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 dark:border-teal-400/35 dark:text-teal-300 cursor-pointer"
                 >
                   <Code2 size={13} aria-hidden="true" />
                   <span>Download local-ai.html</span>
@@ -355,14 +499,14 @@ export function StackCartDrawer() {
               ) : null}
             </div>
 
-            <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs text-[var(--text-secondary)]">
-              <ExternalLink size={12} className="shrink-0 text-[var(--accent-cobalt)]" aria-hidden="true" />
-              <span className="truncate">
-                Then open:{' '}
-                <strong className="font-mono font-semibold text-[var(--text-primary)]">
-                  {bundle.openTarget}
-                </strong>
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-teal-500/20 bg-teal-500/[0.06] px-3 py-2 text-xs text-[var(--text-secondary)] dark:border-teal-400/20 dark:bg-teal-500/[0.1]">
+              <span className="inline-flex shrink-0 items-center gap-1.5">
+                <ExternalLink size={12} className="shrink-0 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                <span>Then open:</span>
               </span>
+              <strong className="truncate rounded-md border border-teal-500/25 bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-700 dark:border-teal-400/30 dark:text-teal-300">
+                {bundle.openTarget}
+              </strong>
             </div>
           </section>
         </div>
@@ -380,7 +524,7 @@ export function StackCartDrawer() {
           <button
             type="button"
             onClick={() => setCartDrawerOpen(false)}
-            className="rounded-full bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+            className="ow-btn-primary rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
           >
             Done
           </button>
