@@ -8,6 +8,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HardwareModal } from './components/HardwareModal';
 import { SearchModal } from './components/SearchModal';
+import { StackCartDrawer } from './components/StackCartDrawer';
 import { ConciergeWidget } from './components/ConciergeWidget';
 import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/LibraryPage';
@@ -133,6 +134,7 @@ function RouterView() {
       <Footer />
       <HardwareModal />
       <SearchModal />
+      <StackCartDrawer />
       {route.path !== '/' ? <ConciergeWidget variant="floating" /> : null}
     </div>
   );
