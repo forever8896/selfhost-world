@@ -23,11 +23,15 @@ import {
   Search,
   Terminal,
   Trash2,
+  Lock,
+  Palette,
   X,
 } from 'lucide-react';
 import type { Modality, ModelEntry } from '../types/model';
 import type { FitStatus, HostOS } from '../types/hardware';
 import { INTERFACE_CHOICES, type InterfaceChoiceId } from '../types/cart';
+import { getModelBenchmarks } from '../data/modelBenchmarks';
+import { LiveWorkspacePreview } from '../components/LiveWorkspacePreview';
 import { ALL_MODELS, MODEL_BY_SLUG, getModelsByModality } from '../data/models';
 import { useWiki } from '../context/WikiContext';
 import {
@@ -698,6 +702,11 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             <CompassRose />
             <h1>The Open-Source <em>AI Atlas.</em></h1>
             <p>Find open models that fit your computer, build a stack and launch it with your interface in one command.</p>
+            <ul className="atlas-preview-promise" aria-label="What you can do locally">
+              <li style={{ ['--tone' as string]: 'var(--signal)' }}><Lock size={15} aria-hidden="true" />Private Chat &amp; Docs</li>
+              <li style={{ ['--tone' as string]: 'var(--forest)' }}><Code2 size={15} aria-hidden="true" />Autonomous Coding</li>
+              <li style={{ ['--tone' as string]: 'var(--ochre)' }}><Palette size={15} aria-hidden="true" />Offline Voice, Vision &amp; Art</li>
+            </ul>
           </div>
         </div>
         <div className="atlas-device">
@@ -809,6 +818,30 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       </div>
                       <h3><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
                       <p>{getPlainBlurb(model)}</p>
+                      {(() => {
+                        const sc = getModelBenchmarks(model.slug)?.scores;
+                        if (!sc) return null;
+                        const rows = ([
+                          ['Coding', sc.coding, 'var(--forest)'],
+                          ['Reasoning', sc.reasoning, 'var(--ochre)'],
+                          ['Creative', sc.multimodalOrCreative, 'var(--plum)'],
+                          ['Quality', sc.generalQuality, 'var(--signal)'],
+                          ['Speed', sc.efficiency, 'var(--signal)'],
+                        ] as Array<[string, number | null, string]>)
+                          .filter((r): r is [string, number, string] => r[1] !== null)
+                          .sort((a, b) => b[1] - a[1])
+                          .slice(0, 2);
+                        return (
+                          <div className="atlas-preview-bars" aria-label="Top capabilities">
+                            {rows.map(([label, value, color]) => (
+                              <div key={label} className="atlas-preview-bar" style={{ ['--tone' as string]: color }}>
+                                <span>{label} {value}</span>
+                                <i role="img" aria-label={`${label} ${value} out of 100`}><b style={{ width: `${value}%` }} /></i>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
                       <div className="atlas-fit">
                         <span className={fit.textClass}>
                           <span className={fit.dotClass} />{fit.label}
@@ -907,6 +940,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             }}>
               Build &amp; Preview Your Interface <ArrowRight size={16} />
             </a>
+            <LiveWorkspacePreview models={cartModels} interfaceId={cartInterface} hardware={hardware} pairingMap={pairingMap} />
             <div className="atlas-terminal">
               <div role="group" aria-label="Launch output">
                 <button type="button" aria-pressed={launchTab === 'setup'} onClick={() => setLaunchTab('setup')}>

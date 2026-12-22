@@ -1213,3 +1213,15 @@ footer svg { color: var(--text-muted); }
   .atlas *, .atlas button, .atlas-preset:hover { transition: none; animation: none; transform: none; }
   .atlas .atlas-disc { transform: translateX(-50%); }
 }
+
+/* Atlas live preview, promise strip and benchmark bars */
+.atlas-preview-promise { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 0; padding: 0; list-style: none; }
+.atlas-preview-promise li { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.atlas-preview-promise svg { color: var(--tone); flex: none; }
+.atlas-preview-bars { display: grid; gap: 7px; margin: 12px 0 2px; }
+.atlas-preview-bar { display: grid; gap: 3px; min-width: 0; }
+.atlas-preview-bar span { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.atlas-preview-bar i { display: block; height: 4px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+.atlas-preview-bar b { display: block; height: 100%; border-radius: 999px; background: var(--tone); }
+.atlas-preview-workspace { min-width: 0; max-width: 100%; }
+@media (max-width: 480px) { .atlas-preview-promise { flex-direction: column; } }
