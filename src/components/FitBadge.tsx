@@ -18,27 +18,27 @@ const STATUS_STYLES: Record<
 > = {
   'runs-great': {
     container:
-      'bg-emerald-500/[0.09] text-emerald-800 border-emerald-500/25 dark:bg-emerald-400/[0.11] dark:text-emerald-300 dark:border-emerald-400/25',
-    dot: 'bg-emerald-500 dark:bg-emerald-400',
-    ring: 'ring-emerald-500/25 dark:ring-emerald-400/25',
+      'bg-[var(--forest)]/[0.09] text-[var(--forest)] border-[var(--forest)]/25',
+    dot: 'bg-[var(--forest)]',
+    ring: 'ring-[var(--forest)]/25',
   },
   'tight-fit': {
     container:
-      'bg-amber-500/[0.10] text-amber-900 border-amber-500/30 dark:bg-amber-400/[0.11] dark:text-amber-300 dark:border-amber-400/25',
-    dot: 'bg-amber-500 dark:bg-amber-400',
-    ring: 'ring-amber-500/25 dark:ring-amber-400/25',
+      'bg-[var(--ochre)]/[0.10] text-[var(--ochre)] border-[var(--ochre)]/30',
+    dot: 'bg-[var(--ochre)]',
+    ring: 'ring-[var(--ochre)]/25',
   },
   'partial-offload': {
     container:
-      'bg-orange-500/[0.10] text-orange-900 border-orange-500/30 dark:bg-orange-400/[0.11] dark:text-orange-300 dark:border-orange-400/25',
-    dot: 'bg-orange-500 dark:bg-orange-400',
-    ring: 'ring-orange-500/25 dark:ring-orange-400/25',
+      'bg-[var(--signal)]/[0.10] text-[var(--signal)] border-[var(--signal)]/30',
+    dot: 'bg-[var(--signal)]',
+    ring: 'ring-[var(--signal)]/25',
   },
   'wont-fit': {
     container:
-      'bg-rose-500/[0.09] text-rose-800 border-rose-500/25 dark:bg-rose-400/[0.11] dark:text-rose-300 dark:border-rose-400/25',
-    dot: 'bg-rose-500 dark:bg-rose-400',
-    ring: 'ring-rose-500/25 dark:ring-rose-400/25',
+      'bg-[var(--plum)]/[0.09] text-[var(--plum)] border-[var(--plum)]/25',
+    dot: 'bg-[var(--plum)]',
+    ring: 'ring-[var(--plum)]/25',
   },
 };
 

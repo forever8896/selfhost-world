@@ -44,8 +44,8 @@ export function CopyButton({
     >
       {copied ? (
         <>
-          <Check size={12} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <span className="text-emerald-700 dark:text-emerald-300">Copied</span>
+          <Check size={12} className="text-[var(--forest)]" aria-hidden="true" />
+          <span className="text-[var(--forest)]">Copied</span>
         </>
       ) : (
         <>

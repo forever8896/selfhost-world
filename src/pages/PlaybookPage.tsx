@@ -108,13 +108,13 @@ function fitRank(status: FitStatus): number {
 function getStatusPill(status: FitStatus): { label: string; dotClass: string } {
   switch (status) {
     case 'runs-great':
-      return { label: 'Runs smoothly', dotClass: 'bg-emerald-500' };
+      return { label: 'Runs smoothly', dotClass: 'bg-[var(--forest)]' };
     case 'tight-fit':
-      return { label: 'Tight fit', dotClass: 'bg-amber-500' };
+      return { label: 'Tight fit', dotClass: 'bg-[var(--ochre)]' };
     case 'partial-offload':
-      return { label: 'Slower offload', dotClass: 'bg-amber-500' };
+      return { label: 'Slower offload', dotClass: 'bg-[var(--ochre)]' };
     case 'wont-fit':
-      return { label: 'Too large', dotClass: 'bg-rose-500' };
+      return { label: 'Too large', dotClass: 'bg-[var(--plum)]' };
   }
 }
 
@@ -213,19 +213,19 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
   const compatTone =
     compatStatus === 'runs-great' || compatStatus === 'tight-fit'
       ? {
-          wrap: 'border-emerald-500/25 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.09]',
-          iconColor: 'text-emerald-600 dark:text-emerald-400',
+          wrap: 'border-[var(--forest)]/25 bg-[var(--forest)]/[0.06]',
+          iconColor: 'text-[var(--forest)]',
           headline: `Ready for your ${friendlyDevice}`,
         }
       : compatStatus === 'partial-offload'
       ? {
-          wrap: 'border-amber-500/25 bg-amber-500/[0.06] dark:bg-amber-500/[0.09]',
-          iconColor: 'text-amber-600 dark:text-amber-400',
+          wrap: 'border-[var(--ochre)]/25 bg-[var(--ochre)]/[0.06]',
+          iconColor: 'text-[var(--ochre)]',
           headline: `Runs on your ${friendlyDevice} (slower offload)`,
         }
       : {
-          wrap: 'border-rose-500/25 bg-rose-500/[0.06] dark:bg-rose-500/[0.09]',
-          iconColor: 'text-rose-600 dark:text-rose-400',
+          wrap: 'border-[var(--plum)]/25 bg-[var(--plum)]/[0.06]',
+          iconColor: 'text-[var(--plum)]',
           headline: `Needs more memory than your ${friendlyDevice}`,
         };
 
@@ -260,8 +260,8 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
         <header className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {playbook.runsOnAlmostAnything ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--forest)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" aria-hidden="true" />
                 <span>Runs on almost any laptop</span>
               </span>
             ) : null}
@@ -275,7 +275,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
               {playbook.difficulty}
             </span>
 
-            <span className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/[0.08] px-2.5 py-1 text-[11px] font-semibold text-[var(--forest)]">
               Saves {playbook.monthlySavings}
             </span>
           </div>
@@ -421,7 +421,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full bg-[var(--forest)]/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--forest)]">
                         No Terminal Needed
                       </span>
                       <span className="text-xs text-[var(--text-muted)]">
@@ -468,17 +468,17 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                           {step.detail}
                         </p>
                         {step.command ? (
-                          <div className="mt-2.5 flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-black/10 bg-[#0c0c0f] px-3 py-2 text-zinc-100 dark:border-white/[0.1]">
+                          <div className="mt-2.5 flex items-center justify-between gap-2 overflow-hidden rounded-xl ow-terminal-surface px-3 py-2 text-[#ece8df]">
                             <div className="min-w-0 flex-1 overflow-x-auto thin-scrollbar">
-                              <code className="block whitespace-nowrap font-mono text-xs text-zinc-100">
-                                <span className="mr-1.5 select-none text-emerald-400">$</span>
+                              <code className="block whitespace-nowrap font-mono text-xs text-[#ece8df]">
+                                <span className="mr-1.5 select-none text-[var(--forest)]">$</span>
                                 {step.command}
                               </code>
                             </div>
                             <CopyButton
                               text={step.command}
                               size="xs"
-                              className="!border-white/15 !bg-white/[0.08] !text-zinc-100 hover:!bg-white/15 shrink-0"
+                              className="!border-white/15 !bg-white/[0.08] !text-[#ece8df] hover:!bg-white/15 shrink-0"
                             />
                           </div>
                         ) : null}
@@ -491,7 +491,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
           ) : (
             <div className="mt-4 space-y-3">
               {/* Sleek Dark macOS-Style Terminal Card */}
-              <div className="overflow-hidden rounded-2xl border border-black/10 bg-[#0c0c0f] text-zinc-100 shadow-md dark:border-white/[0.1]">
+              <div className="overflow-hidden rounded-2xl ow-terminal-surface text-[#ece8df] shadow-md">
                 {/* Window bar */}
                 <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.025] px-4 py-2.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -500,7 +500,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                       <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                       <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                     </div>
-                    <span className="truncate font-mono text-xs text-zinc-300">
+                    <span className="truncate font-mono text-xs text-[#d0cabd]">
                       {playbook.quickCli.label}
                     </span>
                   </div>
@@ -508,25 +508,25 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                     text={fullCliCommand}
                     label="Copy all"
                     size="xs"
-                    className="!border-white/15 !bg-white/[0.08] !text-zinc-100 hover:!border-white/25 hover:!bg-white/15 shrink-0"
+                    className="!border-white/15 !bg-white/[0.08] !text-[#ece8df] hover:!border-white/25 hover:!bg-white/15 shrink-0"
                   />
                 </div>
 
                 {/* Step 1: Install */}
                 <div className="border-b border-white/[0.07] px-4 py-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-zinc-400">
+                    <span className="font-mono text-[11px] text-[#a8a196]">
                       # 1. One-time install
                     </span>
                     <CopyButton
                       text={playbook.quickCli.installCmd}
                       size="xs"
-                      className="!border-white/15 !bg-white/[0.06] !text-zinc-200 hover:!bg-white/15 shrink-0"
+                      className="!border-white/15 !bg-white/[0.06] !text-[#e2ddd2] hover:!bg-white/15 shrink-0"
                     />
                   </div>
                   <div className="overflow-x-auto thin-scrollbar">
-                    <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-zinc-100">
-                      <span className="mr-2 select-none text-emerald-400">$</span>
+                    <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-[#ece8df]">
+                      <span className="mr-2 select-none text-[var(--forest)]">$</span>
                       {playbook.quickCli.installCmd}
                     </code>
                   </div>
@@ -535,18 +535,18 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 {/* Step 2: Run */}
                 <div className="px-4 py-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-zinc-400">
+                    <span className="font-mono text-[11px] text-[#a8a196]">
                       # 2. Run locally
                     </span>
                     <CopyButton
                       text={playbook.quickCli.runCmd}
                       size="xs"
-                      className="!border-white/15 !bg-white/[0.06] !text-zinc-200 hover:!bg-white/15 shrink-0"
+                      className="!border-white/15 !bg-white/[0.06] !text-[#e2ddd2] hover:!bg-white/15 shrink-0"
                     />
                   </div>
                   <div className="overflow-x-auto thin-scrollbar">
-                    <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-zinc-100">
-                      <span className="mr-2 select-none text-emerald-400">$</span>
+                    <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-[#ece8df]">
+                      <span className="mr-2 select-none text-[var(--forest)]">$</span>
                       {playbook.quickCli.runCmd}
                     </code>
                   </div>
@@ -585,7 +585,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                   key={idx}
                   className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xs"
                 >
-                  <p className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <p className="font-mono text-[11px] font-semibold text-[var(--forest)]">
                     0{idx + 1}
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
@@ -734,7 +734,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                       </p>
                     </div>
                     <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5 text-[11px]">
-                      <span className="truncate font-medium text-emerald-700 dark:text-emerald-400">
+                      <span className="truncate font-medium text-[var(--forest)]">
                         Saves {other.monthlySavings}
                       </span>
                       <ArrowRight

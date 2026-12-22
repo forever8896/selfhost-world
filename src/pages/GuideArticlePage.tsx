@@ -192,9 +192,9 @@ export function GuideArticlePage({ guide }: GuideArticlePageProps) {
                   <div
                     className={`flex items-start gap-3 rounded-lg border p-4 text-xs leading-relaxed ${
                       section.callout.kind === 'warning'
-                        ? 'border-amber-300 bg-amber-50/70 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200'
+                        ? 'border-[var(--ochre)]/30 bg-[var(--ochre)]/[0.07] text-[var(--text-primary)] dark:text-[var(--ochre)]'
                         : section.callout.kind === 'tip'
-                        ? 'border-emerald-300 bg-emerald-50/70 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/35 dark:text-emerald-200'
+                        ? 'border-[var(--forest)]/30 bg-[var(--forest)]/[0.07] text-[var(--text-primary)] dark:text-[var(--forest)]'
                         : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                     }`}
                   >

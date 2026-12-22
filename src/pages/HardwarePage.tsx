@@ -262,35 +262,35 @@ export function HardwarePage() {
 
             {/* 4 Clean Summary Tiles */}
             <dl className="m-0 grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/75 p-3.5 dark:border-emerald-800/70 dark:bg-emerald-950/35">
-                <dt className="text-[11px] font-medium text-emerald-900 dark:text-emerald-300">
+              <div className="rounded-xl border border-[var(--forest)]/20 bg-[var(--forest)]/[0.07] p-3.5">
+                <dt className="text-[11px] font-medium text-[var(--forest)]">
                   Runs Great
                 </dt>
-                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-emerald-800 dark:text-emerald-200">
+                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--forest)]">
                   {summary.counts['runs-great']}
                 </dd>
               </div>
-              <div className="rounded-xl border border-amber-200 bg-amber-50/75 p-3.5 dark:border-amber-800/70 dark:bg-amber-950/35">
-                <dt className="text-[11px] font-medium text-amber-900 dark:text-amber-300">
+              <div className="rounded-xl border border-[var(--ochre)]/20 bg-[var(--ochre)]/[0.07] p-3.5">
+                <dt className="text-[11px] font-medium text-[var(--ochre)]">
                   Tight Fit
                 </dt>
-                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-amber-800 dark:text-amber-200">
+                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--ochre)]">
                   {summary.counts['tight-fit']}
                 </dd>
               </div>
-              <div className="rounded-xl border border-orange-200 bg-orange-50/75 p-3.5 dark:border-orange-800/70 dark:bg-orange-950/35">
-                <dt className="text-[11px] font-medium text-orange-900 dark:text-orange-300">
+              <div className="rounded-xl border border-[var(--signal)]/20 bg-[var(--signal)]/[0.07] p-3.5">
+                <dt className="text-[11px] font-medium text-[var(--signal)]">
                   Partial Offload
                 </dt>
-                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-orange-800 dark:text-orange-200">
+                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--signal)]">
                   {summary.counts['partial-offload']}
                 </dd>
               </div>
-              <div className="rounded-xl border border-rose-200 bg-rose-50/75 p-3.5 dark:border-rose-800/70 dark:bg-rose-950/35">
-                <dt className="text-[11px] font-medium text-rose-900 dark:text-rose-300">
+              <div className="rounded-xl border border-[var(--plum)]/20 bg-[var(--plum)]/[0.07] p-3.5">
+                <dt className="text-[11px] font-medium text-[var(--plum)]">
                   Won&apos;t Fit
                 </dt>
-                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-rose-800 dark:text-rose-200">
+                <dd className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--plum)]">
                   {summary.counts['wont-fit']}
                 </dd>
               </div>

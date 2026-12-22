@@ -21,10 +21,10 @@ interface SearchResultItem {
 }
 
 const FIT_DOT_CLASS: Record<FitStatus, string> = {
-  'runs-great': 'bg-emerald-500',
-  'tight-fit': 'bg-amber-500',
-  'partial-offload': 'bg-orange-500',
-  'wont-fit': 'bg-rose-500',
+  'runs-great': 'bg-[var(--forest)]',
+  'tight-fit': 'bg-[var(--ochre)]',
+  'partial-offload': 'bg-[var(--signal)]',
+  'wont-fit': 'bg-[var(--plum)]',
 };
 
 const FIT_LABEL_SHORT: Record<FitStatus, string> = {
@@ -217,7 +217,7 @@ export function SearchModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 backdrop-blur-xs px-3 pt-12 sm:px-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#131210]/45 backdrop-blur-xs px-3 pt-12 sm:px-4 sm:pt-20"
       role="dialog"
       aria-modal="true"
       aria-label="Instant encyclopedia search"

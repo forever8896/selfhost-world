@@ -40,8 +40,8 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
             <span
               className={`font-mono text-[11px] font-medium tabular-nums ${
                 exceedsCeiling
-                  ? 'text-orange-700 dark:text-orange-400'
-                  : 'text-emerald-700 dark:text-emerald-400'
+                  ? 'text-[var(--signal)]'
+                  : 'text-[var(--forest)]'
               }`}
             >
               {exceedsCeiling ? `(${formatGb(deltaGb)} over)` : `(${formatGb(deltaGb)} free)`}
@@ -73,7 +73,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
             {weightsPct > 0 ? (
               <div
                 style={{ width: `${weightsPct}%` }}
-                className="h-full bg-[#2563eb] dark:bg-[#60a5fa] transition-all duration-300 ease-out"
+                className="h-full bg-[var(--ultra)] transition-all duration-300 ease-out"
                 title={`Model weights: ${formatGb(memory.weightsGb)}`}
               />
             ) : null}
@@ -104,7 +104,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
             <span
               className={`h-full w-[2px] rounded-full ${
                 exceedsCeiling
-                  ? 'bg-orange-600 shadow-[0_0_0_2px_rgba(234,88,12,0.18)] dark:bg-orange-400'
+                  ? 'bg-[var(--signal)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--signal)_20%,transparent)]'
                   : 'bg-[var(--text-primary)] shadow-[0_0_0_2px_rgba(255,255,255,0.6)] dark:shadow-[0_0_0_2px_rgba(14,16,19,0.75)]'
               }`}
             />
@@ -118,7 +118,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
       {/* Plain-English uncluttered legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#2563eb] dark:bg-[#60a5fa]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-[var(--ultra)]" aria-hidden="true" />
           <span>Model weights</span>
           <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
             {formatGb(memory.weightsGb)}
@@ -126,7 +126,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
         </span>
         {memory.kvCacheGb > 0 ? (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#d97706] dark:bg-[#fbbf24]" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-[var(--ochre)]" aria-hidden="true" />
             <span>Chat memory ({formatContext(memory.effectiveContext)})</span>
             <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
               {formatGb(memory.kvCacheGb)}
@@ -134,7 +134,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#64748b] dark:bg-[#94a3b8]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-[var(--text-muted)]" aria-hidden="true" />
           <span>Overhead</span>
           <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
             {formatGb(memory.overheadGb)}
@@ -144,7 +144,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
           <span className="inline-flex items-center gap-1.5">
             <span
               className={`h-3 w-[2px] rounded-full ${
-                exceedsCeiling ? 'bg-orange-600 dark:bg-orange-400' : 'bg-[var(--text-primary)]'
+                exceedsCeiling ? 'bg-[var(--signal)]' : 'bg-[var(--text-primary)]'
               }`}
               aria-hidden="true"
             />

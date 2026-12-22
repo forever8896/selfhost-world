@@ -209,7 +209,7 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium ${
                   result.mode === 'webgpu-llm'
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700/70 dark:bg-emerald-950/45 dark:text-emerald-200'
+                    ? 'border-[var(--forest)]/30 bg-[var(--forest)]/[0.07] text-[var(--forest)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -267,7 +267,7 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
           ) : null}
 
           {llmError ? (
-            <p className="m-0 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200">
+            <p className="m-0 rounded-lg border border-[var(--ochre)]/30 bg-[var(--ochre)]/[0.07] px-3 py-2 text-xs text-[var(--ochre)]">
               {llmError}
             </p>
           ) : null}
@@ -332,7 +332,7 @@ function ConciergePanel({ compact = false, onNavigate }: ConciergePanelProps) {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       {pb.runsOnAlmostAnything ? (
-                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/45 dark:text-emerald-200">
+                        <span className="rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/[0.07] px-2 py-0.5 text-[10px] font-medium text-[var(--forest)]">
                           Runs on almost any laptop
                         </span>
                       ) : (
@@ -477,7 +477,7 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
     <>
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-end bg-black/35 backdrop-blur-xs p-3 sm:p-5"
+          className="fixed inset-0 z-50 flex items-end justify-end bg-[#131210]/35 backdrop-blur-xs p-3 sm:p-5"
           role="dialog"
           aria-modal="true"
           aria-label="OpenWeights AI Guide"
