@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
   ChevronDown,
+  ClipboardPaste,
+  Copy,
   HelpCircle,
   Loader2,
   Radar,
@@ -12,8 +14,11 @@ import {
 import type { HostOS } from '../types/hardware';
 import { useWiki } from '../context/WikiContext';
 import { getPresetById } from '../lib/hardwarePresets';
-import { getExactProbeCommand, parseExactHardwareOutput } from '../lib/detectHardware';
-import { CopyButton } from './CopyButton';
+import {
+  getExactProbeCommand,
+  parseExactHardwareReceipt,
+  type ExactProbeReceipt,
+} from '../lib/detectHardware';
 import { OS_LABELS } from './formatters';
 import { HardwareIllustration, type HardwareIllustrationFamily } from './VisualGraphics';
 
@@ -148,9 +153,13 @@ export function DeviceWizard() {
   const [probeOpen, setProbeOpen] = useState(false);
   const [probeInput, setProbeInput] = useState('');
   const [probeError, setProbeError] = useState('');
+  const [probeTab, setProbeTab] = useState<HostOS | null>(null);
+  const [probeCopied, setProbeCopied] = useState(false);
+  const [receipt, setReceipt] = useState<ExactProbeReceipt | null>(null);
 
   const detectedOs: HostOS = detectionResult?.signals.os ?? hardware.os;
-  const probeInfo = getExactProbeCommand(detectedOs);
+  const activeProbeOs: HostOS = probeTab ?? detectedOs;
+  const probeInfo = getExactProbeCommand(activeProbeOs);
   const friendlyLabel = FRIENDLY_BADGE_LABELS[hardware.id] ?? hardware.shortName;
 
   // Preserve the visitor's real detected OS whenever choosing non-Apple presets
@@ -166,14 +175,15 @@ export function DeviceWizard() {
     setShowHelp(false);
     setProbeOpen(false);
     setProbeError('');
+    setReceipt(null);
     confirmHardware(nextProfile);
   };
 
-  const handleApplyProbe = () => {
-    const parsed = parseExactHardwareOutput(probeInput, detectedOs);
+  const applyProbeText = (text: string) => {
+    const parsed = parseExactHardwareReceipt(text, activeProbeOs);
     if (!parsed) {
       setProbeError(
-        'Could not recognize that output. Try pasting the full result of the command above (or something like "M4 Pro 48GB" or "RTX 4080 16GB").'
+        'Could not recognize that output. Run the command above and paste the full result (or type something like "M4 Pro 48GB" or "RTX 4080 16GB").'
       );
       return;
     }
@@ -183,8 +193,53 @@ export function DeviceWizard() {
     setShowExactPicker(false);
     setForceChooser(false);
     setShowHelp(false);
-    confirmHardware(parsed);
+    setReceipt(parsed);
+    confirmHardware(parsed.profile);
   };
+
+  const handleApplyProbe = () => applyProbeText(probeInput);
+
+  const handleCopyProbe = () => {
+    void navigator.clipboard
+      ?.writeText(probeInfo.command)
+      .then(() => {
+        setProbeCopied(true);
+        window.setTimeout(() => setProbeCopied(false), 1800);
+      })
+      .catch(() => setProbeError('Copy was blocked by your browser. Select the command and copy it manually.'));
+  };
+
+  const handlePasteFromClipboard = () => {
+    if (!navigator.clipboard?.readText) {
+      setProbeError('Your browser does not allow clipboard reads. Click the box below and press Ctrl+V (or Cmd+V).');
+      return;
+    }
+    navigator.clipboard
+      .readText()
+      .then((text) => {
+        setProbeInput(text);
+        applyProbeText(text);
+      })
+      .catch(() =>
+        setProbeError('Clipboard access was blocked. Click the box below and press Ctrl+V (or Cmd+V).')
+      );
+  };
+
+  // Instant magic: Ctrl+V / Cmd+V anywhere on the page while the exact panel is open
+  useEffect(() => {
+    if (!probeOpen) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.tagName?.toLowerCase() === 'textarea' || el?.tagName?.toLowerCase() === 'input') return;
+      const text = e.clipboardData?.getData('text') ?? '';
+      if (!text.trim()) return;
+      setProbeInput(text);
+      applyProbeText(text);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probeOpen, activeProbeOs]);
 
   const handleFamilyTap = (card: (typeof FAMILY_CARDS)[number]) => {
     if (card.instantPresetId) {
@@ -222,7 +277,7 @@ export function DeviceWizard() {
       >
         <span className="inline-flex min-w-0 items-center gap-1.5">
           <Terminal size={12} className="shrink-0 text-[var(--accent-cobalt)]" aria-hidden="true" />
-          <span className="truncate">Want 100% exact specs? Run a 1-second check</span>
+          <span className="truncate">Option B: Exact hardware auto-sync (copy, run, paste)</span>
         </span>
         <ChevronDown
           size={13}
@@ -232,59 +287,152 @@ export function DeviceWizard() {
       </button>
 
       {probeOpen ? (
-        <div className="space-y-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3">
-          <div className="space-y-1">
-            <p className="m-0 text-[11px] font-medium text-[var(--text-secondary)]">
-              1. Run this in {probeInfo.label}:
-            </p>
+        <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="m-0 text-[11px] font-semibold text-[var(--text-primary)]">1. Copy and run</p>
+              <div role="tablist" aria-label="Operating system" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
+                {(['macos', 'linux', 'windows'] as HostOS[]).map((os) => (
+                  <button
+                    key={os}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeProbeOs === os}
+                    onClick={() => {
+                      setProbeTab(os);
+                      setProbeCopied(false);
+                    }}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      activeProbeOs === os
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {OS_LABELS[os]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-code)] px-2.5 py-1.5">
               <code className="thin-scrollbar min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-[var(--text-primary)]">
                 {probeInfo.command}
               </code>
-              <CopyButton text={probeInfo.command} size="xs" />
             </div>
+            <button
+              type="button"
+              onClick={handleCopyProbe}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+            >
+              {probeCopied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+              {probeCopied ? 'Copied' : 'Copy Probe Command'}
+            </button>
+            <p className="m-0 text-[11px] text-[var(--text-muted)]">
+              Run in terminal ({probeInfo.label}). It copies your exact specs automatically. Then press Ctrl+V (or Cmd+V) below.
+            </p>
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="exact-probe-input"
-              className="block text-[11px] font-medium text-[var(--text-secondary)]"
+              className="block text-[11px] font-semibold text-[var(--text-primary)]"
             >
-              2. Paste the output here (or type e.g. <span className="font-mono">M4 Pro 48GB</span> or{' '}
-              <span className="font-mono">RTX 4080 16GB</span>):
+              2. Paste your specs
             </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <textarea
-                id="exact-probe-input"
-                rows={2}
-                value={probeInput}
-                onChange={(e) => {
-                  setProbeInput(e.target.value);
-                  if (probeError) setProbeError('');
-                }}
-                placeholder={
-                  detectedOs === 'macos'
-                    ? 'Apple M3 Max\n68719476736'
-                    : 'NVIDIA GeForce RTX 4090, 24564 MiB'
-                }
-                className="min-w-0 flex-1 resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-cobalt)] focus:outline-none"
-              />
+            <textarea
+              id="exact-probe-input"
+              rows={3}
+              value={probeInput}
+              onChange={(e) => {
+                setProbeInput(e.target.value);
+                if (probeError) setProbeError('');
+              }}
+              onPaste={(e) => {
+                const text = e.clipboardData.getData('text');
+                if (!text.trim()) return;
+                e.preventDefault();
+                setProbeInput(text);
+                applyProbeText(text);
+              }}
+              placeholder="Press Ctrl+V (or Cmd+V) here, or type e.g. M4 Pro 48GB or RTX 4080 16GB"
+              className="block w-full min-w-0 resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-cobalt)] focus:outline-none"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handlePasteFromClipboard}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+              >
+                <ClipboardPaste size={12} aria-hidden="true" />
+                Paste from Clipboard
+              </button>
               <button
                 type="button"
                 onClick={handleApplyProbe}
-                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+                disabled={!probeInput.trim()}
+                className="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
-                Apply Exact Specs
+                Apply typed text
               </button>
             </div>
             {probeError ? (
-              <p className="m-0 text-[11px] text-rose-700 dark:text-rose-300">{probeError}</p>
+              <p className="m-0 text-[11px] text-rose-700 dark:text-rose-300" role="alert">
+                {probeError}
+              </p>
             ) : null}
           </div>
         </div>
       ) : null}
     </div>
   );
+
+  const receiptCard = receipt ? (
+    <div
+      className="ow-animate-in w-full max-w-xl overflow-hidden rounded-2xl border border-emerald-300/80 bg-[var(--bg-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:border-emerald-700/60"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-emerald-200/70 bg-[color-mix(in_srgb,var(--accent-emerald)_10%,transparent)] px-3.5 py-2 dark:border-emerald-800/50">
+        <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-emerald)] text-white" aria-hidden="true">
+            <Check size={12} strokeWidth={3} />
+          </span>
+          <span className="truncate">Hardware Verified · 100% Exact</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setReceipt(null);
+            setProbeInput('');
+            setProbeOpen(true);
+            setForceChooser(true);
+            resetHardwareConfirmation();
+          }}
+          className="shrink-0 text-xs font-medium text-[var(--accent-cobalt)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
+        >
+          Re-scan
+        </button>
+      </div>
+      <dl className="m-0 grid grid-cols-2 gap-px bg-[var(--border-hairline)] text-[11px]">
+        {[
+          ['OS', receipt.summary.osLabel],
+          ['GPU / Chip', receipt.summary.gpuLabel],
+          ['RAM', receipt.summary.ramLabel],
+          ['Engine Backend', receipt.summary.backendLabel],
+          ...(receipt.summary.cpuLabel ? [['CPU', receipt.summary.cpuLabel]] : []),
+        ].map(([k, v]) => (
+          <div key={k} className="min-w-0 bg-[var(--bg-surface)] px-3.5 py-2">
+            <dt className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{k}</dt>
+            <dd className="m-0 truncate font-mono text-xs font-semibold text-[var(--text-primary)]" title={v}>
+              {v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="m-0 px-3.5 py-2 text-[11px] text-[var(--text-secondary)]">
+        54 models &amp; 5 stacks calibrated to your machine.
+      </p>
+    </div>
+  ) : null;
 
   // Compact real browser telemetry readout strip
   const telemetryStrip = detectionResult ? (
@@ -327,6 +475,7 @@ export function DeviceWizard() {
   if (hardwareConfirmed) {
     return (
       <div className="ow-animate-in w-full max-w-full space-y-2">
+        {receiptCard}
         <div
           className="flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-emerald-200/80 bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-emerald-800/60 sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full sm:py-1.5 sm:pl-2.5 sm:pr-3.5"
           role="status"
@@ -356,6 +505,7 @@ export function DeviceWizard() {
                 setShowExactPicker(false);
                 setForceChooser(true);
                 setShowHelp(false);
+                setReceipt(null);
                 resetHardwareConfirmation();
               }}
               className="font-medium text-[var(--accent-cobalt)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"

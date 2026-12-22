@@ -350,10 +350,8 @@ export function WikiProvider({ children }: { children: ReactNode }) {
         setHardwareConfirmedState(true);
         writeJson(STORAGE_KEYS.hardwareConfirmed, true);
       } else {
-        if (result.certaintyMode === 'needs-ram' && result.detectedFamily === 'apple') {
-          setHardwareState(result.profile);
-          writeJson(STORAGE_KEYS.hardware, result.profile);
-        }
+        setHardwareState(result.profile);
+        writeJson(STORAGE_KEYS.hardware, result.profile);
         setHardwareConfirmedState(false);
         writeJson(STORAGE_KEYS.hardwareConfirmed, false);
       }
@@ -378,9 +376,11 @@ export function WikiProvider({ children }: { children: ReactNode }) {
           writeJson(STORAGE_KEYS.hardware, result.profile);
           setHardwareConfirmedState(true);
           writeJson(STORAGE_KEYS.hardwareConfirmed, true);
-        } else if (result.certaintyMode === 'needs-ram' && result.detectedFamily === 'apple') {
+        } else {
+          // Always show the visitor's REAL detected OS/profile on first load (Linux never sees "Mac 16 GB")
           setHardwareState(result.profile);
           writeJson(STORAGE_KEYS.hardware, result.profile);
+          setHardwareConfirmedState(false);
         }
       })
       .catch(() => {
