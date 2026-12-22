@@ -9,31 +9,61 @@
 }
 
 :root {
-  --bg-page: #fbfbfa;
+  /* Warm Archival Light Mode — Stripe Press × Monocle × Modern Britannica */
+  --bg-page: #faf8f3;
   --bg-surface: #ffffff;
-  --bg-subtle: #f4f3ef;
-  --bg-code: #f5f4f0;
-  --border-hairline: #e4e2da;
-  --border-strong: #cbc8bc;
-  --text-primary: #1a1a18;
-  --text-secondary: #54544c;
-  --text-muted: #76756b;
-  --link-wiki: #1a4b9c;
-  --link-wiki-hover: #133875;
+  --bg-subtle: #f3efe6;
+  --bg-code: #f5f2ea;
+  --border-hairline: #e6e1d6;
+  --border-strong: #cfc8b8;
+  --text-primary: #181613;
+  --text-secondary: #524e46;
+  --text-muted: #787368;
+  --link-wiki: #1d4ed8;
+  --link-wiki-hover: #1e3a8a;
+
+  /* Editorial accents */
+  --accent-cobalt: #1d4ed8;
+  --accent-emerald: #157347;
+  --accent-ochre: #b45309;
+
+  /* Refined soft elevation & warm archival parchment wash */
+  --shadow-card: 0 1px 2px rgba(24, 22, 18, 0.04), 0 10px 28px -16px rgba(24, 22, 18, 0.10);
+  --shadow-card-hover: 0 3px 8px rgba(24, 22, 18, 0.06), 0 16px 36px -16px rgba(24, 22, 18, 0.15);
+  --hero-wash: radial-gradient(
+    ellipse 90% 62% at 50% 0%,
+    rgba(217, 198, 165, 0.24) 0%,
+    rgba(217, 198, 165, 0.08) 48%,
+    rgba(250, 248, 243, 0) 78%
+  );
 }
 
 .dark {
-  --bg-page: #111214;
-  --bg-surface: #181a1e;
-  --bg-subtle: #202329;
-  --bg-code: #14161a;
-  --border-hairline: #2a2e36;
-  --border-strong: #3c424e;
-  --text-primary: #ecece7;
-  --text-secondary: #a8abb2;
-  --text-muted: #7c818c;
+  /* Obsidian Editorial Dark Mode */
+  --bg-page: #0e1013;
+  --bg-surface: #15181e;
+  --bg-subtle: #1c2028;
+  --bg-code: #111419;
+  --border-hairline: #262b35;
+  --border-strong: #394150;
+  --text-primary: #f2efe8;
+  --text-secondary: #a7aab3;
+  --text-muted: #7e8390;
   --link-wiki: #6da3f8;
   --link-wiki-hover: #93bbfa;
+
+  --accent-cobalt: #6da3f8;
+  --accent-emerald: #34d399;
+  --accent-ochre: #f59e0b;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 12px 30px -16px rgba(0, 0, 0, 0.58);
+  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.38), 0 20px 42px -18px rgba(0, 0, 0, 0.72);
+  --hero-wash: radial-gradient(
+    ellipse 88% 58% at 50% 0%,
+    rgba(196, 174, 138, 0.08) 0%,
+    rgba(196, 174, 138, 0.025) 48%,
+    rgba(14, 16, 19, 0) 78%
+  );
 }
 
 html {
@@ -53,23 +83,54 @@ body {
   overflow-x: clip;
 }
 
+/* Warm top archival parchment wash for editorial hero */
+.editorial-hero-wash {
+  background-image: var(--hero-wash);
+  background-repeat: no-repeat;
+}
+
+/* Newsreader display typography */
+.editorial-headline {
+  font-family: var(--font-serif);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
 /* Classic editorial link styling */
 .wiki-link {
   color: var(--link-wiki);
   text-decoration: none;
-  transition: color 120ms ease;
+  transition: color 150ms ease;
 }
 
 .wiki-link:hover {
   color: var(--link-wiki-hover);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 
-/* Editorial card surface */
+/* Elevated editorial card surface */
+.editorial-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease,
+    background-color 200ms ease;
+}
+
+.editorial-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* Base encyclopedia surfaces (shared across all routes) */
 .wiki-surface {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
 }
 
 .wiki-subtle {
@@ -77,12 +138,12 @@ body {
   border: 1px solid var(--border-hairline);
 }
 
-/* Tabular numbers for VRAM, context, speed, specs */
+/* Tabular numbers for memory, context, speed, specs */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle horizontal scrollbar for modality tabs & code blocks */
+/* Subtle horizontal scrollbar for tabs & code blocks */
 .thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
