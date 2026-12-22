@@ -8,6 +8,7 @@ import { Footer } from './components/Footer';
 import { HardwareModal } from './components/HardwareModal';
 import { SearchModal } from './components/SearchModal';
 import { HomePage } from './pages/HomePage';
+import { LibraryPage } from './pages/LibraryPage';
 import { ModelArticlePage } from './pages/ModelArticlePage';
 import { HardwarePage } from './pages/HardwarePage';
 import { ComparePage } from './pages/ComparePage';
@@ -63,6 +64,14 @@ function RouterView() {
       ? (modParam as Modality)
       : 'all';
     pageContent = <HomePage initialTag={tag} initialModality={initialModality} />;
+  } else if (route.path === '/library') {
+    const tag = route.query.get('tag') ?? '';
+    const modParam = route.query.get('modality') ?? 'all';
+    const initialModality: Modality | 'all' = VALID_MODALITIES.has(modParam)
+      ? (modParam as Modality)
+      : 'all';
+    pageTitle = 'Model Library — OpenWeights Wiki';
+    pageContent = <LibraryPage initialTag={tag} initialModality={initialModality} />;
   } else if (route.path.startsWith('/model/')) {
     const slug = decodeURIComponent(route.path.slice('/model/'.length));
     const model = getModelBySlug(slug);
