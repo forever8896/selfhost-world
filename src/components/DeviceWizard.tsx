@@ -7,9 +7,14 @@ import {
   Loader2,
   Radar,
   Smartphone,
+  Terminal,
 } from 'lucide-react';
+import type { HostOS } from '../types/hardware';
 import { useWiki } from '../context/WikiContext';
 import { getPresetById } from '../lib/hardwarePresets';
+import { getExactProbeCommand, parseExactHardwareOutput } from '../lib/detectHardware';
+import { CopyButton } from './CopyButton';
+import { OS_LABELS } from './formatters';
 import { HardwareIllustration, type HardwareIllustrationFamily } from './VisualGraphics';
 
 interface ChoiceOption {
@@ -18,7 +23,6 @@ interface ChoiceOption {
   sub?: string;
 }
 
-// Kid-friendly 1-tap tiers (zero VRAM / CUDA / unified-memory jargon)
 const MAC_SIMPLE_TIERS: ChoiceOption[] = [
   { label: 'Standard (8–16 GB)', presetId: 'apple-m2-16gb', sub: 'Everyday Air or base Pro' },
   { label: 'Upgraded (24–36 GB)', presetId: 'apple-m4-pro-24gb', sub: 'MacBook Pro / Mini upgrade' },
@@ -68,27 +72,36 @@ const FAMILY_CARDS: {
   title: string;
   subtitle: string;
   instantPresetId?: string;
+  accentClass: string;
 }[] = [
   {
     id: 'cpu',
     title: 'Basic Laptop',
     subtitle: 'Everyday school or work laptop',
     instantPresetId: 'cpu-laptop-16gb',
+    accentClass:
+      'hover:border-amber-400/70 hover:bg-amber-50/40 dark:hover:border-amber-500/50 dark:hover:bg-amber-950/20',
   },
   {
     id: 'apple',
     title: 'Modern Mac',
     subtitle: 'MacBook Air, Pro, Mini, or Studio',
+    accentClass:
+      'hover:border-blue-400/70 hover:bg-blue-50/40 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/20',
   },
   {
     id: 'nvidia',
     title: 'Gaming PC',
     subtitle: 'Desktop or laptop with a graphics card',
+    accentClass:
+      'hover:border-emerald-400/70 hover:bg-emerald-50/40 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-950/20',
   },
   {
     id: 'amd',
     title: 'Heavy Workstation',
     subtitle: 'Multi-GPU rig, AMD Strix, or 64–512 GB workstation',
+    accentClass:
+      'hover:border-indigo-400/70 hover:bg-indigo-50/40 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-950/20',
   },
 ];
 
@@ -132,17 +145,45 @@ export function DeviceWizard() {
   const [showExactPicker, setShowExactPicker] = useState(false);
   const [forceChooser, setForceChooser] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [probeOpen, setProbeOpen] = useState(false);
+  const [probeInput, setProbeInput] = useState('');
+  const [probeError, setProbeError] = useState('');
 
+  const detectedOs: HostOS = detectionResult?.signals.os ?? hardware.os;
+  const probeInfo = getExactProbeCommand(detectedOs);
   const friendlyLabel = FRIENDLY_BADGE_LABELS[hardware.id] ?? hardware.shortName;
 
+  // Preserve the visitor's real detected OS whenever choosing non-Apple presets
   const handleConfirmPreset = (presetId: string) => {
     const preset = getPresetById(presetId);
     if (!preset) return;
+    const realOs = detectionResult?.signals.os;
+    const nextProfile =
+      realOs && preset.category !== 'apple-silicon' ? { ...preset, os: realOs } : preset;
     setSelectedFamily(null);
     setShowExactPicker(false);
     setForceChooser(false);
     setShowHelp(false);
-    confirmHardware(preset);
+    setProbeOpen(false);
+    setProbeError('');
+    confirmHardware(nextProfile);
+  };
+
+  const handleApplyProbe = () => {
+    const parsed = parseExactHardwareOutput(probeInput, detectedOs);
+    if (!parsed) {
+      setProbeError(
+        'Could not recognize that output. Try pasting the full result of the command above (or something like "M4 Pro 48GB" or "RTX 4080 16GB").'
+      );
+      return;
+    }
+    setProbeError('');
+    setProbeOpen(false);
+    setSelectedFamily(null);
+    setShowExactPicker(false);
+    setForceChooser(false);
+    setShowHelp(false);
+    confirmHardware(parsed);
   };
 
   const handleFamilyTap = (card: (typeof FAMILY_CARDS)[number]) => {
@@ -168,58 +209,171 @@ export function DeviceWizard() {
     </button>
   );
 
-  // Compact verified status pill bar when hardware is confirmed
+  const exactProbePanel = (
+    <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
+      <button
+        type="button"
+        onClick={() => {
+          setProbeOpen((v) => !v);
+          setProbeError('');
+        }}
+        aria-expanded={probeOpen}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--text-primary)] cursor-pointer"
+      >
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Terminal size={12} className="shrink-0 text-[var(--accent-cobalt)]" aria-hidden="true" />
+          <span className="truncate">Want 100% exact specs? Run a 1-second check</span>
+        </span>
+        <ChevronDown
+          size={13}
+          className={`shrink-0 transition-transform duration-200 ${probeOpen ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {probeOpen ? (
+        <div className="space-y-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3">
+          <div className="space-y-1">
+            <p className="m-0 text-[11px] font-medium text-[var(--text-secondary)]">
+              1. Run this in {probeInfo.label}:
+            </p>
+            <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-code)] px-2.5 py-1.5">
+              <code className="thin-scrollbar min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-[var(--text-primary)]">
+                {probeInfo.command}
+              </code>
+              <CopyButton text={probeInfo.command} size="xs" />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="exact-probe-input"
+              className="block text-[11px] font-medium text-[var(--text-secondary)]"
+            >
+              2. Paste the output here (or type e.g. <span className="font-mono">M4 Pro 48GB</span> or{' '}
+              <span className="font-mono">RTX 4080 16GB</span>):
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <textarea
+                id="exact-probe-input"
+                rows={2}
+                value={probeInput}
+                onChange={(e) => {
+                  setProbeInput(e.target.value);
+                  if (probeError) setProbeError('');
+                }}
+                placeholder={
+                  detectedOs === 'macos'
+                    ? 'Apple M3 Max\n68719476736'
+                    : 'NVIDIA GeForce RTX 4090, 24564 MiB'
+                }
+                className="min-w-0 flex-1 resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-cobalt)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleApplyProbe}
+                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+              >
+                Apply Exact Specs
+              </button>
+            </div>
+            {probeError ? (
+              <p className="m-0 text-[11px] text-rose-700 dark:text-rose-300">{probeError}</p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  // Compact real browser telemetry readout strip
+  const telemetryStrip = detectionResult ? (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]/90 px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+      <span>
+        OS:{' '}
+        <strong className="font-mono font-semibold text-[var(--text-primary)]">
+          {OS_LABELS[detectionResult.signals.os]}
+        </strong>
+      </span>
+      <span className="truncate max-w-[220px]" title={detectionResult.signals.gpuRenderer || 'Hidden by browser'}>
+        GPU:{' '}
+        <strong className="font-mono font-semibold text-[var(--text-primary)]">
+          {detectionResult.signals.gpuRenderer || 'Hidden'}
+        </strong>
+      </span>
+      {detectionResult.signals.hardwareConcurrency ? (
+        <span>
+          CPU:{' '}
+          <strong className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+            {detectionResult.signals.hardwareConcurrency} cores
+          </strong>
+        </span>
+      ) : null}
+      <span>
+        WebGPU:{' '}
+        <strong className="font-mono font-semibold text-[var(--text-primary)]">
+          {detectionResult.signals.webgpuAvailable ? 'Ready' : 'Off'}
+        </strong>
+      </span>
+      {detectionResult.certaintyMode !== 'confirmed' ? (
+        <span className="w-full text-[10.5px] text-[var(--text-muted)]">
+          Browser privacy hides exact total RAM/VRAM — tap your tier or run the 1-second check below.
+        </span>
+      ) : null}
+    </div>
+  ) : null;
+
+  // Compact verified emerald status bar when hardware is confirmed
   if (hardwareConfirmed) {
     return (
-      <div
-        className="ow-animate-in flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full sm:py-1.5 sm:pl-2.5 sm:pr-3.5"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--accent-emerald)_14%,transparent)] text-[var(--accent-emerald)]"
-            aria-hidden="true"
-          >
-            <Check size={12} strokeWidth={2.8} />
-          </span>
-          <span className="truncate text-xs text-[var(--text-secondary)]">
-            Matched to your{' '}
-            <strong className="font-semibold text-[var(--text-primary)]">{friendlyLabel}</strong>
-          </span>
+      <div className="ow-animate-in w-full max-w-full space-y-2">
+        <div
+          className="flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-emerald-200/80 bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-emerald-800/60 sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full sm:py-1.5 sm:pl-2.5 sm:pr-3.5"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--accent-emerald)_14%,transparent)] text-[var(--accent-emerald)]"
+              aria-hidden="true"
+            >
+              <Check size={12} strokeWidth={2.8} />
+            </span>
+            <span className="truncate text-xs text-[var(--text-secondary)]">
+              <strong className="font-semibold text-[var(--text-primary)]">{friendlyLabel}</strong>
+              <span className="ml-1.5 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                {OS_LABELS[hardware.os]}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2.5 text-xs">
+            <span className="hidden h-3.5 w-px bg-[var(--border-hairline)] sm:block" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedFamily(null);
+                setShowExactPicker(false);
+                setForceChooser(true);
+                setShowHelp(false);
+                resetHardwareConfirmation();
+              }}
+              className="font-medium text-[var(--accent-cobalt)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
+            >
+              Change
+            </button>
+            <button
+              type="button"
+              onClick={() => setProbeOpen((v) => !v)}
+              className="inline-flex items-center gap-1 font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+            >
+              <Terminal size={11} aria-hidden="true" />
+              <span>Exact check</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 text-xs">
-          <span className="hidden h-3.5 w-px bg-[var(--border-hairline)] sm:block" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedFamily(null);
-              setShowExactPicker(false);
-              setForceChooser(true);
-              setShowHelp(false);
-              resetHardwareConfirmation();
-            }}
-            className="font-medium text-[var(--accent-cobalt)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
-          >
-            Switch computer
-          </button>
-          <button
-            type="button"
-            disabled={isDetecting}
-            onClick={() => {
-              setSelectedFamily(null);
-              setShowExactPicker(false);
-              setForceChooser(false);
-              void runAutoDetect();
-            }}
-            className="inline-flex items-center gap-1 font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-            title="Run browser hardware detection again"
-          >
-            <Radar size={12} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
-            <span>{isDetecting ? 'Scanning…' : 'Re-detect'}</span>
-          </button>
-        </div>
+        {probeOpen ? <div className="max-w-xl">{exactProbePanel}</div> : null}
       </div>
     );
   }
@@ -246,7 +400,9 @@ export function DeviceWizard() {
     selectedFamily === 'apple'
       ? 'Click the Apple menu (top-left) › About This Mac › Memory.'
       : selectedFamily === 'nvidia'
-      ? 'On Windows, open Task Manager › Performance to see your graphics card name.'
+      ? detectedOs === 'windows'
+        ? 'Open Task Manager › Performance to read your graphics card name.'
+        : 'Run nvidia-smi in your terminal to see your exact GPU and VRAM.'
       : selectedFamily === 'amd'
       ? 'Pick the closest setup below, or fine-tune everything on the Hardware page.'
       : '';
@@ -256,30 +412,29 @@ export function DeviceWizard() {
       aria-label="Choose your computer"
       className="studio-surface ow-animate-in relative w-full max-w-full overflow-hidden rounded-2xl p-4 sm:p-5"
     >
-      {/* Delicate architectural dot-grid backdrop */}
       <div
         className="ow-dot-grid ow-dot-grid-fade pointer-events-none absolute inset-0"
         aria-hidden="true"
       />
 
-      <div className="relative z-10 min-w-0 space-y-4">
+      <div className="relative z-10 min-w-0 space-y-3.5">
         {/* Top micro status row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
             {isDetecting ? (
               <>
                 <Loader2 size={11} className="animate-spin text-[var(--accent-cobalt)]" aria-hidden="true" />
-                <span>Checking your computer…</span>
+                <span>Scanning browser telemetry…</span>
               </>
             ) : isDetectedMac ? (
               <>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" aria-hidden="true" />
-                <span>Modern Mac detected</span>
+                <span>macOS Apple Silicon detected</span>
               </>
             ) : isDetectedGaming ? (
               <>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-cobalt)]" aria-hidden="true" />
-                <span>Graphics card detected</span>
+                <span>Graphics card detected ({OS_LABELS[detectedOs]})</span>
               </>
             ) : isMobileVisitor && !forceChooser ? (
               <>
@@ -289,7 +444,7 @@ export function DeviceWizard() {
             ) : (
               <>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-muted)]" aria-hidden="true" />
-                <span>Takes 1 tap</span>
+                <span>Takes 1 tap · {OS_LABELS[detectedOs]}</span>
               </>
             )}
           </div>
@@ -310,16 +465,19 @@ export function DeviceWizard() {
           </button>
         </div>
 
-        {/* SUB-VIEW 1: Modern Mac auto-detected — simple 3-tier choice */}
+        {/* Honest Live Browser Telemetry Readout */}
+        {telemetryStrip}
+
+        {/* SUB-VIEW 1: Modern Mac auto-detected */}
         {isDetectedMac && (
           <div className="space-y-3.5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
-                  We spotted your Mac — which size sounds closest?
+                  We spotted your Mac — pick your memory
                 </h2>
                 <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  One tap lets us recommend the right free AI apps and download sizes for you.
+                  One tap tailors every download size, command, and model pick to macOS.
                 </p>
               </div>
               <HardwareIllustration
@@ -330,9 +488,7 @@ export function DeviceWizard() {
 
             <div
               className={
-                showExactPicker
-                  ? 'flex flex-wrap gap-2'
-                  : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
+                showExactPicker ? 'flex flex-wrap gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
               }
               role="group"
               aria-label="Select your Mac size"
@@ -347,7 +503,7 @@ export function DeviceWizard() {
                     className={`ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left cursor-pointer ${
                       isSuggested
                         ? 'border-[var(--accent-cobalt)] bg-[color-mix(in_srgb,var(--accent-cobalt)_8%,var(--bg-surface))] text-[var(--text-primary)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-blue-400/70 hover:bg-blue-50/40 dark:hover:bg-blue-950/20'
                     }`}
                   >
                     <span className="text-sm font-semibold leading-tight tabular-nums">
@@ -407,9 +563,11 @@ export function DeviceWizard() {
                 Click the <strong className="font-semibold text-[var(--text-primary)]">Apple icon</strong>{' '}
                 (top-left corner) ›{' '}
                 <strong className="font-semibold text-[var(--text-primary)]">About This Mac</strong> › look at{' '}
-                <strong className="font-semibold text-[var(--text-primary)]">Memory</strong> (for example 16 GB or 24 GB).
+                <strong className="font-semibold text-[var(--text-primary)]">Memory</strong>.
               </div>
             )}
+
+            {exactProbePanel}
 
             <div className="border-t border-[var(--border-hairline)] pt-2.5">
               {escapeHatchButton}
@@ -417,16 +575,16 @@ export function DeviceWizard() {
           </div>
         )}
 
-        {/* SUB-VIEW 2: Gaming PC / graphics card detected — simple 3-tier choice */}
+        {/* SUB-VIEW 2: Graphics card detected */}
         {isDetectedGaming && (
           <div className="space-y-3.5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
-                  We spotted a graphics card — which tier sounds closest?
+                  We spotted a graphics card — confirm your tier
                 </h2>
                 <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  Pick the closest level so every speed estimate and model pick fits your PC.
+                  We&apos;ll keep commands matched to {OS_LABELS[detectedOs]} while fitting models to your VRAM.
                 </p>
               </div>
               <HardwareIllustration
@@ -437,9 +595,7 @@ export function DeviceWizard() {
 
             <div
               className={
-                showExactPicker
-                  ? 'flex flex-wrap gap-2'
-                  : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
+                showExactPicker ? 'flex flex-wrap gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
               }
               role="group"
               aria-label="Select your graphics card tier"
@@ -449,7 +605,7 @@ export function DeviceWizard() {
                   key={opt.presetId}
                   type="button"
                   onClick={() => handleConfirmPreset(opt.presetId)}
-                  className="ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  className="ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left hover:border-emerald-400/70 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 cursor-pointer"
                 >
                   <span className="text-sm font-semibold leading-tight text-[var(--text-primary)]">
                     {opt.label}
@@ -504,10 +660,12 @@ export function DeviceWizard() {
 
             {showHelp && (
               <div className="ow-animate-in rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                On Windows, press <strong className="font-semibold text-[var(--text-primary)]">Ctrl+Shift+Esc</strong> ›{' '}
-                <strong className="font-semibold text-[var(--text-primary)]">Performance</strong> to read the name of your graphics card.
+                {detectionResult?.quickHelpHint ||
+                  'Check your graphics card memory in System Settings or run nvidia-smi.'}
               </div>
             )}
+
+            {exactProbePanel}
 
             <div className="border-t border-[var(--border-hairline)] pt-2.5">
               {escapeHatchButton}
@@ -515,9 +673,9 @@ export function DeviceWizard() {
           </div>
         )}
 
-        {/* SUB-VIEW 3: Main simple chooser — zero jargon */}
+        {/* SUB-VIEW 3: Main friendly chooser with tasteful color accents */}
         {!isDetectedMac && !isDetectedGaming && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             <div className="min-w-0 space-y-1">
               <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
                 {isMobileVisitor && !forceChooser
@@ -529,7 +687,6 @@ export function DeviceWizard() {
               </p>
             </div>
 
-            {/* Step 1: 4 simple visual cards */}
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {FAMILY_CARDS.map((card) => {
                 const isSelected = selectedFamily === card.id;
@@ -539,10 +696,10 @@ export function DeviceWizard() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleFamilyTap(card)}
-                    className={`ow-card-hover group flex min-w-0 flex-col items-center justify-between gap-2 rounded-xl border px-3 py-3 text-center cursor-pointer ${
+                    className={`ow-card-hover group flex min-w-0 flex-col items-center justify-between gap-2 rounded-xl border px-3 py-3 text-center transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[var(--accent-cobalt)] bg-[color-mix(in_srgb,var(--accent-cobalt)_6%,var(--bg-surface))] shadow-[0_0_0_1px_var(--accent-cobalt)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                        : `border-[var(--border-hairline)] bg-[var(--bg-surface)] ${card.accentClass}`
                     }`}
                   >
                     <HardwareIllustration
@@ -562,7 +719,6 @@ export function DeviceWizard() {
               })}
             </div>
 
-            {/* Step 2: 1-tap simple size / tier choice */}
             {activeOptions && selectedFamily && (
               <div className="ow-animate-in space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -653,7 +809,8 @@ export function DeviceWizard() {
               </div>
             )}
 
-            {/* 1-click escape hatch */}
+            {exactProbePanel}
+
             <div className="border-t border-[var(--border-hairline)] pt-2.5">
               {escapeHatchButton}
             </div>
