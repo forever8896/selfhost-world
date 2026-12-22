@@ -30,7 +30,7 @@ function waitForServer(url, timeoutMs = 15000) {
 }
 
 async function run() {
-  const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
+  const server = spawn('node', [path.join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
     cwd: ROOT,
     stdio: 'ignore',
   });
@@ -115,7 +115,8 @@ async function run() {
     await searchInput.fill('');
     await page.waitForTimeout(200);
 
-    // Dark mode toggle test
+    // Dark mode toggle test (scroll back to top first so dark hero screenshot is un-scrolled!)
+    await page.evaluate(() => window.scrollTo(0, 0));
     const themeBtn = page.locator('button[aria-label*="theme" i], button[aria-label*="dark" i], button[aria-label*="mode" i]').first();
     await themeBtn.click();
     await page.waitForTimeout(250);
@@ -123,6 +124,7 @@ async function run() {
     if (!isDark) {
       throw new Error('Clicking theme toggle did not activate .dark class on <html>');
     }
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'home-desktop-dark.png'), fullPage: false });
 
     await page.goto(`${BASE_URL}/#/model/qwen3-32b`, { waitUntil: 'networkidle' });
@@ -170,6 +172,22 @@ async function run() {
       );
     }
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hardware-mobile-light.png'), fullPage: false });
+
+    // Verify strict 0px mobile overflow after selecting the longest hardware preset (2× RTX 3090 · 48 GB)
+    await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Change active device/ }).click();
+    await page.locator('[role="dialog"] button').filter({ hasText: '2× RTX 3090' }).first().click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.waitForTimeout(150);
+    const dualOv = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    if (dualOv.scrollWidth > dualOv.innerWidth) {
+      throw new Error(
+        `Mobile overflow with 2x RTX 3090 header pill: scrollWidth=${dualOv.scrollWidth} > innerWidth=${dualOv.innerWidth}`
+      );
+    }
 
     if (pageErrors.length > 0 || consoleErrors.length > 0) {
       throw new Error([...pageErrors, ...consoleErrors].join('\n'));

@@ -86,7 +86,7 @@ export function Header({ currentPath }: HeaderProps) {
         </div>
 
         {/* Right: Search + Active Device Pill + Theme Toggle + Mobile Menu */}
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           {/* Desktop Search trigger */}
           <button
             type="button"
@@ -106,9 +106,9 @@ export function Header({ currentPath }: HeaderProps) {
             type="button"
             onClick={() => setSearchModalOpen(true)}
             aria-label="Open instant search"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
+            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
           >
-            <Search size={15} aria-hidden="true" />
+            <Search size={14} aria-hidden="true" />
           </button>
 
           {/* Active Device Pill */}
@@ -117,7 +117,7 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setHardwareModalOpen(true)}
             aria-label={`Change active device (${hardware.name})`}
             title={`Matched to: ${hardware.name} — Click to switch device`}
-            className="inline-flex h-9 max-w-[126px] sm:max-w-[200px] items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-3 text-xs font-medium text-[var(--text-primary)] transition-all duration-200 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+            className="inline-flex h-8 sm:h-9 min-w-0 max-w-[104px] sm:max-w-[200px] items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-3 text-xs font-medium text-[var(--text-primary)] transition-all duration-200 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
             <span
               className="h-2 w-2 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400"
@@ -132,12 +132,12 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             {theme === 'light' ? (
-              <Moon size={15} aria-hidden="true" />
+              <Moon size={14} aria-hidden="true" />
             ) : (
-              <Sun size={15} aria-hidden="true" />
+              <Sun size={14} aria-hidden="true" />
             )}
           </button>
 
@@ -147,12 +147,12 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
+            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
           >
             {mobileMenuOpen ? (
-              <X size={16} aria-hidden="true" />
+              <X size={15} aria-hidden="true" />
             ) : (
-              <Menu size={16} aria-hidden="true" />
+              <Menu size={15} aria-hidden="true" />
             )}
           </button>
         </div>
