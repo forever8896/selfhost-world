@@ -20,6 +20,8 @@ import {
 import { detectBrowserHardware } from '../lib/detectHardware';
 import { evaluateModelPairing } from '../lib/pairing';
 import { ALL_MODELS, MODEL_BY_SLUG } from '../data/models';
+import type { InterfaceChoiceId } from '../types/cart';
+import { getRecommendedStacksForHardware } from '../lib/stackScript';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -30,6 +32,8 @@ const STORAGE_KEYS = {
   theme: 'oww_theme',
   compare: 'oww_compare_v1',
   detection: 'oww_detection_v1',
+  cartModels: 'oww_cart_models_v1',
+  cartInterface: 'oww_cart_interface_v1',
 } as const;
 
 function readJson<T>(key: string, fallback: T): T {
@@ -105,6 +109,30 @@ function loadInitialHardwareConfirmed(): boolean {
   return saved === true;
 }
 
+function loadInitialCartModels(hw: HardwareProfile, prefs: PairingPreferences): string[] {
+  const saved = readJson<unknown>(STORAGE_KEYS.cartModels, null);
+  if (Array.isArray(saved)) {
+    const valid = saved.filter((s): s is string => typeof s === 'string' && Boolean(MODEL_BY_SLUG[s]));
+    if (valid.length > 0) return valid.slice(0, 8);
+  }
+  const recs = getRecommendedStacksForHardware(hw, ALL_MODELS, prefs);
+  return recs[0]?.modelSlugs ?? ['qwen3-8b', 'whisper-large-v3-turbo', 'kokoro-82m'];
+}
+
+function loadInitialCartInterface(): InterfaceChoiceId {
+  const saved = readJson<unknown>(STORAGE_KEYS.cartInterface, 'open-webui');
+  if (
+    saved === 'open-webui' ||
+    saved === 'lm-studio' ||
+    saved === 'anythingllm' ||
+    saved === 'opencode' ||
+    saved === 'custom-web-ui'
+  ) {
+    return saved;
+  }
+  return 'open-webui';
+}
+
 interface WikiContextValue {
   hardware: HardwareProfile;
   setHardware: (hw: HardwareProfile) => void;
@@ -122,6 +150,16 @@ interface WikiContextValue {
   addCompare: (slug: string) => void;
   removeCompare: (slug: string) => void;
   clearCompare: () => void;
+  cartModelSlugs: string[];
+  cartInterface: InterfaceChoiceId;
+  cartDrawerOpen: boolean;
+  setCartDrawerOpen: (open: boolean) => void;
+  addToCart: (slug: string) => void;
+  removeFromCart: (slug: string) => void;
+  toggleCart: (slug: string) => void;
+  setCartInterface: (iface: InterfaceChoiceId) => void;
+  loadStackIntoCart: (slugs: string[], iface?: InterfaceChoiceId) => void;
+  clearCart: () => void;
   detectionResult: HardwareDetectionResult | null;
   isDetecting: boolean;
   runAutoDetect: () => Promise<HardwareDetectionResult>;
@@ -142,6 +180,11 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefsState] = useState<PairingPreferences>(loadInitialPrefs);
   const [theme, setThemeState] = useState<ThemeMode>(loadInitialTheme);
   const [compareSlugs, setCompareSlugs] = useState<string[]>(loadInitialCompare);
+  const [cartModelSlugs, setCartModelSlugs] = useState<string[]>(() =>
+    loadInitialCartModels(loadInitialHardware(), loadInitialPrefs())
+  );
+  const [cartInterface, setCartInterfaceState] = useState<InterfaceChoiceId>(loadInitialCartInterface);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [detectionResult, setDetectionResult] = useState<HardwareDetectionResult | null>(() =>
     readJson<HardwareDetectionResult | null>(STORAGE_KEYS.detection, null)
   );
@@ -242,6 +285,57 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   const clearCompare = useCallback(() => {
     setCompareSlugs([]);
     writeJson(STORAGE_KEYS.compare, []);
+  }, []);
+
+  const addToCart = useCallback((slug: string) => {
+    if (!MODEL_BY_SLUG[slug]) return;
+    setCartModelSlugs((prev) => {
+      if (prev.includes(slug) || prev.length >= 8) return prev;
+      const next = [...prev, slug];
+      writeJson(STORAGE_KEYS.cartModels, next);
+      return next;
+    });
+  }, []);
+
+  const removeFromCart = useCallback((slug: string) => {
+    setCartModelSlugs((prev) => {
+      const next = prev.filter((s) => s !== slug);
+      writeJson(STORAGE_KEYS.cartModels, next);
+      return next;
+    });
+  }, []);
+
+  const toggleCart = useCallback((slug: string) => {
+    if (!MODEL_BY_SLUG[slug]) return;
+    setCartModelSlugs((prev) => {
+      const next = prev.includes(slug)
+        ? prev.filter((s) => s !== slug)
+        : prev.length >= 8
+        ? prev
+        : [...prev, slug];
+      writeJson(STORAGE_KEYS.cartModels, next);
+      return next;
+    });
+  }, []);
+
+  const setCartInterface = useCallback((iface: InterfaceChoiceId) => {
+    setCartInterfaceState(iface);
+    writeJson(STORAGE_KEYS.cartInterface, iface);
+  }, []);
+
+  const loadStackIntoCart = useCallback((slugs: string[], iface?: InterfaceChoiceId) => {
+    const valid = Array.from(new Set(slugs.filter((s) => Boolean(MODEL_BY_SLUG[s])))).slice(0, 8);
+    setCartModelSlugs(valid);
+    writeJson(STORAGE_KEYS.cartModels, valid);
+    if (iface) {
+      setCartInterfaceState(iface);
+      writeJson(STORAGE_KEYS.cartInterface, iface);
+    }
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCartModelSlugs([]);
+    writeJson(STORAGE_KEYS.cartModels, []);
   }, []);
 
   const runAutoDetect = useCallback(async () => {
@@ -362,6 +456,16 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       addCompare,
       removeCompare,
       clearCompare,
+      cartModelSlugs,
+      cartInterface,
+      cartDrawerOpen,
+      setCartDrawerOpen,
+      addToCart,
+      removeFromCart,
+      toggleCart,
+      setCartInterface,
+      loadStackIntoCart,
+      clearCart,
       detectionResult,
       isDetecting,
       runAutoDetect,
@@ -388,6 +492,15 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       addCompare,
       removeCompare,
       clearCompare,
+      cartModelSlugs,
+      cartInterface,
+      cartDrawerOpen,
+      addToCart,
+      removeFromCart,
+      toggleCart,
+      setCartInterface,
+      loadStackIntoCart,
+      clearCart,
       detectionResult,
       isDetecting,
       runAutoDetect,
