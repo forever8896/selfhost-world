@@ -77,7 +77,7 @@ export function Header({ currentPath }: HeaderProps) {
   const cartCount = cartModelSlugs.length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/80 backdrop-blur-xl">
+    <header className="ow-site-header sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/90 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6">
         {/* Left: Minimal geometric mark + 1-word wordmark */}
         <a

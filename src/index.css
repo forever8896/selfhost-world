@@ -530,8 +530,8 @@ html.dark:has(.atlas) {
   --ultra: #648df5;
   --plum: #d66b8e;
 }
-/* Atlas header & navigation rhythm — applied consistently across all routes */
-header {
+/* Atlas top navigation bar rhythm — scoped strictly to site header so page <header> blocks never clamp */
+header.ow-site-header {
   background: var(--bg-page);
   > div {
     max-width: calc(var(--atlas-width) + 48px);
@@ -1136,7 +1136,7 @@ footer svg { color: var(--text-muted); }
   .atlas-fit { flex-direction: row; align-items: center; }
 }
 @media (max-width: 720px) {
-  body:has(.atlas) header > div { height: 56px; }
+  header.ow-site-header > div { height: 56px; }
   .atlas-hero { padding-inline: 15px; }
   .atlas-cover { margin-inline: -15px; padding: 24px 15px 0; }
   .atlas-compass {
