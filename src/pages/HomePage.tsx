@@ -681,9 +681,12 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
       stackBundle.downloadScript,
       'text/plain;charset=utf-8'
     );
+    if (cartInterface === 'openweights-studio') {
+      navigator.clipboard?.writeText(stackBundle.oneLineCommand).catch(() => {});
+    }
     setDownloadedKey('script');
     if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
-    downloadTimerRef.current = window.setTimeout(() => setDownloadedKey(null), 1800);
+    downloadTimerRef.current = window.setTimeout(() => setDownloadedKey(null), 2400);
   };
 
   const handleDownloadStarterHtml = () => {
@@ -991,7 +994,13 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   <code><span aria-hidden="true">{hardware.os === 'windows' ? 'PS> ' : '$ '}</span>{renderHighlightedCommand(stackBundle.oneLineCommand)}</code>
                   <button type="button" onClick={handleDownloadInstaller}>
                     {downloadedKey === 'script' ? <Check size={16} /> : <Download size={16} />}
-                    {downloadedKey === 'script' ? 'Downloaded' : 'Download Installer'}
+                    {downloadedKey === 'script'
+                      ? cartInterface === 'openweights-studio'
+                        ? 'Downloaded + Copied! Paste in terminal'
+                        : 'Downloaded'
+                      : cartInterface === 'openweights-studio'
+                      ? `Download ${stackBundle.scriptFilename} + Copy Run Command`
+                      : 'Download Installer'}
                   </button>
                   <p>Then open <strong>{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong></p>
                 </>

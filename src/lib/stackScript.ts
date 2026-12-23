@@ -4,6 +4,7 @@ import type { GeneratedStackBundle, InterfaceChoiceId } from '../types/cart';
 import { INTERFACE_CHOICES } from '../types/cart';
 import { evaluateModelPairing } from './pairing';
 import { DEFAULT_PAIRING_PREFS } from './hardwarePresets';
+import studioPySource from '../assets/studio.py?raw';
 
 export interface StackPresetRecommendation {
   id: string;
@@ -162,11 +163,19 @@ export function getModelWorkspaceRole(
   return { label: 'Powers chat interface', wiredInUi: true };
 }
 
-function getDefaultStudioUrl(): string {
+function getPublicStudioUrl(): string | null {
   if (typeof window !== 'undefined' && window.location?.protocol?.startsWith('http')) {
-    return `${window.location.origin}/studio.py${window.location.search || ''}`;
+    const host = window.location.hostname || '';
+    const isPrivateOrLocal =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.endsWith('.on.boat.dev') ||
+      host.endsWith('.local');
+    if (!isPrivateOrLocal) {
+      return `${window.location.origin}/studio.py`;
+    }
   }
-  return 'https://openweights.wiki/studio.py';
+  return null;
 }
 
 export function generateStackBundle(
@@ -274,7 +283,8 @@ export function generateStackBundle(
     extraSteps.push('# For local image/video generation: install Draw Things (Mac) or ComfyUI');
   }
 
-  const studioUrl = options?.studioUrl ?? getDefaultStudioUrl();
+  const studioUrl = options?.studioUrl ?? getPublicStudioUrl();
+  const scriptFilename = isWindows ? 'setup-my-local-ai.ps1' : 'setup-my-local-ai.sh';
   let interfaceLaunchOneLine = '';
   let interfaceLaunchBlock: string[] = [];
 
@@ -282,25 +292,29 @@ export function generateStackBundle(
     const pyBinWin = pythonPackages.length > 0 ? '"$env:USERPROFILE\\.openweights\\venv\\Scripts\\python.exe"' : 'python';
     const pyBinUnix = pythonPackages.length > 0 ? '"$HOME/.openweights/venv/bin/python"' : 'python3';
     if (isWindows) {
-      interfaceLaunchOneLine =
-        `New-Item -ItemType Directory -Force "$env:USERPROFILE\\.openweights" | Out-Null; Invoke-WebRequest -Uri "${studioUrl}" -OutFile "$env:USERPROFILE\\.openweights\\studio.py"; $env:OW_CHAT_MODEL="${primaryChatTag}"; $env:OW_EMBED_MODEL="${primaryEmbedTag}"; & ${pyBinWin} "$env:USERPROFILE\\.openweights\\studio.py" --port 8080`;
+      interfaceLaunchOneLine = studioUrl
+        ? `New-Item -ItemType Directory -Force "$env:USERPROFILE\\.openweights" | Out-Null; Invoke-WebRequest -Uri "${studioUrl}" -OutFile "$env:USERPROFILE\\.openweights\\studio.py"; $env:OW_CHAT_MODEL="${primaryChatTag}"; $env:OW_EMBED_MODEL="${primaryEmbedTag}"; & ${pyBinWin} "$env:USERPROFILE\\.openweights\\studio.py" --port 8080`
+        : '';
       interfaceLaunchBlock = [
-        '# Download and launch OpenWeights Local Studio (http://localhost:8080)',
-        '# Wires Chat, Whisper Transcribe, Kokoro Voice & PDF Documents into one lightweight app',
+        '# Write self-contained OpenWeights Local Studio (zero external download needed)',
         'New-Item -ItemType Directory -Force "$env:USERPROFILE\\.openweights" | Out-Null',
-        `Invoke-WebRequest -Uri "${studioUrl}" -OutFile "$env:USERPROFILE\\.openweights\\studio.py"`,
+        "@'",
+        studioPySource.trimEnd(),
+        "'@ | Set-Content -Encoding UTF8 \"$env:USERPROFILE\\.openweights\\studio.py\"",
         `$env:OW_CHAT_MODEL="${primaryChatTag}"`,
         `$env:OW_EMBED_MODEL="${primaryEmbedTag}"`,
         `& ${pyBinWin} "$env:USERPROFILE\\.openweights\\studio.py" --port 8080`,
       ];
     } else {
-      interfaceLaunchOneLine =
-        `mkdir -p "$HOME/.openweights" && curl -fsSL "${studioUrl}" -o "$HOME/.openweights/studio.py" && OW_CHAT_MODEL="${primaryChatTag}" OW_EMBED_MODEL="${primaryEmbedTag}" ${pyBinUnix} "$HOME/.openweights/studio.py" --port 8080`;
+      interfaceLaunchOneLine = studioUrl
+        ? `mkdir -p "$HOME/.openweights" && curl -fsSL -b "" "${studioUrl}" -o "$HOME/.openweights/studio.py" && OW_CHAT_MODEL="${primaryChatTag}" OW_EMBED_MODEL="${primaryEmbedTag}" ${pyBinUnix} "$HOME/.openweights/studio.py" --port 8080`
+        : '';
       interfaceLaunchBlock = [
-        '# Download and launch OpenWeights Local Studio (http://localhost:8080)',
-        '# Wires Chat, Whisper Transcribe, Kokoro Voice & PDF Documents into one lightweight app',
+        '# Write self-contained OpenWeights Local Studio (zero external download needed)',
         'mkdir -p "$HOME/.openweights"',
-        `curl -fsSL "${studioUrl}" -o "$HOME/.openweights/studio.py"`,
+        "cat <<'OPENWEIGHTS_STUDIO_PY' > \"$HOME/.openweights/studio.py\"",
+        studioPySource.trimEnd(),
+        'OPENWEIGHTS_STUDIO_PY',
         `OW_CHAT_MODEL="${primaryChatTag}" OW_EMBED_MODEL="${primaryEmbedTag}" ${pyBinUnix} "$HOME/.openweights/studio.py" --port 8080`,
       ];
     }
@@ -417,10 +431,14 @@ export function generateStackBundle(
   if (interfaceLaunchOneLine) oneLineParts.push(interfaceLaunchOneLine);
 
   const joiner = isWindows ? '; ' : ' && ';
-  const oneLineCommand =
-    oneLineParts.length > 0
-      ? oneLineParts.join(joiner)
-      : 'ollama run qwen3:8b';
+  const useSelfContainedRunner = interfaceId === 'openweights-studio' && !studioUrl;
+  const oneLineCommand = useSelfContainedRunner
+    ? isWindows
+      ? `powershell -ExecutionPolicy Bypass -File "$HOME\\Downloads\\${scriptFilename}"`
+      : `bash ~/Downloads/${scriptFilename}`
+    : oneLineParts.length > 0
+    ? oneLineParts.join(joiner)
+    : 'ollama run llama3.2:3b';
 
   const scriptHeader = isWindows
     ? [
@@ -482,7 +500,7 @@ console.log(data.choices[0].message.content);`;
   return {
     oneLineCommand,
     downloadScript: scriptLines.join('\n'),
-    scriptFilename: isWindows ? 'setup-my-local-ai.ps1' : 'setup-my-local-ai.sh',
+    scriptFilename,
     openTarget: iface.localUrl,
     totalDownloadGb,
     peakMemoryGb,

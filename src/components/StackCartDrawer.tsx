@@ -478,17 +478,24 @@ export function StackCartDrawer() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
                   downloadTextFile(
                     bundle.downloadScript,
                     bundle.scriptFilename,
                     'text/plain;charset=utf-8'
-                  )
-                }
+                  );
+                  if (cartInterface === 'openweights-studio') {
+                    navigator.clipboard?.writeText(bundle.oneLineCommand).catch(() => {});
+                  }
+                }}
                 className="ow-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
                 <Download size={13} aria-hidden="true" />
-                <span>Download Script</span>
+                <span>
+                  {cartInterface === 'openweights-studio'
+                    ? 'Download Installer + Copy Run Command'
+                    : 'Download Script'}
+                </span>
               </button>
 
               {cartInterface === 'custom-web-ui' ? (

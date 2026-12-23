@@ -34,7 +34,7 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(rtxStacks[0].modelSlugs).toContain('qwen3-32b');
   });
 
-  it('wires Chat, Whisper, Kokoro, and Nomic Embed directly into OpenWeights Studio', () => {
+  it('wires Chat, Whisper, Kokoro, and Nomic Embed directly into self-contained OpenWeights Studio', () => {
     const models = [
       MODEL_BY_SLUG['llama-3-2-3b'],
       MODEL_BY_SLUG['whisper-large-v3-turbo'],
@@ -42,12 +42,14 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
       MODEL_BY_SLUG['nomic-embed-text-v1-5'],
     ];
     const bundle = generateStackBundle(models, 'openweights-studio', mac16);
-    expect(bundle.oneLineCommand).toContain('ollama pull llama3.2:3b');
-    expect(bundle.oneLineCommand).toContain('ollama pull nomic-embed-text:v1.5');
-    expect(bundle.oneLineCommand).toContain('faster-whisper kokoro soundfile pypdf');
-    expect(bundle.oneLineCommand).toContain('studio.py');
-    expect(bundle.oneLineCommand).toContain('OW_CHAT_MODEL="llama3.2:3b"');
-    expect(bundle.oneLineCommand).toContain('OW_EMBED_MODEL="nomic-embed-text:v1.5"');
+    expect(bundle.downloadScript).toContain('ollama pull llama3.2:3b');
+    expect(bundle.downloadScript).toContain('ollama pull nomic-embed-text:v1.5');
+    expect(bundle.downloadScript).toContain('faster-whisper kokoro soundfile pypdf');
+    expect(bundle.downloadScript).toContain("cat <<'OPENWEIGHTS_STUDIO_PY'");
+    expect(bundle.downloadScript).toContain('OpenWeights Local Studio');
+    expect(bundle.downloadScript).toContain('OW_CHAT_MODEL="llama3.2:3b"');
+    expect(bundle.downloadScript).toContain('OW_EMBED_MODEL="nomic-embed-text:v1.5"');
+    expect(bundle.oneLineCommand).toBe('bash ~/Downloads/setup-my-local-ai.sh');
     expect(bundle.openTarget).toBe('http://localhost:8080');
     expect(getModelWorkspaceRole(MODEL_BY_SLUG['whisper-large-v3-turbo'], 'openweights-studio').wiredInUi).toBe(true);
     expect(getModelWorkspaceRole(MODEL_BY_SLUG['kokoro-82m'], 'openweights-studio').wiredInUi).toBe(true);
@@ -57,8 +59,8 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
   it('skips uv completely for chat-only OpenWeights Studio stacks', () => {
     const linuxCpu = { ...cpu16, os: 'linux' as const };
     const bundle = generateStackBundle([MODEL_BY_SLUG['llama-3-2-3b']], 'openweights-studio', linuxCpu);
-    expect(bundle.oneLineCommand).not.toContain('astral.sh/uv');
-    expect(bundle.oneLineCommand).toContain('python3 "$HOME/.openweights/studio.py"');
+    expect(bundle.downloadScript).not.toContain('astral.sh/uv');
+    expect(bundle.downloadScript).toContain('python3 "$HOME/.openweights/studio.py"');
   });
 
   it('generates de-bloated Open WebUI launch without calendar/automation tools or bare pip', () => {
@@ -94,11 +96,12 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     );
     expect(bundle.scriptFilename).toBe('setup-my-local-ai.ps1');
     expect(bundle.downloadScript).toContain('winget install');
-    expect(bundle.oneLineCommand).toContain('astral.sh/uv/install.ps1');
-    expect(bundle.oneLineCommand).toContain('Invoke-WebRequest');
+    expect(bundle.downloadScript).toContain('astral.sh/uv/install.ps1');
+    expect(bundle.downloadScript).toContain('Set-Content -Encoding UTF8');
+    expect(bundle.oneLineCommand).toContain('setup-my-local-ai.ps1');
     expect(bundle.oneLineCommand).not.toContain('&&');
-    expect(bundle.oneLineCommand).not.toContain('curl -fsSL');
-    expect(bundle.oneLineCommand).not.toMatch(/(?:^|;\s*)pip install/);
+    expect(bundle.downloadScript).not.toContain('curl -fsSL');
+    expect(bundle.downloadScript).not.toMatch(/(?:^|;\s*)pip install/);
   });
 
   it('produces valid bash syntax across all 6 interfaces on Linux and macOS', () => {
