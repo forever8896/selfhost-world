@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -7,6 +7,7 @@ import {
   Download,
   ExternalLink,
   Layers,
+  Link2,
   Terminal,
   Trash2,
   X,
@@ -17,9 +18,12 @@ import { INTERFACE_CHOICES } from '../types/cart';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import {
   generateStackBundle,
+  getCompanionAppInfo,
   getModelWorkspaceRole,
   getRecommendedStacksForHardware,
 } from '../lib/stackScript';
+import { buildStackShareUrl } from '../lib/shareUrl';
+import { copyToClipboard } from './formatters';
 import { getFriendlyDownloadSize } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { FitBadge } from './FitBadge';
@@ -155,7 +159,25 @@ export function StackCartDrawer() {
     prefs,
     pairingMap,
     setHardwareModalOpen,
+    showToast,
   } = useWiki();
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    if (!linkCopied) return;
+    const t = window.setTimeout(() => setLinkCopied(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [linkCopied]);
+
+  const handleShareLink = async () => {
+    const ok = await copyToClipboard(
+      buildStackShareUrl(cartModelSlugs, cartInterface, hardware.id)
+    );
+    if (ok) {
+      setLinkCopied(true);
+      showToast('Share link copied');
+    }
+  };
 
   useEffect(() => {
     if (!cartDrawerOpen) return;
@@ -327,6 +349,7 @@ export function StackCartDrawer() {
                 {cartModels.map((model) => {
                   const pair = pairingMap[model.slug];
                   const role = getModelWorkspaceRole(model, cartInterface);
+                  const companion = getCompanionAppInfo(model, cartInterface, hardware.os);
                   return (
                     <div
                       key={model.slug}
@@ -347,6 +370,17 @@ export function StackCartDrawer() {
                           <span className={role.wiredInUi ? 'font-medium text-[var(--forest)]' : ''}>{role.label}</span>
                           {pair ? ` · ${getFriendlyDownloadSize(pair.bestQuant.diskGb)}` : ''}
                         </p>
+                        {companion ? (
+                          <a
+                            href={companion.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border border-[var(--ochre)]/45 bg-[color-mix(in_srgb,var(--ochre)_10%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ochre)] no-underline hover:bg-[color-mix(in_srgb,var(--ochre)_18%,transparent)]"
+                          >
+                            <span>{companion.actionLabel}</span>
+                            <ExternalLink size={10} aria-hidden="true" />
+                          </a>
+                        ) : null}
                       </div>
                       <button
                         type="button"
@@ -531,6 +565,19 @@ export function StackCartDrawer() {
             <span>Explore stacks</span>
             <ArrowRight size={12} aria-hidden="true" />
           </a>
+          <button
+            type="button"
+            onClick={() => void handleShareLink()}
+            disabled={cartModelSlugs.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {linkCopied ? (
+              <Check size={12} className="text-[var(--forest)]" aria-hidden="true" />
+            ) : (
+              <Link2 size={12} aria-hidden="true" />
+            )}
+            <span>{linkCopied ? 'Link Copied' : 'Share Link'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setCartDrawerOpen(false)}

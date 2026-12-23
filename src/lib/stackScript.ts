@@ -1,5 +1,5 @@
 import type { ModelEntry } from '../types/model';
-import type { HardwareProfile, PairingPreferences } from '../types/hardware';
+import type { HardwareProfile, HostOS, PairingPreferences } from '../types/hardware';
 import type { GeneratedStackBundle, InterfaceChoiceId } from '../types/cart';
 import { INTERFACE_CHOICES } from '../types/cart';
 import { evaluateModelPairing } from './pairing';
@@ -485,4 +485,39 @@ function buildStarterHtml(defaultModel: string): string {
   </script>
 </body>
 </html>`;
+}
+
+export type CompanionAppInfo = { name: string; url: string; actionLabel: string };
+
+/** Where to get the free companion app for models the main UI cannot run directly. */
+export function getCompanionAppInfo(
+  model: ModelEntry,
+  interfaceId: InterfaceChoiceId,
+  os: HostOS
+): CompanionAppInfo | null {
+  if (model.modality === 'image' || model.modality === 'video') {
+    return os === 'macos'
+      ? { name: 'Draw Things', url: 'https://drawthings.ai', actionLabel: 'Get Draw Things' }
+      : { name: 'ComfyUI', url: 'https://www.comfy.org', actionLabel: 'Get ComfyUI' };
+  }
+  if (model.modality === 'audio') {
+    const isStt =
+      model.slug.startsWith('whisper') ||
+      model.slug.includes('parakeet') ||
+      model.slug.includes('moonshine');
+    if (isStt) {
+      if (interfaceId === 'anythingllm') return null;
+      return {
+        name: 'Vibe',
+        url: 'https://thewh1teagle.github.io/vibe',
+        actionLabel: 'Get Vibe',
+      };
+    }
+    return {
+      name: 'Audiblez',
+      url: 'https://github.com/santinic/audiblez',
+      actionLabel: 'Get Audiblez',
+    };
+  }
+  return null;
 }
