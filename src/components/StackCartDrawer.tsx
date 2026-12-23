@@ -17,13 +17,13 @@ import { INTERFACE_CHOICES } from '../types/cart';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import {
   generateStackBundle,
+  getModelWorkspaceRole,
   getRecommendedStacksForHardware,
 } from '../lib/stackScript';
 import { getFriendlyDownloadSize } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { FitBadge } from './FitBadge';
 import { CopyButton } from './CopyButton';
-import { getModalityMeta } from './formatters';
 
 const OS_OPTIONS: { id: HostOS; label: string }[] = [
   { id: 'macos', label: 'macOS' },
@@ -326,6 +326,7 @@ export function StackCartDrawer() {
               <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)]">
                 {cartModels.map((model) => {
                   const pair = pairingMap[model.slug];
+                  const role = getModelWorkspaceRole(model, cartInterface);
                   return (
                     <div
                       key={model.slug}
@@ -343,7 +344,7 @@ export function StackCartDrawer() {
                           {pair ? <FitBadge status={pair.bestStatus} size="xs" /> : null}
                         </div>
                         <p className="m-0 text-[11px] text-[var(--text-muted)]">
-                          {getModalityMeta(model.modality).shortLabel}
+                          <span className={role.wiredInUi ? 'font-medium text-[var(--forest)]' : ''}>{role.label}</span>
                           {pair ? ` · ${getFriendlyDownloadSize(pair.bestQuant.diskGb)}` : ''}
                         </p>
                       </div>

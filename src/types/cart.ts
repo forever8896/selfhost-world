@@ -1,4 +1,5 @@
 export type InterfaceChoiceId =
+  | 'openweights-studio'
   | 'open-webui'
   | 'lm-studio'
   | 'anythingllm'
@@ -18,12 +19,22 @@ export interface InterfaceChoice {
 
 export const INTERFACE_CHOICES: InterfaceChoice[] = [
   {
+    id: 'openweights-studio',
+    name: 'OpenWeights Studio',
+    tagline: 'Lightweight all-in-one local workspace (Recommended)',
+    bestFor: 'Instant streaming chat, Whisper audio transcription, Kokoro voice, and PDF search—zero login, zero hidden tools.',
+    localUrl: 'http://localhost:8080',
+    launchNote: 'One tiny local Python app that wires every model in your cart into working tabs (Chat, Transcribe, Voice, Documents).',
+    supportsDocuments: true,
+    supportsCoding: true,
+  },
+  {
     id: 'open-webui',
     name: 'Open WebUI',
-    tagline: 'ChatGPT-style browser workspace',
-    bestFor: 'Everyday chat, voice, PDF uploads, and switching between all models in your cart.',
+    tagline: 'Full multi-user ChatGPT-style web workspace',
+    bestFor: 'Teams or power users who want user accounts, plugins, and a heavier Docker/Python web UI.',
     localUrl: 'http://localhost:8080',
-    launchNote: 'Starts a clean local web app in your browser connected automatically to Ollama.',
+    launchNote: 'Starts Open WebUI with Calendar/Automation tool bloat and login wall disabled.',
     supportsDocuments: true,
     supportsCoding: true,
   },

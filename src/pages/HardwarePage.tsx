@@ -721,7 +721,7 @@ export function HardwarePage() {
                             const iface: InterfaceChoiceId =
                               stack.primaryRuntime === 'lmstudio'
                                 ? 'lm-studio'
-                                : 'open-webui';
+                                : 'openweights-studio';
                             loadStackIntoCart(
                               stack.slots.map((slot) => slot.modelSlug),
                               iface

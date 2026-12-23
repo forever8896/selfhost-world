@@ -32,10 +32,15 @@ const IFACE_META: Record<
   InterfaceChoiceId,
   { icon: LucideIcon; looks: string; connects: string }
 > = {
+  'openweights-studio': {
+    icon: Sparkles,
+    looks: 'One lightweight local app with dedicated tabs for Chat, Whisper Transcription, Kokoro Voice, and PDF Document Search.',
+    connects: 'Talks straight to Ollama with zero login wall and zero hidden calendar/automation tool bloat.',
+  },
   'open-webui': {
     icon: MessageSquare,
-    looks: 'A familiar chat window with a conversation sidebar, model dropdown, and file upload.',
-    connects: 'Auto-discovers Ollama on port 11434 and lists every model you pulled.',
+    looks: 'A full ChatGPT-style workspace with sidebar, model dropdown, and file uploads.',
+    connects: 'Connects to Ollama on port 11434 with calendar/automation bloat turned off.',
   },
   'lm-studio': {
     icon: Monitor,

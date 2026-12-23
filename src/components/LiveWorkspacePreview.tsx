@@ -59,6 +59,7 @@ const INTERFACE_META: Record<
   InterfaceChoiceId,
   { name: string; location: string; Icon: LucideIcon }
 > = {
+  'openweights-studio': { name: 'OpenWeights Studio', location: 'localhost:8080 · Chat · Transcribe · Voice · Docs', Icon: Layers },
   'open-webui': { name: 'Open WebUI', location: 'localhost:8080', Icon: Globe },
   'lm-studio': { name: 'LM Studio', location: 'My Models · Loaded locally', Icon: Monitor },
   anythingllm: { name: 'AnythingLLM', location: 'Research workspace', Icon: FolderOpen },

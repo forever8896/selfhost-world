@@ -36,6 +36,7 @@ import { ALL_MODELS, MODEL_BY_SLUG, getModelsByModality } from '../data/models';
 import { useWiki } from '../context/WikiContext';
 import {
   generateStackBundle,
+  getModelWorkspaceRole,
   getRecommendedStacksForHardware,
   type StackPresetRecommendation,
 } from '../lib/stackScript';
@@ -227,6 +228,7 @@ function renderHighlightedCommand(command: string) {
 }
 
 const INTERFACE_ICON_MAP: Record<InterfaceChoiceId, typeof Globe> = {
+  'openweights-studio': Layers,
   'open-webui': Globe,
   'lm-studio': Monitor,
   anythingllm: FolderOpen,
@@ -908,10 +910,16 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 {cartModels.map(model => {
                   const pairing = pairingMap[model.slug];
                   const fit = getFitIndicator(pairing.bestStatus);
+                  const role = getModelWorkspaceRole(model, cartInterface);
                   return (
                     <li key={model.slug}>
                       <span className={fit.dotClass} title={fit.label} />
-                      <a href={`#/model/${model.slug}`}>{model.name}</a>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <a href={`#/model/${model.slug}`}>{model.name}</a>
+                        <div style={{ fontSize: '0.72rem', color: role.wiredInUi ? 'var(--forest)' : 'var(--text-muted)' }}>
+                          {role.label}
+                        </div>
+                      </div>
                       <small>{formatDownloadShort(pairing.bestQuant.diskGb)}</small>
                       <button type="button" onClick={() => removeFromCart(model.slug)} aria-label={`Remove ${model.name} from stack`}>
                         <X size={15} />

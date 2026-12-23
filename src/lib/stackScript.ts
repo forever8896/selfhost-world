@@ -63,10 +63,10 @@ export function getRecommendedStacksForHardware(
     {
       id: 'everyday-complete',
       name: 'Complete Personal AI Stack',
-      tagline: 'Private chat, voice transcription, natural speech, and document answers in one browser workspace.',
-      interfaceId: 'open-webui',
+      tagline: 'Private chat, voice transcription, natural speech, and document answers—all wired into one lightweight local app.',
+      interfaceId: 'openweights-studio',
       modelSlugs: dedupe([chatModel, 'whisper-large-v3-turbo', 'kokoro-82m', 'nomic-embed-text-v1-5']),
-      includes: ['Chat & Writing', 'Offline Transcription', 'Natural Voice', 'Document Search'],
+      includes: ['Chat Tab', 'Transcribe Tab', 'Voice / Read Aloud', 'Documents Tab'],
     },
     {
       id: 'coding-studio',
@@ -88,7 +88,7 @@ export function getRecommendedStacksForHardware(
       id: 'creator-multimodal',
       name: 'Creator & Multimodal Studio',
       tagline: 'Analyze screenshots and images, generate artwork, transcribe clips, and narrate scripts locally.',
-      interfaceId: 'open-webui',
+      interfaceId: 'openweights-studio',
       modelSlugs: dedupe([visionModel, imageModel, 'whisper-large-v3-turbo', 'kokoro-82m']),
       includes: ['Vision & OCR', 'Image Generation', 'Audio Transcripts', 'Voice Narration'],
     },
@@ -110,11 +110,71 @@ function getOllamaTag(model: ModelEntry): string | null {
   return null;
 }
 
+export interface WorkspaceModelRole {
+  label: string;
+  wiredInUi: boolean;
+}
+
+/**
+ * Plain-English description of what each model in the user's cart actually powers
+ * inside their chosen interface so packaging is never mysterious.
+ */
+export function getModelWorkspaceRole(
+  model: ModelEntry,
+  interfaceId: InterfaceChoiceId
+): WorkspaceModelRole {
+  const isWhisper = model.slug.startsWith('whisper');
+  const isKokoro = model.slug === 'kokoro-82m';
+  const isEmbed = model.modality === 'embedding';
+  const isDiffusion = model.modality === 'image' || model.modality === 'video';
+
+  if (interfaceId === 'openweights-studio') {
+    if (isWhisper) return { label: 'Powers Transcribe tab & Mic', wiredInUi: true };
+    if (isKokoro) return { label: 'Powers Voice tab & Read Aloud', wiredInUi: true };
+    if (isEmbed) return { label: 'Powers Documents tab (PDF Q&A)', wiredInUi: true };
+    if (isDiffusion) return { label: 'Use via Draw Things / ComfyUI', wiredInUi: false };
+    return { label: 'Powers Chat tab', wiredInUi: true };
+  }
+
+  if (interfaceId === 'open-webui') {
+    if (isWhisper) return { label: 'Audio CLI (use OpenWeights Studio for built-in tab)', wiredInUi: false };
+    if (isKokoro) return { label: 'Voice CLI (use OpenWeights Studio for built-in tab)', wiredInUi: false };
+    if (isEmbed) return { label: 'Powers document uploads', wiredInUi: true };
+    if (isDiffusion) return { label: 'Use via Draw Things / ComfyUI', wiredInUi: false };
+    return { label: 'Powers Chat dropdown', wiredInUi: true };
+  }
+
+  if (interfaceId === 'anythingllm') {
+    if (isEmbed) return { label: 'Powers PDF & folder search', wiredInUi: true };
+    if (isWhisper || isKokoro || isDiffusion) return { label: 'Not wired in AnythingLLM (use Studio)', wiredInUi: false };
+    return { label: 'Powers workspace chat', wiredInUi: true };
+  }
+
+  if (interfaceId === 'opencode') {
+    if (isEmbed) return { label: 'Repo search embeddings', wiredInUi: true };
+    if (isWhisper || isKokoro || isDiffusion) return { label: 'Not used in terminal coder', wiredInUi: false };
+    return { label: 'Powers coding agent', wiredInUi: true };
+  }
+
+  if (isWhisper || isKokoro || isDiffusion) {
+    return { label: 'Separate tool (use OpenWeights Studio to wire in)', wiredInUi: false };
+  }
+  return { label: 'Powers chat interface', wiredInUi: true };
+}
+
+function getDefaultStudioUrl(): string {
+  if (typeof window !== 'undefined' && window.location?.protocol?.startsWith('http')) {
+    return `${window.location.origin}/studio.py${window.location.search || ''}`;
+  }
+  return 'https://openweights.wiki/studio.py';
+}
+
 export function generateStackBundle(
   models: ModelEntry[],
   interfaceId: InterfaceChoiceId,
   hw: HardwareProfile,
-  prefs: PairingPreferences = DEFAULT_PAIRING_PREFS
+  prefs: PairingPreferences = DEFAULT_PAIRING_PREFS,
+  options?: { studioUrl?: string }
 ): GeneratedStackBundle {
   const iface = INTERFACE_CHOICES.find((c) => c.id === interfaceId) ?? INTERFACE_CHOICES[0];
   const isWindows = hw.os === 'windows';
@@ -159,9 +219,16 @@ export function generateStackBundle(
 
   const hasWhisper = models.some((m) => m.slug.startsWith('whisper'));
   const hasKokoro = models.some((m) => m.slug === 'kokoro-82m');
+  const hasEmbed = models.some((m) => m.modality === 'embedding');
   const hasDiffusion = models.some((m) => m.modality === 'image' || m.modality === 'video');
 
-  const primaryChatTag = ollamaModels[0]?.tag ?? 'qwen3:8b';
+  const primaryChatTag =
+    ollamaModels.find((x) => x.model.modality !== 'embedding')?.tag ??
+    ollamaModels[0]?.tag ??
+    'llama3.2:3b';
+  const primaryEmbedTag =
+    ollamaModels.find((x) => x.model.modality === 'embedding')?.tag ??
+    'nomic-embed-text:v1.5';
 
   const ollamaInstall = isMac
     ? '{ command -v ollama >/dev/null || brew install ollama; }'
@@ -175,9 +242,14 @@ export function generateStackBundle(
 
   const pullLines = ollamaModels.map((x) => `ollama pull ${x.tag}`);
 
+  // Only install Python packages that the chosen interface actually wires up
+  const wiresPythonExtras = interfaceId === 'openweights-studio';
   const pythonPackages: string[] = [];
-  if (hasWhisper) pythonPackages.push('faster-whisper');
-  if (hasKokoro) pythonPackages.push('kokoro', 'soundfile');
+  if (wiresPythonExtras) {
+    if (hasWhisper) pythonPackages.push('faster-whisper');
+    if (hasKokoro) pythonPackages.push('kokoro', 'soundfile');
+    if (hasEmbed) pythonPackages.push('pypdf');
+  }
 
   const needsUv = pythonPackages.length > 0 || interfaceId === 'open-webui';
   const uvBootstrap = isWindows
@@ -194,7 +266,7 @@ export function generateStackBundle(
   const extraSteps: string[] = [];
   if (pythonVenvInstall) {
     extraSteps.push(
-      '# Isolated Python 3.11 environment via uv (avoids missing pip & system Python conflicts)',
+      '# Isolated Python 3.11 environment via uv (powers Whisper, Kokoro & PDF extraction in OpenWeights Studio)',
       pythonVenvInstall
     );
   }
@@ -202,10 +274,37 @@ export function generateStackBundle(
     extraSteps.push('# For local image/video generation: install Draw Things (Mac) or ComfyUI');
   }
 
+  const studioUrl = options?.studioUrl ?? getDefaultStudioUrl();
   let interfaceLaunchOneLine = '';
   let interfaceLaunchBlock: string[] = [];
 
-  if (interfaceId === 'open-webui') {
+  if (interfaceId === 'openweights-studio') {
+    const pyBinWin = pythonPackages.length > 0 ? '"$env:USERPROFILE\\.openweights\\venv\\Scripts\\python.exe"' : 'python';
+    const pyBinUnix = pythonPackages.length > 0 ? '"$HOME/.openweights/venv/bin/python"' : 'python3';
+    if (isWindows) {
+      interfaceLaunchOneLine =
+        `New-Item -ItemType Directory -Force "$env:USERPROFILE\\.openweights" | Out-Null; Invoke-WebRequest -Uri "${studioUrl}" -OutFile "$env:USERPROFILE\\.openweights\\studio.py"; $env:OW_CHAT_MODEL="${primaryChatTag}"; $env:OW_EMBED_MODEL="${primaryEmbedTag}"; & ${pyBinWin} "$env:USERPROFILE\\.openweights\\studio.py" --port 8080`;
+      interfaceLaunchBlock = [
+        '# Download and launch OpenWeights Local Studio (http://localhost:8080)',
+        '# Wires Chat, Whisper Transcribe, Kokoro Voice & PDF Documents into one lightweight app',
+        'New-Item -ItemType Directory -Force "$env:USERPROFILE\\.openweights" | Out-Null',
+        `Invoke-WebRequest -Uri "${studioUrl}" -OutFile "$env:USERPROFILE\\.openweights\\studio.py"`,
+        `$env:OW_CHAT_MODEL="${primaryChatTag}"`,
+        `$env:OW_EMBED_MODEL="${primaryEmbedTag}"`,
+        `& ${pyBinWin} "$env:USERPROFILE\\.openweights\\studio.py" --port 8080`,
+      ];
+    } else {
+      interfaceLaunchOneLine =
+        `mkdir -p "$HOME/.openweights" && curl -fsSL "${studioUrl}" -o "$HOME/.openweights/studio.py" && OW_CHAT_MODEL="${primaryChatTag}" OW_EMBED_MODEL="${primaryEmbedTag}" ${pyBinUnix} "$HOME/.openweights/studio.py" --port 8080`;
+      interfaceLaunchBlock = [
+        '# Download and launch OpenWeights Local Studio (http://localhost:8080)',
+        '# Wires Chat, Whisper Transcribe, Kokoro Voice & PDF Documents into one lightweight app',
+        'mkdir -p "$HOME/.openweights"',
+        `curl -fsSL "${studioUrl}" -o "$HOME/.openweights/studio.py"`,
+        `OW_CHAT_MODEL="${primaryChatTag}" OW_EMBED_MODEL="${primaryEmbedTag}" ${pyBinUnix} "$HOME/.openweights/studio.py" --port 8080`,
+      ];
+    }
+  } else if (interfaceId === 'open-webui') {
     const leanTasks = hw.backend === 'cpu' || hw.systemRamGb <= 16;
     const baseFlags: [string, string][] = [
       ['WEBUI_AUTH', 'false'],
