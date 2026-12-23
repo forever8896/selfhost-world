@@ -145,7 +145,7 @@ export function generateRuntimeRecipes(
         runtime,
         label: RUNTIME_LABELS[runtime],
         badge: isApple ? 'Native Metal' : 'macOS Only',
-        installCmd: 'pip install -U mlx-lm',
+        installCmd: 'uv tool install mlx-lm  # requires uv: curl -LsSf https://astral.sh/uv/install.sh | sh',
         runCmd: `mlx_lm.server --model ${mlxRepo} --port 8080 --max-tokens 4096`,
         notes: isApple
           ? 'Fastest native Apple Silicon runtime with zero-copy unified memory and OpenAI-compatible endpoint.'
@@ -164,8 +164,8 @@ export function generateRuntimeRecipes(
       const maxLenFlag = ctx > 0 ? ` \\\n  --max-model-len ${ctx}` : '';
       const installCmd =
         hw.backend === 'rocm'
-          ? 'pip install vllm --extra-index-url https://wheels.vllm.ai/rocm/'
-          : 'pip install -U vllm';
+          ? 'uv venv .venv && uv pip install --python .venv vllm --extra-index-url https://wheels.vllm.ai/rocm/'
+          : 'uv venv .venv && uv pip install --python .venv -U vllm';
 
       recipes.push({
         runtime,
@@ -185,7 +185,7 @@ export function generateRuntimeRecipes(
         runtime,
         label: RUNTIME_LABELS[runtime],
         badge: 'High Throughput',
-        installCmd: 'pip install "sglang[all]"',
+        installCmd: 'uv venv .venv && uv pip install --python .venv "sglang[all]"',
         runCmd: `python3 -m sglang.launch_server \\\n  --model-path ${model.runtimeSpec.hfRepo}${tpFlag}${ctxFlag} \\\n  --host 0.0.0.0 --port 30000`,
         notes: 'RadixAttention prefix caching excels for multi-turn agents, system prompts, and structured JSON output.',
       });
@@ -215,7 +215,7 @@ export function generateRuntimeRecipes(
         label: RUNTIME_LABELS[runtime],
         badge: 'Node Workflow',
         installCmd:
-          'git clone https://github.com/comfyanonymous/ComfyUI.git && cd ComfyUI && pip install -r requirements.txt',
+          'git clone https://github.com/comfyanonymous/ComfyUI.git && cd ComfyUI && uv venv .venv && uv pip install --python .venv -r requirements.txt',
         runCmd: `# Place weights from ${model.runtimeSpec.hfRepo} (${quant.format}) in models/\npython main.py --listen 0.0.0.0 --port 8188${vramFlag}`,
         notes,
       });
@@ -225,7 +225,7 @@ export function generateRuntimeRecipes(
         runtime,
         label: RUNTIME_LABELS[runtime],
         badge: 'ChatGPT-like UI',
-        installCmd: 'pip install open-webui  # or run via Docker',
+        installCmd: 'uvx --python 3.11 open-webui serve --port 8080  # or run via Docker below',
         runCmd: `ollama pull ${tag}\ndocker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway \\\n  -v open-webui:/app/backend/data --name open-webui \\\n  ghcr.io/open-webui/open-webui:main`,
         notes: 'Self-hosted web interface with RAG document uploads, web search, and multi-user chat on top of Ollama or vLLM.',
       });

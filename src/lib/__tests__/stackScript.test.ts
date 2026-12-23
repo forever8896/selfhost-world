@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { ALL_MODELS, MODEL_BY_SLUG } from '../../data/models';
 import { getPresetById } from '../hardwarePresets';
@@ -29,16 +30,39 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(rtxStacks[0].modelSlugs).toContain('qwen3-32b');
   });
 
-  it('generates an Open WebUI one-line command + downloadable script for macOS', () => {
+  it('generates an Open WebUI one-line command + downloadable script for macOS without bare pip', () => {
     const models = [MODEL_BY_SLUG['qwen3-8b'], MODEL_BY_SLUG['whisper-large-v3-turbo'], MODEL_BY_SLUG['kokoro-82m']];
     const bundle = generateStackBundle(models, 'open-webui', mac16);
     expect(bundle.oneLineCommand).toContain('ollama pull');
+    expect(bundle.oneLineCommand).toContain('astral.sh/uv/install.sh');
+    expect(bundle.oneLineCommand).toContain('export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"');
+    expect(bundle.oneLineCommand).toContain('uv venv --python 3.11 --allow-existing');
+    expect(bundle.oneLineCommand).toContain('uv pip install');
+    expect(bundle.oneLineCommand).not.toMatch(/(?:^|&&\s*)pip install/);
     expect(bundle.oneLineCommand).toContain('faster-whisper');
-    expect(bundle.oneLineCommand).toContain('kokoro');
+    expect(bundle.oneLineCommand).toContain('kokoro soundfile');
     expect(bundle.oneLineCommand).toContain('open-webui serve');
     expect(bundle.scriptFilename).toBe('setup-my-local-ai.sh');
     expect(bundle.openTarget).toBe('http://localhost:8080');
     expect(bundle.verdictTone).toBe('great');
+  });
+
+  it('bootstraps uv on Linux so neither pip nor uvx can fail with command not found', () => {
+    const linuxCpu = { ...cpu16, os: 'linux' as const };
+    const models = [
+      MODEL_BY_SLUG['qwen3-4b'],
+      MODEL_BY_SLUG['nomic-embed-text-v1-5'],
+      MODEL_BY_SLUG['whisper-large-v3-turbo'],
+      MODEL_BY_SLUG['kokoro-82m'],
+    ];
+    const bundle = generateStackBundle(models, 'open-webui', linuxCpu);
+    const uvIdx = bundle.oneLineCommand.indexOf('astral.sh/uv/install.sh');
+    const pipIdx = bundle.oneLineCommand.indexOf('uv pip install');
+    const uvxIdx = bundle.oneLineCommand.indexOf('uvx --python 3.11 open-webui');
+    expect(uvIdx).toBeGreaterThan(-1);
+    expect(pipIdx).toBeGreaterThan(uvIdx);
+    expect(uvxIdx).toBeGreaterThan(pipIdx);
+    expect(bundle.oneLineCommand).not.toMatch(/(?:^|&&\s*)pip install/);
   });
 
   it('generates a custom single-file Web UI starter + CORS Ollama launch for build-your-own interface', () => {
@@ -49,10 +73,35 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(bundle.apiSnippet).toContain('/v1/chat/completions');
   });
 
-  it('generates Windows PowerShell script when OS is windows', () => {
+  it('generates native Windows PowerShell commands without bash && or bare pip when OS is windows', () => {
     const winPc = { ...rtx4090, os: 'windows' as const };
-    const bundle = generateStackBundle([MODEL_BY_SLUG['qwen3-32b']], 'anythingllm', winPc);
+    const bundle = generateStackBundle(
+      [MODEL_BY_SLUG['qwen3-32b'], MODEL_BY_SLUG['whisper-large-v3-turbo']],
+      'open-webui',
+      winPc
+    );
     expect(bundle.scriptFilename).toBe('setup-my-local-ai.ps1');
     expect(bundle.downloadScript).toContain('winget install');
+    expect(bundle.oneLineCommand).toContain('astral.sh/uv/install.ps1');
+    expect(bundle.oneLineCommand).not.toContain('&&');
+    expect(bundle.oneLineCommand).not.toContain('curl -fsSL');
+    expect(bundle.oneLineCommand).not.toMatch(/(?:^|;\s*)pip install/);
+  });
+
+  it('produces valid bash syntax across all 5 interfaces on Linux and macOS', () => {
+    const linuxCpu = { ...cpu16, os: 'linux' as const };
+    const models = [
+      MODEL_BY_SLUG['qwen3-4b'],
+      MODEL_BY_SLUG['nomic-embed-text-v1-5'],
+      MODEL_BY_SLUG['whisper-large-v3-turbo'],
+      MODEL_BY_SLUG['kokoro-82m'],
+    ];
+    for (const hw of [linuxCpu, mac16]) {
+      for (const iface of ['open-webui', 'lm-studio', 'anythingllm', 'opencode', 'custom-web-ui'] as const) {
+        const bundle = generateStackBundle(models, iface, hw);
+        execSync('bash -n', { input: bundle.oneLineCommand });
+        execSync('bash -n', { input: bundle.downloadScript });
+      }
+    }
   });
 });

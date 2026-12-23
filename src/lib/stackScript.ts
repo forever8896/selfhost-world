@@ -157,15 +157,40 @@ export function generateStackBundle(
   const primaryChatTag = ollamaModels[0]?.tag ?? 'qwen3:8b';
 
   const ollamaInstall = isMac
-    ? 'command -v ollama >/dev/null || brew install ollama'
+    ? '{ command -v ollama >/dev/null || brew install ollama; }'
     : isWindows
-    ? 'winget install -e --id Ollama.Ollama'
-    : 'command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh';
+    ? 'if (!(Get-Command ollama -ErrorAction SilentlyContinue)) { winget install -e --id Ollama.Ollama }'
+    : '{ command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh; }';
+
+  const ollamaStart = isWindows
+    ? 'Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2'
+    : '{ ollama list >/dev/null 2>&1 || { ollama serve >/dev/null 2>&1 & sleep 2; }; }';
 
   const pullLines = ollamaModels.map((x) => `ollama pull ${x.tag}`);
+
+  const pythonPackages: string[] = [];
+  if (hasWhisper) pythonPackages.push('faster-whisper');
+  if (hasKokoro) pythonPackages.push('kokoro', 'soundfile');
+
+  const needsUv = pythonPackages.length > 0 || interfaceId === 'open-webui';
+  const uvBootstrap = isWindows
+    ? 'if (!(Get-Command uv -ErrorAction SilentlyContinue)) { irm https://astral.sh/uv/install.ps1 | iex }; $env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"'
+    : '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"';
+
+  const pythonVenvInstall =
+    pythonPackages.length > 0
+      ? isWindows
+        ? `uv venv --python 3.11 --allow-existing "$env:USERPROFILE\\.openweights\\venv"; uv pip install --python "$env:USERPROFILE\\.openweights\\venv\\Scripts\\python.exe" ${pythonPackages.join(' ')}`
+        : `uv venv --python 3.11 --allow-existing "$HOME/.openweights/venv" && uv pip install --python "$HOME/.openweights/venv/bin/python" ${pythonPackages.join(' ')}`
+      : '';
+
   const extraSteps: string[] = [];
-  if (hasWhisper) extraSteps.push('pip install -U faster-whisper');
-  if (hasKokoro) extraSteps.push('pip install -U kokoro soundfile');
+  if (pythonVenvInstall) {
+    extraSteps.push(
+      '# Isolated Python 3.11 environment via uv (avoids missing pip & system Python conflicts)',
+      pythonVenvInstall
+    );
+  }
   if (hasDiffusion) {
     extraSteps.push('# For local image/video generation: install Draw Things (Mac) or ComfyUI');
   }
@@ -177,63 +202,100 @@ export function generateStackBundle(
     interfaceLaunchOneLine = 'uvx --python 3.11 open-webui serve --port 8080';
     interfaceLaunchBlock = [
       '# Launch Open WebUI (ChatGPT-style local interface at http://localhost:8080)',
-      'command -v uvx >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh',
       'uvx --python 3.11 open-webui serve --port 8080',
     ];
   } else if (interfaceId === 'lm-studio') {
     interfaceLaunchOneLine = isMac
       ? 'brew install --cask lm-studio && open -a "LM Studio"'
+      : isWindows
+      ? 'winget install -e --id ElementLabs.LMStudio'
       : 'echo "Download LM Studio from https://lmstudio.ai and load your models visually"';
     interfaceLaunchBlock = [
       '# Install and open LM Studio (native desktop app)',
-      isMac ? 'brew install --cask lm-studio && open -a "LM Studio"' : '# Download from https://lmstudio.ai',
+      isMac
+        ? 'brew install --cask lm-studio && open -a "LM Studio"'
+        : isWindows
+        ? 'winget install -e --id ElementLabs.LMStudio'
+        : '# Download from https://lmstudio.ai',
       ...ollamaModels.slice(0, 2).map((x) => `# Optional CLI pull: lms get ${x.model.runtimeSpec.hfGgufRepo ?? x.model.runtimeSpec.hfRepo}`),
     ];
   } else if (interfaceId === 'anythingllm') {
     interfaceLaunchOneLine = isMac
       ? 'brew install --cask anythingllm && open -a "AnythingLLM"'
+      : isWindows
+      ? 'winget install -e --id MintplexLabs.AnythingLLM'
       : 'echo "Download AnythingLLM Desktop from https://anythingllm.com and select Ollama as provider"';
     interfaceLaunchBlock = [
       '# Install AnythingLLM Desktop (private PDF & notes workspace)',
-      isMac ? 'brew install --cask anythingllm && open -a "AnythingLLM"' : '# Download from https://anythingllm.com',
+      isMac
+        ? 'brew install --cask anythingllm && open -a "AnythingLLM"'
+        : isWindows
+        ? 'winget install -e --id MintplexLabs.AnythingLLM'
+        : '# Download from https://anythingllm.com',
       '# In AnythingLLM Settings -> LLM Provider -> choose Ollama (http://localhost:11434)',
     ];
   } else if (interfaceId === 'opencode') {
-    interfaceLaunchOneLine = `npm i -g opencode-ai && OLLAMA_HOST=http://127.0.0.1:11434 opencode`;
-    interfaceLaunchBlock = [
-      '# Connect OpenCode terminal coding agent to your local Ollama server',
-      'npm install -g opencode-ai',
-      'export OLLAMA_HOST=http://127.0.0.1:11434',
-      `# Primary coding model ready: ${primaryChatTag}`,
-      'opencode',
-    ];
+    interfaceLaunchOneLine = isWindows
+      ? 'if (!(Get-Command opencode -ErrorAction SilentlyContinue)) { npm install -g opencode-ai }; $env:OLLAMA_HOST="http://127.0.0.1:11434"; opencode'
+      : '{ command -v opencode >/dev/null || curl -fsSL https://opencode.ai/install | bash; } && export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH" && OLLAMA_HOST=http://127.0.0.1:11434 opencode';
+    interfaceLaunchBlock = isWindows
+      ? [
+          '# Connect OpenCode terminal coding agent to your local Ollama server',
+          'if (!(Get-Command opencode -ErrorAction SilentlyContinue)) { npm install -g opencode-ai }',
+          '$env:OLLAMA_HOST="http://127.0.0.1:11434"',
+          `# Primary coding model ready: ${primaryChatTag}`,
+          'opencode',
+        ]
+      : [
+          '# Connect OpenCode terminal coding agent to your local Ollama server',
+          '{ command -v opencode >/dev/null || curl -fsSL https://opencode.ai/install | bash; }',
+          'export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"',
+          'export OLLAMA_HOST=http://127.0.0.1:11434',
+          `# Primary coding model ready: ${primaryChatTag}`,
+          'opencode',
+        ];
   } else {
-    interfaceLaunchOneLine =
-      'OLLAMA_ORIGINS="*" ollama serve & python3 -m http.server 5500';
-    interfaceLaunchBlock = [
-      '# Start Ollama with browser CORS enabled + serve your custom local web UI',
-      'OLLAMA_ORIGINS="*" ollama serve >/tmp/ollama.log 2>&1 &',
-      'sleep 2',
-      'cat <<\'HTML\' > local-ai.html',
-      buildStarterHtml(primaryChatTag),
-      'HTML',
-      'echo "Open http://localhost:5500/local-ai.html in your browser"',
-      'python3 -m http.server 5500',
-    ];
+    interfaceLaunchOneLine = isWindows
+      ? '$env:OLLAMA_ORIGINS="*"; Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden; python -m http.server 5500'
+      : 'OLLAMA_ORIGINS="*" ollama serve >/tmp/ollama.log 2>&1 & python3 -m http.server 5500';
+    interfaceLaunchBlock = isWindows
+      ? [
+          '# Start Ollama with browser CORS enabled + serve your custom local web UI',
+          '$env:OLLAMA_ORIGINS="*"',
+          'Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden',
+          'Start-Sleep -Seconds 2',
+          "@'",
+          buildStarterHtml(primaryChatTag),
+          "'@ | Set-Content -Encoding UTF8 local-ai.html",
+          'Write-Host "Open http://localhost:5500/local-ai.html in your browser"',
+          'python -m http.server 5500',
+        ]
+      : [
+          '# Start Ollama with browser CORS enabled + serve your custom local web UI',
+          'OLLAMA_ORIGINS="*" ollama serve >/tmp/ollama.log 2>&1 &',
+          'sleep 2',
+          'cat <<\'HTML\' > local-ai.html',
+          buildStarterHtml(primaryChatTag),
+          'HTML',
+          'echo "Open http://localhost:5500/local-ai.html in your browser"',
+          'python3 -m http.server 5500',
+        ];
   }
 
   const oneLineParts: string[] = [];
   if (ollamaModels.length > 0 && interfaceId !== 'lm-studio') {
     oneLineParts.push(ollamaInstall);
+    oneLineParts.push(ollamaStart);
     oneLineParts.push(...pullLines);
   }
-  if (hasWhisper) oneLineParts.push('pip install -U faster-whisper');
-  if (hasKokoro) oneLineParts.push('pip install -U kokoro soundfile');
+  if (needsUv) oneLineParts.push(uvBootstrap);
+  if (pythonVenvInstall) oneLineParts.push(pythonVenvInstall);
   if (interfaceLaunchOneLine) oneLineParts.push(interfaceLaunchOneLine);
 
+  const joiner = isWindows ? '; ' : ' && ';
   const oneLineCommand =
     oneLineParts.length > 0
-      ? oneLineParts.join(' && ')
+      ? oneLineParts.join(joiner)
       : 'ollama run qwen3:8b';
 
   const scriptHeader = isWindows
@@ -256,12 +318,19 @@ export function generateStackBundle(
     ...scriptHeader,
     ...(ollamaModels.length > 0 && interfaceId !== 'lm-studio'
       ? [
-          '# 1. Ensure Ollama local engine is installed',
+          '# 1. Ensure Ollama local engine is installed and running',
           ollamaInstall,
-          isWindows ? 'Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden' : '(ollama serve >/dev/null 2>&1 &); sleep 2',
+          ollamaStart,
           '',
           '# 2. Download every model in your stack',
           ...pullLines,
+          '',
+        ]
+      : []),
+    ...(needsUv
+      ? [
+          '# Ensure uv is installed (manages Python 3.11 & packages without system pip)',
+          uvBootstrap,
           '',
         ]
       : []),

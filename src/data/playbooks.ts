@@ -24,8 +24,8 @@ export const PLAYBOOKS: PlaybookEntry[] = [
     },
     quickCli: {
       label: 'faster-whisper (Python)',
-      installCmd: 'pip install faster-whisper',
-      runCmd: `python3 -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3-turbo', device='auto', compute_type='auto'); segments, info = model.transcribe('meeting.mp3', vad_filter=True); print(' '.join(segment.text.strip() for segment in segments))"`,
+      installCmd: '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$PATH"',
+      runCmd: `uv run --python 3.11 --with faster-whisper python -c "from faster_whisper import WhisperModel; model = WhisperModel('large-v3-turbo', device='auto', compute_type='auto'); segments, info = model.transcribe('meeting.mp3', vad_filter=True); print(' '.join(segment.text.strip() for segment in segments))"`,
     },
     steps: [
       {
@@ -92,8 +92,8 @@ export const PLAYBOOKS: PlaybookEntry[] = [
     },
     quickCli: {
       label: 'Kokoro (Python)',
-      installCmd: 'pip install "kokoro>=0.9.4" soundfile',
-      runCmd: `python3 -c "from kokoro import KPipeline; import soundfile as sf; pipe = KPipeline(lang_code='a'); chunks = list(pipe('Hello from your own laptop. This voice never leaves your machine.', voice='af_heart')); [sf.write(f'chapter_{i}.wav', audio, 24000) for i, (_, _, audio) in enumerate(chunks)]"`,
+      installCmd: '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$PATH"',
+      runCmd: `uv run --python 3.11 --with "kokoro>=0.9.4" --with soundfile python -c "from kokoro import KPipeline; import soundfile as sf; pipe = KPipeline(lang_code='a'); chunks = list(pipe('Hello from your own laptop. This voice never leaves your machine.', voice='af_heart')); [sf.write(f'chapter_{i}.wav', audio, 24000) for i, (_, _, audio) in enumerate(chunks)]"`,
     },
     steps: [
       {
@@ -159,8 +159,8 @@ export const PLAYBOOKS: PlaybookEntry[] = [
     },
     quickCli: {
       label: 'Ollama + a tiny private PDF chat script',
-      installCmd: 'curl -fsSL https://ollama.com/install.sh | sh && pip install pymupdf',
-      runCmd: `python3 -c "import fitz, subprocess; doc = fitz.open('tax-return.pdf'); text = ' '.join(page.get_text() for page in doc)[:12000]; subprocess.run(['ollama', 'run', 'qwen3:8b', 'Answer using only this document: ' + text])"`,
+      installCmd: '{ command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh; } && { command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$PATH"',
+      runCmd: `uv run --python 3.11 --with pymupdf python -c "import fitz, subprocess; doc = fitz.open('tax-return.pdf'); text = ' '.join(page.get_text() for page in doc)[:12000]; subprocess.run(['ollama', 'run', 'qwen3:8b', 'Answer using only this document: ' + text])"`,
     },
     steps: [
       {
@@ -227,8 +227,8 @@ export const PLAYBOOKS: PlaybookEntry[] = [
     },
     quickCli: {
       label: 'faster-whisper (8-second mic note)',
-      installCmd: 'pip install faster-whisper sounddevice numpy',
-      runCmd: `python3 -c "import sounddevice as sd, wave, numpy; from faster_whisper import WhisperModel; rec = sd.rec(int(8*16000), samplerate=16000, channels=1, dtype='int16'); sd.wait(); w = wave.open('dictation.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(rec.tobytes()); w.close(); segs, _ = WhisperModel('large-v3-turbo', device='auto', compute_type='auto').transcribe('dictation.wav'); print(' '.join(s.text.strip() for s in segs))"`,
+      installCmd: '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$PATH"',
+      runCmd: `uv run --python 3.11 --with faster-whisper --with sounddevice --with numpy python -c "import sounddevice as sd, wave, numpy; from faster_whisper import WhisperModel; rec = sd.rec(int(8*16000), samplerate=16000, channels=1, dtype='int16'); sd.wait(); w = wave.open('dictation.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(rec.tobytes()); w.close(); segs, _ = WhisperModel('large-v3-turbo', device='auto', compute_type='auto').transcribe('dictation.wav'); print(' '.join(s.text.strip() for s in segs))"`,
     },
     steps: [
       {
@@ -495,8 +495,8 @@ export const PLAYBOOKS: PlaybookEntry[] = [
     },
     quickCli: {
       label: 'FLUX.1 schnell (Python)',
-      installCmd: 'pip install diffusers accelerate transformers torch safetensors',
-      runCmd: `python3 -c "import torch; from diffusers import FluxPipeline; pipe = FluxPipeline.from_pretrained('black-forest-labs/FLUX.1-schnell', torch_dtype=torch.bfloat16); pipe.enable_model_cpu_offload(); image = pipe('A cozy cabin in a snowy forest, warm window light, watercolor storybook style', num_inference_steps=4, guidance_scale=0.0, max_sequence_length=256).images[0]; image.save('cabin.png')"`,
+      installCmd: '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$PATH"',
+      runCmd: `uv run --python 3.11 --with diffusers --with accelerate --with transformers --with torch --with safetensors python -c "import torch; from diffusers import FluxPipeline; pipe = FluxPipeline.from_pretrained('black-forest-labs/FLUX.1-schnell', torch_dtype=torch.bfloat16); pipe.enable_model_cpu_offload(); image = pipe('A cozy cabin in a snowy forest, warm window light, watercolor storybook style', num_inference_steps=4, guidance_scale=0.0, max_sequence_length=256).images[0]; image.save('cabin.png')"`,
     },
     steps: [
       {
