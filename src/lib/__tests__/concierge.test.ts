@@ -183,34 +183,32 @@ describe('routeUserQuery — hardware extraction & fallbacks', () => {
 
 
 describe('routeHybridIntent — visual chips + free-text hybrid routing', () => {
-  it('exposes the six goal chips and five interface chips', () => {
+  it('exposes the six goal chips and five established interface chips', () => {
     expect(HYBRID_GOAL_CHIPS.map((c) => c.id)).toEqual(['chat', 'coding', 'transcribe', 'voice', 'documents', 'creative']);
-    expect(HYBRID_INTERFACE_CHIPS.map((c) => c.id)).toEqual(['auto', 'openweights-studio', 'opencode', 'lm-studio', 'anythingllm']);
+    expect(HYBRID_INTERFACE_CHIPS.map((c) => c.id)).toEqual(['auto', 'lm-studio', 'anythingllm', 'open-webui', 'opencode']);
   });
 
-  it('returns a verified starter stack when nothing is selected', () => {
+  it('returns a verified starter chat stack in LM Studio when nothing is selected', () => {
     const res = routeHybridIntent({ hardware: mac16, prefs: DEFAULT_PAIRING_PREFS });
     expectVerifiedStack(res);
-    expect(res.resolvedGoals).toEqual(['chat', 'transcribe', 'voice']);
-    expect(res.stackModelSlugs).toContain('whisper-large-v3-turbo');
-    expect(res.stackModelSlugs).toContain('kokoro-82m');
-    expect(res.recommendedInterfaceId).toBe('openweights-studio');
+    expect(res.resolvedGoals).toEqual(['chat']);
+    expect(res.recommendedInterfaceId).toBe('lm-studio');
     expect(res.answer).toContain(mac16.shortName);
   });
 
-  it('routes multi-chip chat + transcribe + voice mixes to OpenWeights Studio with tab roles', () => {
+  it('routes multi-chip chat + transcribe + voice mixes to LM Studio with dedicated companion apps', () => {
     const res = routeHybridIntent({
       selectedGoals: ['chat', 'transcribe', 'voice'],
       hardware: mac16,
       prefs: DEFAULT_PAIRING_PREFS,
     });
     expectVerifiedStack(res);
-    expect(res.recommendedInterfaceId).toBe('openweights-studio');
-    expect(res.recommendedAppTip.name).toBe('OpenWeights Studio');
+    expect(res.recommendedInterfaceId).toBe('lm-studio');
+    expect(res.recommendedAppTip.name).toContain('LM Studio');
     const roles = Object.fromEntries(res.stackRoles.map((r) => [r.slug, r.roleLabel]));
-    expect(roles['whisper-large-v3-turbo']).toBe('Transcribe tab');
-    expect(roles['kokoro-82m']).toBe('Voice tab');
-    expect(res.stackRoles.some((r) => r.goal === 'chat' && r.roleLabel === 'Chat tab')).toBe(true);
+    expect(roles['whisper-large-v3-turbo']).toBe('Transcribe');
+    expect(roles['kokoro-82m']).toBe('Voice');
+    expect(res.stackRoles.some((r) => r.goal === 'chat' && r.roleLabel === 'Chat')).toBe(true);
     expect(res.companionAppTips.some((t) => t.name.includes('Vibe'))).toBe(true);
     expect(res.companionAppTips.some((t) => t.name.includes('Audiblez'))).toBe(true);
   });
@@ -228,8 +226,7 @@ describe('routeHybridIntent — visual chips + free-text hybrid routing', () => 
     expect(res.stackModelSlugs.some((s) => getModelBySlug(s)!.modality === 'coding')).toBe(true);
     expect(res.stackModelSlugs).toContain('whisper-large-v3-turbo');
     expect(res.stackModelSlugs).toContain('kokoro-82m');
-    // Mixed multi-modal stack stays in Studio, with a coding companion tip
-    expect(res.recommendedInterfaceId).toBe('openweights-studio');
+    expect(res.recommendedInterfaceId).toBe('lm-studio');
     expect(res.companionAppTips.some((t) => /Cline|OpenCode/.test(t.name))).toBe(true);
   });
 
@@ -267,18 +264,18 @@ describe('routeHybridIntent — visual chips + free-text hybrid routing', () => 
     expectVerifiedStack(res);
     expect(res.recommendedInterfaceId).toBe('anythingllm');
     expect(res.stackModelSlugs).toContain('nomic-embed-text-v1-5');
-    expect(res.stackRoles.some((r) => r.roleLabel === 'Docs tab')).toBe(true);
+    expect(res.stackRoles.some((r) => r.roleLabel === 'PDFs')).toBe(true);
   });
 
-  it('shares one chat model across Chat + Docs tabs instead of duplicating it', () => {
+  it('shares one chat model across Chat + PDFs in AnythingLLM instead of duplicating it', () => {
     const res = routeHybridIntent({
       selectedGoals: ['chat', 'documents'],
       hardware: mac16,
       prefs: DEFAULT_PAIRING_PREFS,
     });
     expectVerifiedStack(res);
-    expect(res.stackRoles[0].roleLabel).toBe('Chat tab + Docs tab');
-    expect(res.recommendedInterfaceId).toBe('openweights-studio');
+    expect(res.stackRoles[0].roleLabel).toBe('Chat + PDFs');
+    expect(res.recommendedInterfaceId).toBe('anythingllm');
   });
 
   it('honors an explicit interface chip over the automatic pick', () => {
@@ -367,7 +364,7 @@ describe('routeHybridIntent — visual chips + free-text hybrid routing', () => 
     const transcribe = routeUserQuery('Transcribe my meetings offline', mac16, DEFAULT_PAIRING_PREFS);
     expectVerifiedStack(transcribe);
     expect(transcribe.stackModelSlugs).toContain('whisper-large-v3-turbo');
-    expect(transcribe.recommendedInterfaceId).toBe('openweights-studio');
+    expect(transcribe.recommendedInterfaceId).toBe('lm-studio');
 
     const coding = routeUserQuery('Replace Cursor for Python coding', rtx4090, DEFAULT_PAIRING_PREFS);
     expect(coding.recommendedInterfaceId).toBe('opencode');

@@ -32,16 +32,6 @@ const IFACE_META: Record<
   InterfaceChoiceId,
   { icon: LucideIcon; looks: string; connects: string }
 > = {
-  'openweights-studio': {
-    icon: Sparkles,
-    looks: 'One lightweight local app with dedicated tabs for Chat, Whisper Transcription, Kokoro Voice, and PDF Document Search.',
-    connects: 'Talks straight to Ollama with zero login wall and zero hidden calendar/automation tool bloat.',
-  },
-  'open-webui': {
-    icon: MessageSquare,
-    looks: 'A full ChatGPT-style workspace with sidebar, model dropdown, and file uploads.',
-    connects: 'Connects to Ollama on port 11434 with calendar/automation bloat turned off.',
-  },
   'lm-studio': {
     icon: Monitor,
     looks: 'A native desktop app with a model gallery, a loader bar, and a clean chat pane.',
@@ -51,6 +41,11 @@ const IFACE_META: Record<
     icon: FileText,
     looks: 'Workspaces with a document tray on the left and cited answers on the right.',
     connects: 'Choose Ollama as the provider; it chunks and indexes your files locally.',
+  },
+  'open-webui': {
+    icon: MessageSquare,
+    looks: 'A full ChatGPT-style workspace with sidebar, model dropdown, and file uploads.',
+    connects: 'Connects to Ollama on port 11434 with calendar/automation bloat turned off.',
   },
   opencode: {
     icon: Terminal,
@@ -476,7 +471,7 @@ export function InterfaceBuilderPage() {
     useWiki();
 
   const [os, setOs] = useState<HostOS>(hardware.os);
-  const [title, setTitle] = useState('My Local Studio');
+  const [title, setTitle] = useState('My Local AI');
   const [accentId, setAccentId] = useState<AccentId>('vermilion');
   const [promptId, setPromptId] = useState<PromptId>('everyday');
   const [customPrompt, setCustomPrompt] = useState('You are my private assistant.');

@@ -53,10 +53,10 @@ export type HybridGoalId = 'chat' | 'coding' | 'transcribe' | 'voice' | 'documen
 
 export type HybridInterfacePref =
   | 'auto'
-  | 'openweights-studio'
-  | 'opencode'
   | 'lm-studio'
-  | 'anythingllm';
+  | 'anythingllm'
+  | 'open-webui'
+  | 'opencode';
 
 export interface AppTip {
   name: string;
@@ -94,10 +94,10 @@ export const HYBRID_GOAL_CHIPS: HybridGoalChip[] = [
 
 export const HYBRID_INTERFACE_CHIPS: HybridInterfaceChip[] = [
   { id: 'auto', label: 'Best match', description: 'Let the router pick' },
-  { id: 'openweights-studio', label: 'OpenWeights Studio', description: 'All-in-one local tabs' },
-  { id: 'opencode', label: 'Code Agent', description: 'OpenCode / Cline / Aider' },
-  { id: 'lm-studio', label: 'Desktop App', description: 'LM Studio / Jan' },
-  { id: 'anythingllm', label: 'PDF Vault', description: 'AnythingLLM' },
+  { id: 'lm-studio', label: 'LM Studio', description: 'Point-and-click desktop app' },
+  { id: 'anythingllm', label: 'AnythingLLM', description: 'Desktop chat + PDF vault' },
+  { id: 'open-webui', label: 'Open WebUI', description: 'Browser chat workspace' },
+  { id: 'opencode', label: 'OpenCode', description: 'Terminal & IDE coding agent' },
 ];
 
 export interface HybridIntentInput {
@@ -562,7 +562,7 @@ export function routeUserQuery(
     followUpChips: effectiveRule.followUps.slice(0, 3),
     mode: 'instant',
     recommendedInterfaceId,
-    recommendedAppTip: buildAppTip(recommendedInterfaceId, intentGoals),
+    recommendedAppTip: buildAppTip(recommendedInterfaceId),
     companionAppTips: buildCompanionTips(intentGoals, recommendedInterfaceId, evalHardware),
     stackModelSlugs,
     stackRoles: stack.roles,
@@ -578,8 +578,8 @@ export function routeUserQuery(
 
 const GOAL_ORDER: HybridGoalId[] = ['chat', 'coding', 'transcribe', 'voice', 'documents', 'creative'];
 
-/** Default mix when nothing is selected: the easiest offline wins on any computer */
-const STARTER_GOALS: HybridGoalId[] = ['chat', 'transcribe', 'voice'];
+/** Default mix when nothing is selected: fast private chat on any computer */
+const STARTER_GOALS: HybridGoalId[] = ['chat'];
 
 const INTENT_TO_GOALS: Record<IntentId, HybridGoalId[]> = {
   transcribe: ['transcribe'],
@@ -595,12 +595,12 @@ const INTENT_TO_GOALS: Record<IntentId, HybridGoalId[]> = {
 };
 
 const GOAL_ROLE_LABEL: Record<HybridGoalId, string> = {
-  chat: 'Chat tab',
-  coding: 'Coding agent',
-  transcribe: 'Transcribe tab',
-  voice: 'Voice tab',
-  documents: 'Docs tab',
-  creative: 'Image studio',
+  chat: 'Chat',
+  coding: 'Code',
+  transcribe: 'Transcribe',
+  voice: 'Voice',
+  documents: 'PDFs',
+  creative: 'Images',
 };
 
 /** Hardware-fitted candidate lists, best quality first. Every slug exists in the verified catalog. */
@@ -618,8 +618,8 @@ const EMBED_SLUG = 'nomic-embed-text-v1-5';
 const INTERFACE_TEXT_HINTS: Array<{ id: Exclude<HybridInterfacePref, 'auto'>; rx: RegExp }> = [
   { id: 'anythingllm', rx: /\banything\s*llm\b/i },
   { id: 'lm-studio', rx: /\blm\s*studio\b|\bjan\s*(app|ai)\b/i },
+  { id: 'open-webui', rx: /\bopen\s*web\s*ui\b/i },
   { id: 'opencode', rx: /\bopencode\b|\bopen\s+code\b|\bcline\b|\baider\b/i },
-  { id: 'openweights-studio', rx: /\bopenweights\s*studio\b/i },
 ];
 
 interface FittedPick {
@@ -695,8 +695,8 @@ function buildStack(goals: HybridGoalId[], hardware: HardwareProfile, prefs: Pai
         push('voice', pickFixed(VOICE_SLUG, hardware, prefs));
         break;
       case 'documents':
-        push('documents', chatPick(), 'Docs tab');
-        push('documents', pickFixed(EMBED_SLUG, hardware, prefs), 'Docs search index');
+        push('documents', chatPick(), 'PDFs');
+        push('documents', pickFixed(EMBED_SLUG, hardware, prefs), 'PDF index');
         break;
       case 'creative':
         push('creative', pickBestFit(CREATIVE_CANDIDATES, hardware, prefs));
@@ -709,9 +709,9 @@ function buildStack(goals: HybridGoalId[], hardware: HardwareProfile, prefs: Pai
 
 function resolveInterface(goals: HybridGoalId[], pref: HybridInterfacePref): InterfaceChoiceId {
   if (pref !== 'auto') return pref;
+  if (goals.includes('documents')) return 'anythingllm';
   if (goals.length === 1 && goals[0] === 'coding') return 'opencode';
-  if (goals.length === 1 && goals[0] === 'documents') return 'anythingllm';
-  return 'openweights-studio';
+  return 'lm-studio';
 }
 
 function joinList(items: string[]): string {
@@ -720,24 +720,8 @@ function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
 
-const STUDIO_TAB_FOR_GOAL: Partial<Record<HybridGoalId, string>> = {
-  chat: 'Chat',
-  coding: 'Chat',
-  transcribe: 'Transcribe',
-  voice: 'Voice',
-  documents: 'Documents',
-};
-
-function buildAppTip(iface: InterfaceChoiceId, goals: HybridGoalId[]): AppTip {
+function buildAppTip(iface: InterfaceChoiceId): AppTip {
   switch (iface) {
-    case 'openweights-studio': {
-      const tabs = Array.from(new Set(goals.map((g) => STUDIO_TAB_FOR_GOAL[g]).filter((t): t is string => Boolean(t))));
-      const tabText = tabs.length > 0 ? `${joinList(tabs)} tab${tabs.length === 1 ? '' : 's'}` : 'Chat, Transcribe, Voice, and Documents tabs';
-      return {
-        name: 'OpenWeights Studio',
-        why: `One tiny local app wires every model in this stack into working ${tabText}, with zero login and no hidden background tools.`,
-      };
-    }
     case 'opencode':
       return {
         name: 'OpenCode / Cline / Aider',
@@ -759,7 +743,7 @@ function buildAppTip(iface: InterfaceChoiceId, goals: HybridGoalId[]): AppTip {
     case 'open-webui':
       return {
         name: 'Open WebUI',
-        why: 'A full multi-user ChatGPT-style web workspace for teams and power users.',
+        why: 'A ChatGPT-style browser workspace connected to your local Ollama server.',
         url: 'https://openwebui.com',
       };
     case 'custom-web-ui':
@@ -976,7 +960,7 @@ export function routeHybridIntent(input: HybridIntentInput): ConciergeRecommenda
     followUpChips,
     mode: 'instant',
     recommendedInterfaceId,
-    recommendedAppTip: buildAppTip(recommendedInterfaceId, goals),
+    recommendedAppTip: buildAppTip(recommendedInterfaceId),
     companionAppTips: buildCompanionTips(goals, recommendedInterfaceId, evalHardware),
     stackModelSlugs: stack.slugs,
     stackRoles: stack.roles,

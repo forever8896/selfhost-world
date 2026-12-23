@@ -807,7 +807,7 @@ export function HardwarePage() {
                             const iface: InterfaceChoiceId =
                               stack.primaryRuntime === 'lmstudio'
                                 ? 'lm-studio'
-                                : 'openweights-studio';
+                                : 'anythingllm';
                             loadStackIntoCart(
                               stack.slots.map((slot) => slot.modelSlug),
                               iface

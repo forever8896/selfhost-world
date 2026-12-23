@@ -50,10 +50,9 @@ interface InterfaceTool {
 }
 
 const INTERFACE_LABELS: Record<InterfaceChoiceId, string> = {
-  'openweights-studio': 'OpenWeights Studio',
-  'open-webui': 'Open WebUI',
   'lm-studio': 'LM Studio',
   anythingllm: 'AnythingLLM',
+  'open-webui': 'Open WebUI',
   opencode: 'OpenCode',
   'custom-web-ui': 'Custom Web UI',
 };
@@ -77,28 +76,28 @@ const MATRIX_JOBS: Array<{ id: JobId; label: string; Icon: typeof MessageSquare 
 const CAPABILITY_MATRIX: Record<JobId, Record<TierId, BlueprintCell>> = {
   chat: {
     laptop: {
-      model: 'Qwen3 1.7B',
+      model: 'Llama 3.2 3B',
       speed: '2–4s first reply · CPU friendly',
-      stack: ['qwen3-1-7b'],
-      interfaceId: 'openweights-studio',
+      stack: ['llama-3-2-3b'],
+      interfaceId: 'lm-studio',
     },
     mid: {
       model: 'Qwen3 8B',
       speed: '2–4s reply · smooth daily chat',
       stack: ['qwen3-8b'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'lm-studio',
     },
     creator: {
       model: 'Qwen3 32B',
       speed: '20–45 tok/s · high-quality Q4',
       stack: ['qwen3-32b'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'lm-studio',
     },
     workstation: {
       model: 'Llama 3.3 70B',
       speed: '10–25 tok/s · 70B class',
       stack: ['llama-3-3-70b'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'lm-studio',
     },
   },
   coding: {
@@ -132,25 +131,25 @@ const CAPABILITY_MATRIX: Record<JobId, Record<TierId, BlueprintCell>> = {
       model: 'Kokoro 82M',
       speed: 'Faster than realtime · runs on CPU',
       stack: ['kokoro-82m'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'open-webui',
     },
     mid: {
       model: 'Kokoro 82M',
       speed: 'Realtime narration · tiny footprint',
       stack: ['kokoro-82m'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'open-webui',
     },
     creator: {
-      model: 'Chatterbox TTS',
+      model: 'Qwen3-TTS',
       speed: 'Near-realtime · expressive GPU voice',
-      stack: ['chatterbox-tts'],
-      interfaceId: 'openweights-studio',
+      stack: ['qwen3-tts'],
+      interfaceId: 'open-webui',
     },
     workstation: {
-      model: 'Chatterbox TTS',
+      model: 'Qwen3-TTS',
       speed: 'Realtime · voice cloning capable',
-      stack: ['chatterbox-tts'],
-      interfaceId: 'openweights-studio',
+      stack: ['qwen3-tts'],
+      interfaceId: 'open-webui',
     },
   },
   transcribe: {
@@ -158,25 +157,25 @@ const CAPABILITY_MATRIX: Record<JobId, Record<TierId, BlueprintCell>> = {
       model: 'Whisper Large V3 Turbo',
       speed: '1–3× realtime · quantized CPU',
       stack: ['whisper-large-v3-turbo'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'anythingllm',
     },
     mid: {
       model: 'Whisper Large V3 Turbo',
       speed: '8–15× realtime · GPU or Metal',
       stack: ['whisper-large-v3-turbo'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'anythingllm',
     },
     creator: {
       model: 'Whisper Large V3',
       speed: 'Up to 10× realtime · maximum accuracy',
       stack: ['whisper-large-v3'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'anythingllm',
     },
     workstation: {
       model: 'Whisper Large V3',
       speed: '15× realtime · batch archives fast',
       stack: ['whisper-large-v3'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'anythingllm',
     },
   },
   documents: {
@@ -210,25 +209,25 @@ const CAPABILITY_MATRIX: Record<JobId, Record<TierId, BlueprintCell>> = {
       model: 'SDXL 1.0',
       speed: 'Images only · expect 20–60s each',
       stack: ['sdxl-1-0'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'open-webui',
     },
     mid: {
       model: 'SDXL 1.0 + LTX Video 2B',
       speed: 'Quick images · short clips take minutes',
       stack: ['sdxl-1-0', 'ltx-video-2b'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'open-webui',
     },
     creator: {
       model: 'FLUX.1 Dev + Wan 2.1 14B',
       speed: 'Images 8–20s · video takes minutes',
       stack: ['flux-1-dev', 'wan-2-1-14b'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'open-webui',
     },
     workstation: {
       model: 'FLUX.1 Dev + Hunyuan Video 13B',
       speed: 'Studio quality · minutes per clip',
       stack: ['flux-1-dev', 'hunyuan-video-13b'],
-      interfaceId: 'openweights-studio',
+      interfaceId: 'open-webui',
     },
   },
 };
@@ -260,18 +259,18 @@ const INTERFACE_TRACKS: Array<{
     Icon: Monitor,
     tools: [
       {
-        name: 'OpenWeights Studio (Recommended)',
-        bestFor: 'A private chat, voice, transcript, and document workspace in one command.',
-        os: ['macOS', 'Windows', 'Linux'],
-        connects: 'Your cart · Ollama · local models',
-        cartInterface: 'openweights-studio',
-      },
-      {
         name: 'LM Studio',
         bestFor: 'Polished point-and-click model downloads and desktop chat.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'GGUF · MLX · OpenAI-compatible API',
         cartInterface: 'lm-studio',
+      },
+      {
+        name: 'Ollama Desktop',
+        bestFor: 'Official lightweight runner and clean local chat window.',
+        os: ['macOS', 'Windows', 'Linux'],
+        connects: 'Ollama models · OpenAI-compatible API',
+        href: 'https://ollama.com',
       },
       {
         name: 'Jan (FOSS Tauri)',
@@ -581,9 +580,13 @@ export function GuidesPage() {
     const onlySelection = SUBSCRIPTIONS.find(
       (item) => selectedSubscriptions.length === 1 && selectedSubscriptions[0] === item.id
     );
-    const interfaceId = onlySelection
+    const interfaceId: InterfaceChoiceId = onlySelection
       ? CAPABILITY_MATRIX[onlySelection.job][activeTier].interfaceId
-      : 'openweights-studio';
+      : selectedSubscriptions.includes('notebook')
+      ? 'anythingllm'
+      : selectedSubscriptions.includes('cursor') && !selectedSubscriptions.includes('chatgpt')
+      ? 'opencode'
+      : 'lm-studio';
     loadStackIntoCart(selectedStack, interfaceId);
     setLoadedCell(null);
     setCartDrawerOpen(true);

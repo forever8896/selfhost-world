@@ -120,18 +120,17 @@ function loadInitialCartModels(hw: HardwareProfile, prefs: PairingPreferences): 
 }
 
 function loadInitialCartInterface(): InterfaceChoiceId {
-  const saved = readJson<unknown>(STORAGE_KEYS.cartInterface, 'openweights-studio');
+  const saved = readJson<unknown>(STORAGE_KEYS.cartInterface, 'lm-studio');
   if (
-    saved === 'openweights-studio' ||
-    saved === 'open-webui' ||
     saved === 'lm-studio' ||
     saved === 'anythingllm' ||
+    saved === 'open-webui' ||
     saved === 'opencode' ||
     saved === 'custom-web-ui'
   ) {
     return saved;
   }
-  return 'openweights-studio';
+  return 'lm-studio';
 }
 
 interface WikiContextValue {

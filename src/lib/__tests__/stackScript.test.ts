@@ -14,7 +14,7 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     for (const hw of [mac8, mac16, rtx4090, cpu16]) {
       const stacks = getRecommendedStacksForHardware(hw, ALL_MODELS);
       expect(stacks.length).toBeGreaterThanOrEqual(5);
-      expect(stacks[0].interfaceId).toBe('openweights-studio');
+      expect(stacks[0].interfaceId).toBe('lm-studio');
       for (const s of stacks) {
         expect(s.modelSlugs.length).toBeGreaterThanOrEqual(2);
         for (const slug of s.modelSlugs) {
@@ -34,33 +34,31 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(rtxStacks[0].modelSlugs).toContain('qwen3-32b');
   });
 
-  it('wires Chat, Whisper, Kokoro, and Nomic Embed directly into self-contained OpenWeights Studio', () => {
+  it('maps established companion apps honestly instead of installing unwired Python packages', () => {
     const models = [
       MODEL_BY_SLUG['llama-3-2-3b'],
       MODEL_BY_SLUG['whisper-large-v3-turbo'],
       MODEL_BY_SLUG['kokoro-82m'],
       MODEL_BY_SLUG['nomic-embed-text-v1-5'],
     ];
-    const bundle = generateStackBundle(models, 'openweights-studio', mac16);
+    const bundle = generateStackBundle(models, 'anythingllm', mac16);
     expect(bundle.downloadScript).toContain('ollama pull llama3.2:3b');
     expect(bundle.downloadScript).toContain('ollama pull nomic-embed-text:v1.5');
-    expect(bundle.downloadScript).toContain('faster-whisper kokoro soundfile pypdf');
-    expect(bundle.downloadScript).toContain("cat <<'OPENWEIGHTS_STUDIO_PY'");
-    expect(bundle.downloadScript).toContain('OpenWeights Local Studio');
-    expect(bundle.downloadScript).toContain('OW_CHAT_MODEL="llama3.2:3b"');
-    expect(bundle.downloadScript).toContain('OW_EMBED_MODEL="nomic-embed-text:v1.5"');
-    expect(bundle.oneLineCommand).toBe('bash ~/Downloads/setup-my-local-ai.sh');
-    expect(bundle.openTarget).toBe('http://localhost:8080');
-    expect(getModelWorkspaceRole(MODEL_BY_SLUG['whisper-large-v3-turbo'], 'openweights-studio').wiredInUi).toBe(true);
-    expect(getModelWorkspaceRole(MODEL_BY_SLUG['kokoro-82m'], 'openweights-studio').wiredInUi).toBe(true);
-    expect(getModelWorkspaceRole(MODEL_BY_SLUG['nomic-embed-text-v1-5'], 'openweights-studio').wiredInUi).toBe(true);
+    expect(bundle.downloadScript).not.toContain('studio.py');
+    expect(bundle.downloadScript).toContain('Vibe');
+    expect(bundle.downloadScript).toContain('Audiblez');
+    expect(bundle.openTarget).toBe('http://localhost:3001');
+    expect(getModelWorkspaceRole(MODEL_BY_SLUG['nomic-embed-text-v1-5'], 'anythingllm').wiredInUi).toBe(true);
+    expect(getModelWorkspaceRole(MODEL_BY_SLUG['whisper-large-v3-turbo'], 'lm-studio').wiredInUi).toBe(false);
+    expect(getModelWorkspaceRole(MODEL_BY_SLUG['kokoro-82m'], 'lm-studio').wiredInUi).toBe(false);
   });
 
-  it('skips uv completely for chat-only OpenWeights Studio stacks', () => {
+  it('generates clean LM Studio desktop setup without uv or bare pip', () => {
     const linuxCpu = { ...cpu16, os: 'linux' as const };
-    const bundle = generateStackBundle([MODEL_BY_SLUG['llama-3-2-3b']], 'openweights-studio', linuxCpu);
+    const bundle = generateStackBundle([MODEL_BY_SLUG['llama-3-2-3b']], 'lm-studio', linuxCpu);
     expect(bundle.downloadScript).not.toContain('astral.sh/uv');
-    expect(bundle.downloadScript).toContain('python3 "$HOME/.openweights/studio.py"');
+    expect(bundle.downloadScript).toContain('https://lmstudio.ai');
+    expect(bundle.openTarget).toBe('http://localhost:1234');
   });
 
   it('generates de-bloated Open WebUI launch without calendar/automation tools or bare pip', () => {
@@ -91,20 +89,18 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     const winPc = { ...rtx4090, os: 'windows' as const };
     const bundle = generateStackBundle(
       [MODEL_BY_SLUG['qwen3-32b'], MODEL_BY_SLUG['whisper-large-v3-turbo']],
-      'openweights-studio',
+      'open-webui',
       winPc
     );
     expect(bundle.scriptFilename).toBe('setup-my-local-ai.ps1');
     expect(bundle.downloadScript).toContain('winget install');
     expect(bundle.downloadScript).toContain('astral.sh/uv/install.ps1');
-    expect(bundle.downloadScript).toContain('Set-Content -Encoding UTF8');
-    expect(bundle.oneLineCommand).toContain('setup-my-local-ai.ps1');
     expect(bundle.oneLineCommand).not.toContain('&&');
     expect(bundle.downloadScript).not.toContain('curl -fsSL');
     expect(bundle.downloadScript).not.toMatch(/(?:^|;\s*)pip install/);
   });
 
-  it('produces valid bash syntax across all 6 interfaces on Linux and macOS', () => {
+  it('produces valid bash syntax across all 5 interfaces on Linux and macOS', () => {
     const linuxCpu = { ...cpu16, os: 'linux' as const };
     const models = [
       MODEL_BY_SLUG['llama-3-2-3b'],
@@ -113,7 +109,7 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
       MODEL_BY_SLUG['kokoro-82m'],
     ];
     for (const hw of [linuxCpu, mac16]) {
-      for (const iface of ['openweights-studio', 'open-webui', 'lm-studio', 'anythingllm', 'opencode', 'custom-web-ui'] as const) {
+      for (const iface of ['lm-studio', 'anythingllm', 'open-webui', 'opencode', 'custom-web-ui'] as const) {
         const bundle = generateStackBundle(models, iface, hw);
         execSync('bash -n', { input: bundle.oneLineCommand });
         execSync('bash -n', { input: bundle.downloadScript });
