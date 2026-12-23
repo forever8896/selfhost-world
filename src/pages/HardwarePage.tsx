@@ -21,6 +21,7 @@ import { HARDWARE_BENCHMARK_NOTES } from '../data/hardwareBenchmarks';
 import { HARDWARE_PRESETS, getPresetById } from '../lib/hardwarePresets';
 import { getUsableSystemRamGb, getUsableVramGb } from '../lib/pairing';
 import { useWiki } from '../context/WikiContext';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { CodeBlock } from '../components/CodeBlock';
 import { FitBadge } from '../components/FitBadge';
 import {
@@ -37,52 +38,6 @@ import {
 const GPU_COUNT_OPTIONS = [1, 2, 4, 8];
 const BACKEND_OPTIONS: HardwareBackend[] = ['metal', 'cuda', 'rocm', 'vulkan', 'cpu'];
 const OS_OPTIONS: HostOS[] = ['macos', 'linux', 'windows'];
-
-function HardwareHeroArtwork() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at 84% 14%, rgba(200,75,40,.16), transparent 43%), radial-gradient(ellipse at 2% 94%, rgba(27,94,75,.2), transparent 47%)',
-        }}
-      />
-      <svg
-        className="absolute inset-0 h-full w-full text-[#d8cbb4] opacity-[0.13]"
-        viewBox="0 0 1200 430"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
-      >
-        <defs>
-          <pattern id="hardware-hero-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M48 0H0V48" stroke="currentColor" strokeWidth="0.6" />
-          </pattern>
-        </defs>
-        <rect width="1200" height="430" fill="url(#hardware-hero-grid)" opacity="0.28" />
-        <g stroke="currentColor" strokeWidth="1.1">
-          {Array.from({ length: 10 }, (_, index) => (
-            <path
-              key={index}
-              transform={`translate(${index * 7} ${index * 10})`}
-              d="M-90 310C64 174 172 382 324 252S488 58 650 148 786 356 946 214 1100 48 1280 126"
-            />
-          ))}
-        </g>
-        <g transform="translate(1040 104)" stroke="currentColor">
-          <circle r="68" strokeDasharray="2 7" />
-          <circle r="46" />
-          <path d="M0-86V86M-86 0H86M-54-54L54 54M-54 54L54-54" strokeWidth="0.8" />
-          <path d="M0-46L10-10 0 0-10-10Z" fill="var(--signal)" stroke="none" />
-          <path d="M0 46L10 10 0 0-10 10Z" fill="currentColor" stroke="none" opacity="0.55" />
-          <circle r="5" fill="#161512" />
-        </g>
-        <path d="M54 370H270M54 362V378M162 362V378M270 362V378" stroke="currentColor" />
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#161512] to-transparent" />
-    </div>
-  );
-}
 
 export function HardwarePage() {
   const {
@@ -104,6 +59,18 @@ export function HardwarePage() {
   const usableVram = getUsableVramGb(hardware, prefs);
   const usableRam = getUsableSystemRamGb(hardware);
   const addressableHeadroom = usableVram + usableRam;
+  const heroStats =
+    hardware.backend === 'cpu'
+      ? [
+          { value: formatGb(usableRam), label: 'Usable CPU pool' },
+          { value: `${hardware.systemRamGb} GB`, label: 'System RAM' },
+          { value: `${hardware.memoryBandwidthGBs} GB/s`, label: 'Bandwidth' },
+        ]
+      : [
+          { value: formatGb(addressableHeadroom), label: 'Total headroom' },
+          { value: formatGb(usableVram), label: 'Usable GPU' },
+          { value: `${hardware.memoryBandwidthGBs} GB/s`, label: 'Bandwidth' },
+        ];
   const benchmarkNote = useMemo(
     () => HARDWARE_BENCHMARK_NOTES.find((note) => note.presetId === hardware.id),
     [hardware.id]
@@ -177,68 +144,57 @@ export function HardwarePage() {
   return (
     <div className="editorial-hero-wash min-w-0">
       <div className="mx-auto min-w-0 max-w-7xl space-y-8 px-3 py-6 sm:px-6 sm:py-10">
-        <header className="dark relative isolate min-w-0 overflow-hidden rounded-[24px] border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)] sm:rounded-[30px]">
-          <HardwareHeroArtwork />
-          <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
-            <div className="flex min-w-0 flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-              <div className="min-w-0 max-w-2xl">
-                <span className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
-                  <Cpu size={14} aria-hidden="true" />
-                  Hardware
+        <AtlasHeroPlate
+          patternId="hardware-hero-grid"
+          eyebrow={
+            <span className="inline-flex items-center gap-2">
+              <Cpu size={14} aria-hidden="true" />
+              Hardware
+            </span>
+          }
+          title="Your machine."
+          subtitle="Real memory limits. Practical local fits."
+          rightSlot={
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                    Active hardware profile
+                  </p>
+                  <p className="m-0 mt-2 break-words text-sm font-semibold leading-snug text-[var(--text-primary)]">
+                    {hardware.shortName}
+                  </p>
+                  <p className="m-0 mt-1 break-words font-mono text-[10px] text-[var(--forest)]">
+                    {BACKEND_LABELS[hardware.backend]} · {hardware.systemRamGb} GB system RAM
+                  </p>
+                </div>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]">
+                  <Gauge size={16} aria-hidden="true" />
                 </span>
-                <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[56px]">
-                  Your machine.
-                </h1>
               </div>
-
-              <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-4 backdrop-blur-sm lg:w-[320px]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Active hardware profile</p>
-                    <p className="m-0 mt-2 text-sm font-semibold leading-snug text-[var(--text-primary)]">{hardware.shortName}</p>
-                    <p className="m-0 mt-1 font-mono text-[10px] text-[var(--forest)]">
-                      {BACKEND_LABELS[hardware.backend]} · {hardware.systemRamGb} GB system RAM
-                    </p>
-                  </div>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]">
-                    <Gauge size={16} aria-hidden="true" />
-                  </span>
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setHardwareModalOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-2.5 py-2 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
-                  >
-                    <Cpu size={12} aria-hidden="true" />
-                    Switch profile
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDetecting}
-                    onClick={() => void runAutoDetect()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--signal)] px-2.5 py-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    <Radar size={12} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
-                    {isDetecting ? 'Detecting…' : 'Auto-detect'}
-                  </button>
-                </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHardwareModalOpen(true)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-2.5 py-2 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
+                >
+                  <Cpu size={12} aria-hidden="true" />
+                  Switch profile
+                </button>
+                <button
+                  type="button"
+                  disabled={isDetecting}
+                  onClick={() => void runAutoDetect()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--signal)] px-2.5 py-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  <Radar size={12} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
+                  {isDetecting ? 'Detecting…' : 'Auto-detect'}
+                </button>
               </div>
-            </div>
-          </div>
-          <dl className="relative z-10 m-0 grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[#161512]/70">
-            {[
-              [formatGb(addressableHeadroom), 'Total headroom'],
-              [formatGb(usableVram), hardware.backend === 'cpu' ? 'CPU pool' : 'Usable GPU'],
-              [`${hardware.memoryBandwidthGBs} GB/s`, 'Bandwidth'],
-            ].map(([value, label], index) => (
-              <div key={label} className={`min-w-0 px-3 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? 'border-l border-[var(--border-hairline)]' : ''}`}>
-                <dd className="m-0 truncate font-mono text-base font-semibold tabular-nums text-[var(--text-primary)] sm:text-xl">{value}</dd>
-                <dt className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-[var(--text-muted)] sm:text-[10px]">{label}</dt>
-              </div>
-            ))}
-          </dl>
-        </header>
+            </>
+          }
+          stats={heroStats}
+        />
 
         {/* Detection Result Banner (only shown when matching active profile or before manual override) */}
         {detectionResult && detectionResult.profile.id === hardware.id ? (

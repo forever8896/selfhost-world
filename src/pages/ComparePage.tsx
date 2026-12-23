@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Cpu, Download, Gauge, Plus, Scale, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Cpu, Download, Gauge, Link2, Plus, Scale, Trash2, X } from 'lucide-react';
+import type { FitStatus } from '../types/hardware';
 import type { ModelEntry } from '../types/model';
 import { ALL_MODELS, getModelBySlug } from '../data/models';
 import { generateRuntimeRecipes } from '../lib/commands';
@@ -9,14 +10,29 @@ import {
   getFriendlySpeedText,
 } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { FitBadge } from '../components/FitBadge';
 import { CopyButton } from '../components/CopyButton';
 import {
+  copyToClipboard,
   formatContext,
   formatGb,
   formatParams,
   getModalityMeta,
 } from '../components/formatters';
+
+const FIT_RANK: Record<FitStatus, number> = {
+  'runs-great': 0,
+  'tight-fit': 1,
+  'partial-offload': 2,
+  'wont-fit': 3,
+};
+
+const MODALITY_RANK: Partial<Record<ModelEntry['modality'], number>> = {
+  llm: 0,
+  coding: 1,
+  reasoning: 2,
+};
 
 export function ComparePage() {
   const {
@@ -32,12 +48,52 @@ export function ComparePage() {
 
   const [pickerSlug, setPickerSlug] = useState('');
   const [dismissedDefaults, setDismissedDefaults] = useState(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const shareTimerRef = useRef<number | null>(null);
 
   const defaultSlugs = useMemo(() => {
     return [...ALL_MODELS]
-      .sort((a, b) => (a.popularity ?? 999) - (b.popularity ?? 999))
+      .sort((a, b) => {
+        const aFit = FIT_RANK[pairingMap[a.slug]?.bestStatus ?? 'wont-fit'];
+        const bFit = FIT_RANK[pairingMap[b.slug]?.bestStatus ?? 'wont-fit'];
+        if (aFit !== bFit) return aFit - bFit;
+
+        const aModality = MODALITY_RANK[a.modality] ?? 3;
+        const bModality = MODALITY_RANK[b.modality] ?? 3;
+        if (aModality !== bModality) return aModality - bModality;
+
+        return (a.popularity ?? 999) - (b.popularity ?? 999);
+      })
       .slice(0, Math.min(3, ALL_MODELS.length))
       .map((m) => m.slug);
+  }, [pairingMap]);
+
+  useEffect(() => {
+    const queryStart = window.location.hash.indexOf('?');
+    if (queryStart < 0) return;
+
+    const sharedModels = new URLSearchParams(window.location.hash.slice(queryStart + 1)).get('models');
+    if (!sharedModels) return;
+
+    const validSlugs = Array.from(
+      new Set(
+        sharedModels
+          .split(',')
+          .map((slug) => slug.trim())
+          .filter((slug) => Boolean(getModelBySlug(slug)))
+      )
+    ).slice(0, 4);
+    if (validSlugs.length === 0) return;
+
+    clearCompare();
+    setDismissedDefaults(true);
+    for (const slug of validSlugs) addCompare(slug);
+  }, [addCompare, clearCompare]);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    };
   }, []);
 
   const isUsingDefaults = compareSlugs.length === 0 && !dismissedDefaults;
@@ -95,33 +151,82 @@ export function ComparePage() {
     };
   };
 
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#/compare?models=${activeSlugs.join(',')}`;
+    const copied = await copyToClipboard(shareUrl);
+    setShareStatus(copied ? 'copied' : 'error');
+    if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = window.setTimeout(() => setShareStatus('idle'), 2000);
+  };
+
+  const locallyFittingModels = models.filter((model) => {
+    const status = pairingMap[model.slug]?.bestStatus;
+    return status === 'runs-great' || status === 'tight-fit';
+  }).length;
+
   return (
     <div className="editorial-hero-wash">
       <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 space-y-6">
-        {/* Crisp Minimal Header */}
-        <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--plum)]">
-              Side-by-Side Comparison
-            </p>
-            <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-              Compare Models
-            </h1>
-            <p className="m-0 max-w-2xl text-sm text-[var(--text-secondary)]">
-              Weigh up to 4 open-weights models on download size, speed, license, and run commands.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setHardwareModalOpen(true)}
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] sm:self-auto cursor-pointer"
-          >
-            <Cpu size={13} className="text-[var(--link-wiki)]" aria-hidden="true" />
-            <span className="font-mono text-[11.5px]">{hardware.shortName}</span>
-            <span className="text-[var(--text-muted)]">· Switch</span>
-          </button>
-        </header>
+        <AtlasHeroPlate
+          patternId="compare-hero-grid"
+          eyebrow={
+            <span className="inline-flex items-center gap-2 text-[var(--signal)]">
+              <Scale size={14} aria-hidden="true" />
+              Compare
+            </span>
+          }
+          title="Side by side."
+          subtitle="Compare memory, speed, license, and commands."
+          rightSlot={
+            <>
+              <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                Active device
+              </p>
+              <div className="mt-2 flex min-w-0 items-center gap-2">
+                <Cpu size={16} className="shrink-0 text-[var(--ochre)]" aria-hidden="true" />
+                <p
+                  className="m-0 min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]"
+                  title={hardware.shortName}
+                >
+                  {hardware.shortName}
+                </p>
+              </div>
+              <div className="mt-4 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHardwareModalOpen(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)] cursor-pointer"
+                >
+                  <Cpu size={12} aria-hidden="true" />
+                  Switch device
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleShare()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--signal)] px-3 py-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+                >
+                  {shareStatus === 'copied' ? (
+                    <Check size={12} aria-hidden="true" />
+                  ) : (
+                    <Link2 size={12} aria-hidden="true" />
+                  )}
+                  <span aria-live="polite">
+                    {shareStatus === 'copied'
+                      ? 'Copied'
+                      : shareStatus === 'error'
+                      ? 'Copy failed'
+                      : 'Share compare link'}
+                  </span>
+                </button>
+              </div>
+            </>
+          }
+          stats={[
+            { value: `${models.length} / 4`, label: 'Selected' },
+            { value: hardware.shortName, label: 'Active machine' },
+            { value: `${locallyFittingModels} fit`, label: 'Run locally' },
+          ]}
+        />
 
         {/* Picker Bar + Active Model Pills */}
         <section className="editorial-card rounded-2xl p-4 space-y-3">

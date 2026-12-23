@@ -6,6 +6,7 @@ import {
 } from '../data/glossary';
 import { ALL_GUIDES, getGuideBySlug } from '../data/guides';
 import { getModelBySlug } from '../data/models';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 
 const CATEGORY_ORDER: GlossaryCategory[] = [
   'Quantization & Formats',
@@ -64,48 +65,50 @@ export function GlossaryPage() {
   return (
     <div className="editorial-hero-wash">
       <div className="mx-auto max-w-5xl px-3 py-6 sm:px-6 sm:py-10 space-y-6">
-        {/* Editorial Header + Unified Learn Switcher */}
-        <header className="space-y-4 border-b border-[var(--border-hairline)] pb-6">
-          <nav
-            aria-label="Learn section"
-            className="inline-flex rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1"
-          >
-            <a
-              href="#/guides"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--text-primary)]"
+        <AtlasHeroPlate
+          patternId="glossary-hero-grid"
+          eyebrow={
+            <span className="inline-flex items-center gap-2">
+              <BookA size={14} aria-hidden="true" />
+              Lexicon
+            </span>
+          }
+          title="Local AI Glossary."
+          subtitle="The essential language of local AI."
+          leftExtra={
+            <nav
+              aria-label="Learn section"
+              className="inline-flex max-w-full rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-1"
             >
-              <BookOpen size={13} aria-hidden="true" />
-              <span>Guides</span>
-              <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
-                {ALL_GUIDES.length}
-              </span>
-            </a>
-            <a
-              href="#/glossary"
-              aria-current="page"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] no-underline shadow-xs"
-            >
-              <BookA size={13} className="text-[var(--link-wiki)]" aria-hidden="true" />
-              <span>Glossary</span>
-              <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
-                {GLOSSARY_ENTRIES.length}
-              </span>
-            </a>
-          </nav>
-
-          <div className="space-y-2">
-            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--ochre)]">
-              Learn · Reference Lexicon
-            </p>
-            <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-              Self-Hosting Glossary
-            </h1>
-            <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-              Plain-English definitions of the formats, memory terms, and runtime jargon behind
-              running open-weights AI locally.
-            </p>
-          </div>
-        </header>
+              <a
+                href="#/guides"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--ochre)] sm:px-3.5"
+              >
+                <BookOpen size={13} aria-hidden="true" />
+                <span>Blueprints</span>
+                <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                  {ALL_GUIDES.length}
+                </span>
+              </a>
+              <a
+                href="#/glossary"
+                aria-current="page"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] no-underline shadow-xs sm:px-3.5"
+              >
+                <BookA size={13} className="text-[var(--ochre)]" aria-hidden="true" />
+                <span>Glossary</span>
+                <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                  {GLOSSARY_ENTRIES.length}
+                </span>
+              </a>
+            </nav>
+          }
+          stats={[
+            { value: String(GLOSSARY_ENTRIES.length), label: 'Terms' },
+            { value: String(categories.length), label: 'Topics' },
+            { value: String(ALL_GUIDES.length), label: 'Guides' },
+          ]}
+        />
 
         {/* Search + Category Pills */}
         <section className="editorial-card rounded-xl p-3.5 sm:p-4 space-y-3">
