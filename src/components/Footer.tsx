@@ -1,3 +1,4 @@
+import { ArrowUp } from 'lucide-react';
 import { ALL_MODELS } from '../data/models';
 import { CompassLogo } from './CompassLogo';
 
@@ -53,7 +54,7 @@ export function Footer() {
             href="#/guides"
             className="transition-colors hover:text-[var(--text-primary)] no-underline"
           >
-            Guides
+            Blueprints
           </a>
           <a
             href="#/glossary"
@@ -67,6 +68,15 @@ export function Footer() {
           >
             Compare
           </a>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Back to top"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-transparent px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)]/50 hover:text-[var(--signal)] cursor-pointer sm:ml-auto"
+          >
+            Top
+            <ArrowUp size={11} aria-hidden="true" />
+          </button>
         </nav>
       </div>
     </footer>

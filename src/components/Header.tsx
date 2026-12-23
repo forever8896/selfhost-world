@@ -83,10 +83,10 @@ export function Header({ currentPath }: HeaderProps) {
         <a
           href="#/"
           onClick={() => setMobileMenuOpen(false)}
-          className="group flex shrink-0 items-center gap-1.5 sm:gap-2 text-[var(--text-primary)] no-underline"
+          className="group flex shrink-0 items-center gap-1 sm:gap-2 text-[var(--text-primary)] no-underline"
         >
           <BrandMark />
-          <span className="font-display text-[14px] font-bold tracking-[-0.03em] sm:text-[16px]">
+          <span className="font-display text-[13.5px] font-bold tracking-[-0.03em] sm:text-[16px]">
             OpenWeights
           </span>
         </a>
@@ -191,7 +191,7 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setHardwareModalOpen(true)}
             aria-label={`Change active device (${hardware.name})`}
             title={`Matched to ${hardware.name} — Click to switch device`}
-            className="inline-flex h-7.5 sm:h-8 min-w-0 max-w-[82px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
+            className="inline-flex h-7.5 sm:h-8 min-w-0 max-w-[104px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
           >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
@@ -269,7 +269,7 @@ export function Header({ currentPath }: HeaderProps) {
                 >
                   <span>{item.label}</span>
                   {badge && badge > 0 ? (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-cobalt)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
                       {badge}
                     </span>
                   ) : null}
@@ -285,7 +285,7 @@ export function Header({ currentPath }: HeaderProps) {
               className="flex items-center justify-between rounded-xl border-0 bg-transparent px-3.5 py-2.5 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <span>Stack Cart</span>
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-cobalt)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
                 {cartCount}
               </span>
             </button>

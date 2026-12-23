@@ -529,11 +529,11 @@ export function GuidesPage() {
     cartInterface,
     setCartInterface,
     loadStackIntoCart,
+    cartModelSlugs,
     setCartDrawerOpen,
     setHardwareModalOpen,
   } = useWiki();
   const [activeTierOverride, setActiveTierOverride] = useState<TierId | null>(null);
-  const [loadedCell, setLoadedCell] = useState<string | null>(null);
   const [selectedSubscriptions, setSelectedSubscriptions] = useState<SubscriptionId[]>([
     'chatgpt',
     'cursor',
@@ -565,7 +565,6 @@ export function GuidesPage() {
   const loadCell = (job: JobId, tier: TierId) => {
     const cell = CAPABILITY_MATRIX[job][tier];
     loadStackIntoCart(cell.stack, cell.interfaceId);
-    setLoadedCell(`${job}-${tier}`);
     setCartDrawerOpen(true);
   };
 
@@ -588,7 +587,6 @@ export function GuidesPage() {
       ? 'opencode'
       : 'lm-studio';
     loadStackIntoCart(selectedStack, interfaceId);
-    setLoadedCell(null);
     setCartDrawerOpen(true);
   };
 
@@ -743,7 +741,8 @@ export function GuidesPage() {
                       {HARDWARE_TIERS.map((tier) => {
                         const cell = CAPABILITY_MATRIX[jobId][tier.id];
                         const active = tier.id === detectedTier;
-                        const loaded = loadedCell === `${jobId}-${tier.id}`;
+                        const loaded =
+                          cell.stack.length > 0 && cell.stack.every((slug) => cartModelSlugs.includes(slug));
                         return (
                           <td
                             key={tier.id}
@@ -761,9 +760,15 @@ export function GuidesPage() {
                               <span className="mt-1.5 block text-[10px] leading-snug text-[var(--text-muted)]">
                                 {cell.speed}
                               </span>
-                              <span className={`mt-2 inline-flex items-center gap-1 font-mono text-[9px] font-semibold uppercase tracking-wider ${loaded ? 'text-[var(--forest)]' : 'text-[var(--text-muted)] group-hover:text-[var(--signal)]'}`}>
-                                {loaded ? <Check size={11} aria-hidden="true" /> : <Plus size={11} aria-hidden="true" />}
-                                {loaded ? 'In stack' : ''}
+                              <span
+                                className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider transition-colors ${
+                                  loaded
+                                    ? 'border-[var(--forest)]/40 bg-[var(--forest)]/10 text-[var(--forest)]'
+                                    : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] group-hover:border-[var(--signal)]/50 group-hover:text-[var(--signal)]'
+                                }`}
+                              >
+                                {loaded ? <Check size={10} aria-hidden="true" /> : <Plus size={10} aria-hidden="true" />}
+                                {loaded ? 'In Stack' : 'Load'}
                               </span>
                             </button>
                           </td>

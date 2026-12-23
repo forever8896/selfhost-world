@@ -200,6 +200,15 @@ export function DeviceWizard() {
 
   const handleApplyProbe = () => applyProbeText(probeInput);
 
+  const handleChangeDevice = () => {
+    setSelectedFamily(null);
+    setShowExactPicker(false);
+    setForceChooser(true);
+    setShowHelp(false);
+    setReceipt(null);
+    resetHardwareConfirmation();
+  };
+
   const handleCopyProbe = () => {
     void navigator.clipboard
       ?.writeText(probeInfo.command)
@@ -405,19 +414,38 @@ export function DeviceWizard() {
           </span>
           <span className="truncate">Verified Exact Hardware Receipt</span>
         </span>
-        <button
-          type="button"
-          onClick={() => {
-            setReceipt(null);
-            setProbeInput('');
-            setProbeOpen(true);
-            setForceChooser(true);
-            resetHardwareConfirmation();
-          }}
-          className="shrink-0 text-xs font-medium text-[var(--signal)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
-        >
-          Re-scan
-        </button>
+        <div className="flex shrink-0 items-center gap-2.5 text-xs">
+          <button
+            type="button"
+            onClick={handleChangeDevice}
+            className="font-medium text-[var(--signal)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
+          >
+            Change
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setReceipt(null);
+              setProbeInput('');
+              setProbeOpen(true);
+              setForceChooser(true);
+              resetHardwareConfirmation();
+            }}
+            className="font-medium text-[var(--signal)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
+          >
+            Re-scan
+          </button>
+          <button
+            type="button"
+            onClick={() => setProbeOpen((v) => !v)}
+            aria-expanded={probeOpen}
+            aria-label="Exact check"
+            className="inline-flex items-center gap-1 font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+          >
+            <Terminal size={11} aria-hidden="true" />
+            <span className="hidden sm:inline">Exact check</span>
+          </button>
+        </div>
       </div>
       <dl className="m-0 grid grid-cols-2 gap-px bg-[var(--border-hairline)] text-[11px]">
         {[
@@ -479,10 +507,19 @@ export function DeviceWizard() {
   ) : null;
 
   // Compact verified emerald status bar when hardware is confirmed
-  if (hardwareConfirmed) {
+  if (hardwareConfirmed && receiptCard && !forceChooser) {
+    // Exact receipt is the single source of confirmation: no redundant pill underneath.
     return (
       <div className="ow-animate-in w-full max-w-full space-y-2">
         {receiptCard}
+        {probeOpen ? <div className="mx-auto max-w-xl">{exactProbePanel}</div> : null}
+      </div>
+    );
+  }
+
+  if (hardwareConfirmed) {
+    return (
+      <div className="ow-animate-in w-full max-w-full space-y-2">
         <div
           className="flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-[var(--forest)]/50 bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full sm:py-1.5 sm:pl-2.5 sm:pr-3.5"
           role="status"
@@ -507,14 +544,7 @@ export function DeviceWizard() {
             <span className="hidden h-3.5 w-px bg-[var(--border-hairline)] sm:block" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => {
-                setSelectedFamily(null);
-                setShowExactPicker(false);
-                setForceChooser(true);
-                setShowHelp(false);
-                setReceipt(null);
-                resetHardwareConfirmation();
-              }}
+              onClick={handleChangeDevice}
               className="font-medium text-[var(--signal)] transition-opacity hover:opacity-75 cursor-pointer whitespace-nowrap"
             >
               Change

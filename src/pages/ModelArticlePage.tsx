@@ -14,6 +14,7 @@ import {
   Layers,
   Plus,
   Scale,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   Tag,
@@ -166,7 +167,25 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   );
   const [mobileInfoboxOpen, setMobileInfoboxOpen] = useState(false);
   const [tuningOpen, setTuningOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const shareTimerRef = useRef<number | null>(null);
   const tuningPanelId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  const handleShare = async () => {
+    const ok = await copyToClipboard(
+      `${window.location.origin}${window.location.pathname}#/model/${model.slug}`
+    );
+    if (!ok) return;
+    setShareCopied(true);
+    if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = window.setTimeout(() => setShareCopied(false), 2000);
+  };
 
   // Sync default quant selection when switching models or hardware
   useEffect(() => {
@@ -254,15 +273,11 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   };
 
   const tocItems = [
-    { id: 'what-this-gives-you', label: 'What It Does' },
-    { id: 'on-your-hardware', label: 'On Your Device' },
+    { id: 'what-this-gives-you', label: 'Overview' },
+    { id: 'on-your-hardware', label: 'Your Device' },
     { id: 'install-and-run', label: 'Run Locally' },
-    { id: 'overview', label: 'Overview' },
-    { id: 'what-its-good-for', label: 'Strengths' },
-    { id: 'quantization-matrix', label: 'Quantizations' },
     { id: 'benchmarks', label: 'Benchmarks' },
-    { id: 'deployment', label: 'License' },
-    ...(relatedModels.length > 0 ? [{ id: 'related-models', label: 'Related' }] : []),
+    { id: 'quantization-matrix', label: 'Quantizations' },
   ];
 
   const tuningSummary = isTokenModel
@@ -577,6 +592,25 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   <>
                     <Plus size={13} aria-hidden="true" />
                     <span>Compare</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Copy link to this model"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check size={13} className="text-[var(--forest)]" aria-hidden="true" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 size={13} aria-hidden="true" />
+                    <span>Share</span>
                   </>
                 )}
               </button>

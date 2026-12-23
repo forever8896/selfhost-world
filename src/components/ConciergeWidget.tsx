@@ -207,7 +207,7 @@ function HybridStudio() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="What do you want to run? (e.g. code in VS Code + transcribe calls)"
+            placeholder="Describe your goal (e.g. code + transcribe)"
             className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
         </label>

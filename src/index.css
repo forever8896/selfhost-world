@@ -449,11 +449,11 @@ input[type="range"].wiki-range {
 }
 
 .ow-top-edge-rose {
-  border-top: 3px solid #e11d48;
+  border-top: 3px solid var(--plum);
 }
 
 .ow-top-edge-cyan {
-  border-top: 3px solid #0d9488;
+  border-top: 3px solid var(--forest);
 }
 
 /* Subtle active ring for selected stack/interface cards */
