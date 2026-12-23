@@ -27,7 +27,7 @@ const FALLBACK: Record<PulseTab, PulseModel[]> = {
   tts: [
     { id: 'hexgrad/Kokoro-82M', downloads: 5300000, likes: 4100, license: 'apache-2.0' },
     { id: 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice', downloads: 2100000, likes: 1260, license: 'apache-2.0' },
-    { id: 'ResembleAI/chatterbox', downloads: 1400000, likes: 1380, license: 'mit' },
+    { id: 'k2-fsa/OmniVoice', downloads: 2970000, likes: 1847, license: 'apache-2.0' },
     { id: 'canopylabs/orpheus-3b-0.1-ft', downloads: 820000, likes: 740, license: 'apache-2.0' },
   ],
   stt: [
@@ -113,6 +113,7 @@ export function LiveHuggingFacePulse() {
       return;
     }
     const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4500);
     const query = TABS.find((t) => t.id === tab)!.query;
     const url = `https://huggingface.co/api/models?${query}&sort=trendingScore&direction=-1&limit=6`;
     fetch(url, { signal: controller.signal })
@@ -126,8 +127,12 @@ export function LiveHuggingFacePulse() {
       })
       .catch(() => {
         /* keep curated fallback */
-      });
-    return () => controller.abort();
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [tab]);
 
   const items = live[tab] ?? FALLBACK[tab];
