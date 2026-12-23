@@ -924,6 +924,384 @@ export const MODEL_BENCHMARKS: Record<string, ModelBenchmarkProfile> = {
     ],
     verdict: 'A mature English photo captioning and visual chat baseline whose ecosystem strength does not make up for weaker OCR and chart accuracy.',
   },
+
+  // ---------------------------------------------------------------------------
+  // Late-2026 Audio: TTS, Voice Cloning, STT, Diarization & Music
+  // ---------------------------------------------------------------------------
+  'qwen3-tts-1-7b': {
+    slug: 'qwen3-tts-1-7b',
+    scores: { generalQuality: 90, coding: null, reasoning: null, multimodalOrCreative: 92, efficiency: 84 },
+    highlights: [
+      { metric: 'Tokenizer rate', value: '12 Hz', note: 'Low-rate multi-codebook speech tokens enable fast streaming playback' },
+      { metric: 'Control', value: 'Instruct steering', note: 'Natural-language tone and pacing guidance alongside custom voices' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive commercial TTS on 6-8 GB GPUs' },
+    ],
+    verdict: 'A leading Apache-2.0 multilingual TTS model that pairs low-latency streaming with natural-language style control.',
+  },
+  'omnivoice': {
+    slug: 'omnivoice',
+    scores: { generalQuality: 85, coding: null, reasoning: null, multimodalOrCreative: 87, efficiency: 90 },
+    highlights: [
+      { metric: 'Model size', value: '0.6B params', note: 'Compact footprint fits 4-6 GB GPUs alongside local LLMs' },
+      { metric: 'Cloning', value: 'Zero-shot multilingual', note: 'Short dry reference clip drives cross-lingual synthesis' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Open speech tooling from the k2-fsa collective' },
+    ],
+    verdict: 'A nimble Apache-2.0 zero-shot voice cloner optimized for broad multilingual reach on modest GPUs.',
+  },
+  'voxcpm-2': {
+    slug: 'voxcpm-2',
+    scores: { generalQuality: 86, coding: null, reasoning: null, multimodalOrCreative: 89, efficiency: 86 },
+    highlights: [
+      { metric: 'Design', value: 'Tokenizer-free', note: 'Continuous latent decoding avoids discrete codec artifacts' },
+      { metric: 'Model size', value: '0.8B params', note: 'Runs smoothly on 6 GB+ consumer GPUs' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Strong bilingual English and Chinese prosody' },
+    ],
+    verdict: 'A tokenizer-free OpenBMB voice model delivering smooth breathing and natural cadence without heavy discrete codec artifacts.',
+  },
+  'fish-audio-drama-3': {
+    slug: 'fish-audio-drama-3',
+    scores: { generalQuality: 89, coding: null, reasoning: null, multimodalOrCreative: 93, efficiency: 68 },
+    highlights: [
+      { metric: 'Specialty', value: 'Multi-speaker drama', note: 'Tuned for reactive dialogue turns and stage directions' },
+      { metric: 'Model size', value: '4.0B params', note: 'Needs a 12-16 GB GPU at BF16 for full nuance' },
+      { metric: 'License', value: 'Non-commercial', note: 'Community license restricts commercial hosting by default' },
+    ],
+    verdict: 'An expressive multi-speaker dialogue TTS built for storytelling, held back mainly by its VRAM footprint and non-commercial license.',
+  },
+  'piper-tts': {
+    slug: 'piper-tts',
+    scores: { generalQuality: 68, coding: null, reasoning: null, multimodalOrCreative: 66, efficiency: 99 },
+    highlights: [
+      { metric: 'Footprint', value: '~20-65 MB/voice', note: 'Standalone ONNX VITS graphs boot instantly on CPU' },
+      { metric: 'Hardware', value: 'Raspberry Pi ready', note: 'Default offline voice engine for Home Assistant' },
+      { metric: 'License', value: 'MIT core', note: 'Verify individual community voice packs for commercial terms' },
+    ],
+    verdict: 'The fastest embedded CPU text-to-speech engine for offline hardware, trading naturalness against Kokoro for minimal footprint.',
+  },
+  'kittentts': {
+    slug: 'kittentts',
+    scores: { generalQuality: 66, coding: null, reasoning: null, multimodalOrCreative: 65, efficiency: 99 },
+    highlights: [
+      { metric: 'Model size', value: '15M params', note: 'Sub-50 MB ONNX bundle suited for desktop and browser apps' },
+      { metric: 'Throughput', value: 'Instant CPU', note: 'Near-zero cold start and memory overhead' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Easy permissive embedding inside offline tools' },
+    ],
+    verdict: 'An ultra-compact Apache-2.0 English TTS that shrinks neural voices down to tens of megabytes for constrained devices.',
+  },
+  'dia-1-6b': {
+    slug: 'dia-1-6b',
+    scores: { generalQuality: 84, coding: null, reasoning: null, multimodalOrCreative: 90, efficiency: 78 },
+    highlights: [
+      { metric: 'Dialogue', value: '[S1]/[S2] turns', note: 'Generates two-speaker scripts with laughter and sighs in one pass' },
+      { metric: 'Model size', value: '1.6B params', note: 'Fits 8-12 GB consumer GPUs at BF16' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive dialogue synthesis with optional prompt cloning' },
+    ],
+    verdict: 'A creative Apache-2.0 two-speaker dialogue model ideal for podcast demos and nonverbal audio cues.',
+  },
+  'zonos-v0-1': {
+    slug: 'zonos-v0-1',
+    scores: { generalQuality: 84, coding: null, reasoning: null, multimodalOrCreative: 88, efficiency: 79 },
+    highlights: [
+      { metric: 'Output rate', value: '44.1 kHz', note: 'High-sample-rate speech with explicit emotion and pitch knobs' },
+      { metric: 'Model size', value: '1.6B params', note: 'Comfortable on 8 GB GPUs in BF16' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Zero-shot cloning with repeatable prosody conditioning' },
+    ],
+    verdict: 'A steerable Apache-2.0 44 kHz voice synthesizer offering explicit sliders for speaking rate, pitch, and emotion.',
+  },
+  'f5-tts': {
+    slug: 'f5-tts',
+    scores: { generalQuality: 82, coding: null, reasoning: null, multimodalOrCreative: 85, efficiency: 89 },
+    highlights: [
+      { metric: 'Architecture', value: '335M Flow-DiT', note: 'Non-autoregressive sampling avoids repetition loops' },
+      { metric: 'VRAM fit', value: '~1.8 GB FP16', note: 'Runs smoothly on 4-6 GB GPUs' },
+      { metric: 'License', value: 'CC-BY-NC-4.0', note: 'Research and non-commercial use only' },
+    ],
+    verdict: 'A clean, lightweight flow-matching voice cloner that remains popular for research despite its non-commercial license.',
+  },
+  'nvidia-parakeet-tdt': {
+    slug: 'nvidia-parakeet-tdt',
+    scores: { generalQuality: 91, coding: null, reasoning: null, multimodalOrCreative: 86, efficiency: 97 },
+    highlights: [
+      { metric: 'Open ASR', value: 'Top English WER/RTFx', note: 'Beats Whisper Large v3 on English accuracy and speed' },
+      { metric: 'Model size', value: '0.6B FastConformer', note: 'Built-in punctuation, casing, and word timestamps' },
+      { metric: 'License', value: 'CC-BY-4.0', note: 'Commercial English ASR with attribution' },
+    ],
+    verdict: 'The speed-and-accuracy champion for English speech recognition, trading multilingual breadth for extraordinary throughput.',
+  },
+  'nvidia-canary-qwen-2-5b': {
+    slug: 'nvidia-canary-qwen-2-5b',
+    scores: { generalQuality: 92, coding: null, reasoning: null, multimodalOrCreative: 89, efficiency: 80 },
+    highlights: [
+      { metric: 'Architecture', value: '2.5B SALM', note: 'FastConformer encoder fused with Qwen3-1.7B decoder' },
+      { metric: 'Capability', value: 'ASR + Q&A', note: 'Verbatim transcription plus direct meeting summarization' },
+      { metric: 'License', value: 'CC-BY-4.0', note: 'Commercial English speech understanding with attribution' },
+    ],
+    verdict: 'A top-ranked English speech-augmented LLM that combines transcription and transcript summarization in one 8-12 GB model.',
+  },
+  'moonshine-voice': {
+    slug: 'moonshine-voice',
+    scores: { generalQuality: 74, coding: null, reasoning: null, multimodalOrCreative: 72, efficiency: 99 },
+    highlights: [
+      { metric: 'Model size', value: '61M params', note: 'Variable-length framing avoids Whisper 30s padding waste' },
+      { metric: 'Latency', value: 'CPU real-time', note: 'Designed for short voice commands and live captions' },
+      { metric: 'License', value: 'MIT', note: 'Fully permissive embedded speech recognition' },
+    ],
+    verdict: 'An ultra-fast MIT edge transcriber tailored for short live utterances on CPUs, phones, and Raspberry Pi.',
+  },
+  'cohere-transcribe-2-0': {
+    slug: 'cohere-transcribe-2-0',
+    scores: { generalQuality: 87, coding: null, reasoning: null, multimodalOrCreative: 84, efficiency: 86 },
+    highlights: [
+      { metric: 'Focus', value: 'Enterprise meetings', note: 'Clean punctuation and robustness on noisy conference audio' },
+      { metric: 'Model size', value: '1.8B params', note: 'Fits 6-8 GB GPUs at BF16' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive multilingual alternative to Whisper Large v3' },
+    ],
+    verdict: 'A strong Apache-2.0 multilingual meeting transcriber designed for crisp punctuation and enterprise readiness.',
+  },
+  'sensevoice-small': {
+    slug: 'sensevoice-small',
+    scores: { generalQuality: 80, coding: null, reasoning: null, multimodalOrCreative: 82, efficiency: 98 },
+    highlights: [
+      { metric: 'Speed', value: '<100 ms / 10s audio', note: 'Non-autoregressive encoder skips slow token decoding' },
+      { metric: 'Bonus tags', value: 'Emotion & events', note: 'Emits laughter, applause, and emotion tags alongside text' },
+      { metric: 'Coverage', value: '5 core languages', note: 'English, Chinese, Japanese, Korean, and Cantonese' },
+    ],
+    verdict: 'A blazing 234M multilingual ASR with built-in emotion and audio-event tagging for responsive East Asian and English voice agents.',
+  },
+  'mistral-voxtral-mini': {
+    slug: 'mistral-voxtral-mini',
+    scores: { generalQuality: 86, coding: null, reasoning: null, multimodalOrCreative: 88, efficiency: 78 },
+    highlights: [
+      { metric: 'Context', value: '32K tokens', note: 'Handles up to 30-40 minutes of audio for Q&A and summaries' },
+      { metric: 'Serving', value: 'vLLM native', note: 'OpenAI-compatible multimodal endpoint from Mistral AI' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive transcription, translation, and audio chat' },
+    ],
+    verdict: 'A versatile Apache-2.0 speech LLM for asking questions directly over long recordings on a single 12-16 GB GPU.',
+  },
+  'pyannote-diarization': {
+    slug: 'pyannote-diarization',
+    scores: { generalQuality: 88, coding: null, reasoning: null, multimodalOrCreative: 80, efficiency: 95 },
+    highlights: [
+      { metric: 'Role', value: 'Who spoke when', note: 'Standard companion diarization stage for Whisper and Parakeet' },
+      { metric: 'Footprint', value: '<1 GB VRAM', note: 'Runs beside transcription models on ordinary 8 GB GPUs' },
+      { metric: 'Ecosystem', value: 'WhisperX staple', note: 'Open community-1 pipeline with overlapping speech detection' },
+    ],
+    verdict: 'The default lightweight open speaker-diarization pipeline for attributing multi-speaker meeting transcripts.',
+  },
+  'ace-music-v1-flash': {
+    slug: 'ace-music-v1-flash',
+    scores: { generalQuality: 81, coding: null, reasoning: null, multimodalOrCreative: 87, efficiency: 92 },
+    highlights: [
+      { metric: 'Sampling', value: '8-12 steps', note: 'Distilled flash flow model for rapid song auditioning' },
+      { metric: 'VRAM fit', value: '~6.8 GB FP8', note: 'Comfortable on 8-12 GB consumer GPUs in ComfyUI' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive full-song vocal and instrumental sketches' },
+    ],
+    verdict: 'A fast distilled Apache-2.0 music model built for rapid creative brainstorming on modest GPUs.',
+  },
+  'stable-audio-3-medium': {
+    slug: 'stable-audio-3-medium',
+    scores: { generalQuality: 83, coding: null, reasoning: null, multimodalOrCreative: 88, efficiency: 87 },
+    highlights: [
+      { metric: 'Output', value: '44.1 kHz stereo', note: 'Clean instrumental stems, loops, and sound effects' },
+      { metric: 'VRAM fit', value: '~6.2 GB FP16', note: 'Runs smoothly on 8 GB cards with ComfyUI native nodes' },
+      { metric: 'Control', value: 'Duration conditioned', note: 'Exact-length cues for games and video editing' },
+    ],
+    verdict: 'A crisp stereo diffusion model tailored for instrumental beds, drum loops, and sound effects rather than pop vocals.',
+  },
+  'yue2-4-6b': {
+    slug: 'yue2-4-6b',
+    scores: { generalQuality: 84, coding: null, reasoning: null, multimodalOrCreative: 90, efficiency: 72 },
+    highlights: [
+      { metric: 'Structure', value: 'Dual-track songs', note: 'Separates vocal and accompaniment codec streams' },
+      { metric: 'Model size', value: '4.6B params', note: 'Needs 12-24 GB VRAM for full-length song renders' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive long-form lyric-to-song generation' },
+    ],
+    verdict: 'A richer, slower Apache-2.0 song generator focused on full verse-chorus structure and separated vocal tracks.',
+  },
+
+  // ---------------------------------------------------------------------------
+  // Late-2026 LLMs, Edge, Coding, Vision OCR, Image/3D & Video
+  // ---------------------------------------------------------------------------
+  'qwen4-35b-a3b': {
+    slug: 'qwen4-35b-a3b',
+    scores: { generalQuality: 92, coding: 91, reasoning: 90, multimodalOrCreative: 84, efficiency: 94 },
+    highlights: [
+      { metric: 'Active params', value: '3B of 35B MoE', note: 'Single-GPU 24 GB fit at Q4_K_M with fast decode' },
+      { metric: 'Context window', value: '256K tokens', note: 'Long-horizon agentic coding and tool loops' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Top-tier permissive late-2026 local generalist' },
+    ],
+    verdict: 'The standout late-2026 Apache-2.0 sparse MoE for single 24 GB GPUs, pairing high quality with rapid 3B-active agent throughput.',
+  },
+  'qwen3-8-27b': {
+    slug: 'qwen3-8-27b',
+    scores: { generalQuality: 90, coding: 88, reasoning: 89, multimodalOrCreative: 82, efficiency: 82 },
+    highlights: [
+      { metric: 'Memory fit', value: '~17.2 GB Q4_K_M', note: 'Generous KV-cache headroom on a single 24 GB GPU' },
+      { metric: 'Modes', value: 'Hybrid thinking', note: 'Toggleable reasoning with strong multilingual fluency' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Dense late-2026 upgrade over older 32B models' },
+    ],
+    verdict: 'A balanced Apache-2.0 dense 27B workhorse that leaves comfortable context headroom on single 24 GB GPUs.',
+  },
+  'gemma-4-12b': {
+    slug: 'gemma-4-12b',
+    scores: { generalQuality: 85, coding: 78, reasoning: 80, multimodalOrCreative: 86, efficiency: 90 },
+    highlights: [
+      { metric: 'Memory fit', value: '~8.1 GB Q4_K_M', note: 'Ideal multimodal laptop sweet spot for 12-16 GB RAM/VRAM' },
+      { metric: 'Context window', value: '128K tokens', note: 'Polished writing and native image comprehension' },
+      { metric: 'License', value: 'Gemma Terms', note: 'Updated late-2026 successor to Gemma 3 12B' },
+    ],
+    verdict: 'Google\'s polished 12B multimodal laptop model, blending strong everyday prose with native image input.',
+  },
+  'muse-glimmer-1-5-30b': {
+    slug: 'muse-glimmer-1-5-30b',
+    scores: { generalQuality: 87, coding: 79, reasoning: 81, multimodalOrCreative: 90, efficiency: 78 },
+    highlights: [
+      { metric: 'Strength', value: 'Creative writing', note: 'Tuned for natural multi-turn dialogue and persona consistency' },
+      { metric: 'Memory fit', value: '~18.8 GB Q4_K_M', note: 'Runs on a single 24 GB GPU' },
+      { metric: 'License', value: 'Community License', note: 'Check redistribution terms before commercial hosting' },
+    ],
+    verdict: 'A prose-focused 30B local generalist that shines on creative writing and natural conversation over pure coding benchmarks.',
+  },
+  'mistral-5-flash': {
+    slug: 'mistral-5-flash',
+    scores: { generalQuality: 84, coding: 81, reasoning: 79, multimodalOrCreative: 80, efficiency: 92 },
+    highlights: [
+      { metric: 'Latency', value: '14B fast decode', note: 'Fits 12-16 GB laptops comfortably at Q4_K_M' },
+      { metric: 'Tool use', value: 'Reliable JSON', note: 'Tuned for responsive assistants and European languages' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive commercial fast-tier generalist' },
+    ],
+    verdict: 'A snappy Apache-2.0 14B assistant built for low-latency chat, European languages, and clean function calling.',
+  },
+  'inkling-2-mini': {
+    slug: 'inkling-2-mini',
+    scores: { generalQuality: 71, coding: 64, reasoning: 66, multimodalOrCreative: 66, efficiency: 96 },
+    highlights: [
+      { metric: 'Footprint', value: '~2.1 GB Q4_K_M', note: 'Ready-to-run Dynamic GGUF builds for CPU and thin laptops' },
+      { metric: 'Context window', value: '64K tokens', note: 'Practical offline note-taking and summarization' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive lightweight offline assistant' },
+    ],
+    verdict: 'A compact, easy-to-deploy GGUF edge assistant for travel laptops and low-RAM offline summarization.',
+  },
+  'phi-4-mini': {
+    slug: 'phi-4-mini',
+    scores: { generalQuality: 76, coding: 73, reasoning: 77, multimodalOrCreative: 64, efficiency: 96 },
+    highlights: [
+      { metric: 'Model size', value: '3.8B dense', note: 'Strong STEM logic and function calling under 3 GB' },
+      { metric: 'Context window', value: '128K tokens', note: '200K vocab with solid multilingual breadth' },
+      { metric: 'License', value: 'MIT', note: 'Clean permissive licensing for commercial edge devices' },
+    ],
+    verdict: 'Microsoft\'s MIT-licensed 3.8B powerhouse for structured tool calling and compact STEM reasoning on edge hardware.',
+  },
+  'devstral-small-2': {
+    slug: 'devstral-small-2',
+    scores: { generalQuality: 85, coding: 93, reasoning: 86, multimodalOrCreative: 66, efficiency: 84 },
+    highlights: [
+      { metric: 'Memory fit', value: '~15.6 GB Q4_K_M', note: 'Plenty of KV room on a 24 GB GPU for long repo diffs' },
+      { metric: 'Focus', value: 'Agentic SWE loops', note: 'Upgraded multi-file editing and shell tool reliability' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Leading single-GPU permissive coding agent' },
+    ],
+    verdict: 'Mistral\'s upgraded Apache-2.0 24B agentic coder, purpose-built for reliable multi-file editing on a single 24 GB GPU.',
+  },
+  'deepseek-v4-1-flash': {
+    slug: 'deepseek-v4-1-flash',
+    scores: { generalQuality: 95, coding: 96, reasoning: 93, multimodalOrCreative: 86, efficiency: 78 },
+    highlights: [
+      { metric: 'Architecture', value: '160B-A12B MLA MoE', note: 'Tiny ~0.4 GB per 8K KV cache supports 256K repo context' },
+      { metric: 'Positioning', value: 'Top open coder', note: 'High-throughput MIT alternative to giant 600B+ models' },
+      { metric: 'License', value: 'MIT', note: 'Permissive frontier-grade agentic coding for multi-GPU rigs' },
+    ],
+    verdict: 'DeepSeek\'s late-2026 MIT coding powerhouse, combining fast flash-tier MoE decode with ultra-low MLA KV overhead.',
+  },
+  'ibm-docling': {
+    slug: 'ibm-docling',
+    scores: { generalQuality: 88, coding: 60, reasoning: 62, multimodalOrCreative: 84, efficiency: 97 },
+    highlights: [
+      { metric: 'Pipeline', value: 'Layout + TableFormer', note: 'Converts complex PDFs into clean Markdown and JSON for RAG' },
+      { metric: 'Footprint', value: '~1.5 GB FP16', note: 'Runs fast on CPU or modest GPUs' },
+      { metric: 'License', value: 'MIT', note: 'Enterprise-ready deterministic document ingestion' },
+    ],
+    verdict: 'The practical MIT default for high-speed PDF-to-Markdown parsing and table extraction in local RAG stacks.',
+  },
+  'allenai-olmocr': {
+    slug: 'allenai-olmocr',
+    scores: { generalQuality: 86, coding: 62, reasoning: 68, multimodalOrCreative: 88, efficiency: 80 },
+    highlights: [
+      { metric: 'Specialty', value: 'Messy archival PDFs', note: 'Handles equations, footnotes, and multi-column scans cleanly' },
+      { metric: 'Throughput', value: 'vLLM batching', note: '8.3B Qwen2-VL fine-tune runs on a single 24 GB GPU' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive AI2 document digitization weights' },
+    ],
+    verdict: 'An Apache-2.0 7B OCR specialist ideal for academic papers, LaTeX equations, and tricky scanned books.',
+  },
+  'paddleocr-vl': {
+    slug: 'paddleocr-vl',
+    scores: { generalQuality: 89, coding: 62, reasoning: 66, multimodalOrCreative: 89, efficiency: 95 },
+    highlights: [
+      { metric: 'Model size', value: '0.9B VLM', note: 'Sharp tables, formulas, and charts in under 3 GB VRAM' },
+      { metric: 'Multilingual', value: '100+ languages', note: 'Especially strong on dense CJK and Latin business documents' },
+      { metric: 'License', value: 'Apache-2.0', note: 'High accuracy-per-parameter for commercial OCR pipelines' },
+    ],
+    verdict: 'A compact Apache-2.0 document parser delivering top-tier table and multilingual OCR performance on tiny GPU budgets.',
+  },
+  'qwen-image-2-1': {
+    slug: 'qwen-image-2-1',
+    scores: { generalQuality: 93, coding: null, reasoning: null, multimodalOrCreative: 95, efficiency: 70 },
+    highlights: [
+      { metric: 'Typography', value: 'Bilingual text leader', note: 'Crisp English and Chinese lettering inside generated images' },
+      { metric: 'Memory fit', value: '~18.5 GB FP8', note: 'Runs smoothly on 24 GB GPUs in ComfyUI' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive commercial alternative to FLUX.1 [dev]' },
+    ],
+    verdict: 'The leading Apache-2.0 image generator for typography, layout adherence, and commercial production on 24 GB GPUs.',
+  },
+  'krea-2-turbo': {
+    slug: 'krea-2-turbo',
+    scores: { generalQuality: 89, coding: null, reasoning: null, multimodalOrCreative: 92, efficiency: 91 },
+    highlights: [
+      { metric: 'Speed', value: '4-8 steps', note: 'Distilled flow-matching DiT for rapid photorealistic iteration' },
+      { metric: 'Memory fit', value: '~13.5 GB FP8', note: 'Fits 16-24 GB consumer GPUs comfortably' },
+      { metric: 'License', value: 'Community License', note: 'Review commercial revenue thresholds before deployment' },
+    ],
+    verdict: 'A fast few-step photorealism generator tuned for natural lighting and quick creative exploration.',
+  },
+  'hunyuan3d-2': {
+    slug: 'hunyuan3d-2',
+    scores: { generalQuality: 87, coding: null, reasoning: null, multimodalOrCreative: 92, efficiency: 80 },
+    highlights: [
+      { metric: 'Output', value: 'GLB/OBJ + PBR', note: 'Two-stage geometry DiT plus texture synthesis pipeline' },
+      { metric: 'VRAM fit', value: '~12 GB FP16', note: 'Fits 12-24 GB consumer GPUs via ComfyUI wrapper' },
+      { metric: 'License', value: 'Community License', note: 'Check Tencent regional and scale clauses for commercial use' },
+    ],
+    verdict: 'A standout open image-to-3D suite for generating clean game-ready prototype meshes and PBR textures locally.',
+  },
+  'wan-2-2-ti2v-5b': {
+    slug: 'wan-2-2-ti2v-5b',
+    scores: { generalQuality: 84, coding: null, reasoning: null, multimodalOrCreative: 87, efficiency: 88 },
+    highlights: [
+      { metric: 'Unified mode', value: 'T2V + I2V 720P', note: '24 fps output with upgraded high-compression 3D VAE' },
+      { metric: 'Memory fit', value: '~16.5 GB BF16', note: 'Consumer 16-24 GB GPU sweet spot' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Permissive commercial video generation' },
+    ],
+    verdict: 'The consumer-GPU sweet spot for Apache-2.0 720P text- and image-to-video without needing MoE expert swapping.',
+  },
+  'wan-2-2-t2v-a14b': {
+    slug: 'wan-2-2-t2v-a14b',
+    scores: { generalQuality: 92, coding: null, reasoning: null, multimodalOrCreative: 94, efficiency: 68 },
+    highlights: [
+      { metric: 'Architecture', value: '27B-A14B dual-expert', note: 'Separate high-noise layout and low-noise detail denoising experts' },
+      { metric: 'Memory fit', value: '~22 GB FP8', note: 'Runs on 24 GB GPUs with sequential expert offloading' },
+      { metric: 'License', value: 'Apache-2.0', note: 'Top open Apache-2.0 cinematic video quality' },
+    ],
+    verdict: 'Alibaba\'s Apache-2.0 MoE video flagship, delivering cinematic lighting and complex motion with 14B active compute.',
+  },
+  'ltx-2-5': {
+    slug: 'ltx-2-5',
+    scores: { generalQuality: 86, coding: null, reasoning: null, multimodalOrCreative: 89, efficiency: 86 },
+    highlights: [
+      { metric: 'Speed', value: 'Fast 720P 24 fps', note: 'Major quality jump over LTX-Video 2B while keeping brisk renders' },
+      { metric: 'Memory fit', value: '~16 GB FP8', note: 'Native Diffusers and ComfyUI pipelines' },
+      { metric: 'License', value: 'LTX Community', note: 'Check commercial thresholds for production studios' },
+    ],
+    verdict: 'A speedy late-2026 video generator suited to storyboarding, pre-vis, and rapid creative iteration.',
+  },
 };
 
 export function getModelBenchmarks(slug: string): ModelBenchmarkProfile | undefined {

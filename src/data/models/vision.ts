@@ -465,4 +465,219 @@ export const VISION_MODELS: ModelEntry[] = [
     relatedSlugs: ['qwen2-5-vl-7b', 'pixtral-12b', 'internvl3-14b', 'gemma-3-27b'],
     popularity: 11,
   },
+  // ---------------------------------------------------------------------------
+  // Document OCR & PDF Parsing (late-2026 expansion)
+  // ---------------------------------------------------------------------------
+  {
+    slug: 'ibm-docling',
+    name: 'IBM Docling',
+    subtitle: 'Open MIT document-conversion suite combining layout analysis and table-structure OCR for RAG',
+    publisher: 'IBM Research (DS4SD)',
+    family: 'Docling',
+    releaseDate: '2025-06',
+    modality: 'vision',
+    architecture: 'hybrid',
+    architectureDetail: 'Layout detection (Heron/DocLayNet) + TableFormer table-structure recognizer + OCR pipeline',
+    totalParamsB: 0.25,
+    activeParamsB: 0.25,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'MIT',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial PDF parsing and RAG ingestion under MIT.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'ds4sd/docling-models',
+      customCli:
+        'pip install docling\ndocling input.pdf --to md --output ./out',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 1.5,
+        diskGb: 0.65,
+        qualityNote: 'Fast GPU inference for high-volume PDF-to-Markdown conversion.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8,
+        vramGb: 0.9,
+        diskGb: 0.35,
+        qualityNote: 'CPU-friendly deployment for offline local RAG ingestion.',
+      },
+    ],
+    summary:
+      'MIT-licensed document parsing model suite that converts complex multi-column PDFs, tables, and scanned pages into clean Markdown and JSON for RAG.',
+    goodFor: [
+      'Extracting structured tables, reading order, and headings from PDFs into RAG indexes',
+      'CPU-only or modest-GPU batch ingestion where 7B+ VLMs are too slow',
+      'Enterprise commercial pipelines needing MIT licensing and deterministic layout output',
+    ],
+    tradeOffs: [
+      'Specialized layout/OCR pipeline rather than open-ended visual chat',
+      'Heavily stylized or handwritten scans may benefit from olmOCR or PaddleOCR-VL',
+    ],
+    article: {
+      overview: [
+        'IBM Docling has become the staple open-weights document ingestion tool for local RAG stacks. Rather than forcing a large generative VLM to read every page, it combines purpose-built layout and TableFormer models to preserve exact reading order and table cells.',
+      ],
+      benchmarksAndPositioning: [
+        'Delivers far higher throughput per page than 7B–72B VLMs while beating naive PyPDF text extraction on academic papers, financial filings, and multi-column manuals.',
+      ],
+      deploymentNotes: [
+        'Install via `pip install docling` and run directly from CLI or Python. Works cleanly on CPU and accelerates sharply on CUDA/MPS.',
+      ],
+    },
+    tags: ['vision', 'ocr', 'pdf', 'rag', 'tables', 'mit', 'tiny'],
+    relatedSlugs: ['allenai-olmocr', 'paddleocr-vl', 'qwen2-5-vl-7b', 'bge-m3'],
+    featured: true,
+    popularity: 8,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model weights & cards', url: 'https://huggingface.co/ds4sd/docling-models' },
+    ],
+  },
+  {
+    slug: 'allenai-olmocr',
+    name: 'olmOCR 7B',
+    subtitle: 'AI2’s Apache-2.0 Qwen2-VL-based PDF-to-Markdown OCR model tuned for messy academic and archival scans',
+    publisher: 'Allen Institute for AI',
+    family: 'olmOCR',
+    releaseDate: '2025-02',
+    modality: 'vision',
+    architecture: 'vlm',
+    architectureDetail: '7B Qwen2-VL fine-tune optimized for linearized natural-reading-order Markdown extraction',
+    totalParamsB: 8.3,
+    activeParamsB: 8.3,
+    contextLength: 32768,
+    defaultContextLength: 8192,
+    kvCacheGbPer8k: 0.9,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial document digitization and redistribution under Apache-2.0.',
+    runtimes: ['vllm', 'sglang', 'llamacpp'],
+    runtimeSpec: {
+      hfRepo: 'allenai/olmOCR-7B-0225-preview',
+      customCli:
+        'pip install olmocr[gpu]\npython -m olmocr.pipeline ./workspace --pdfs input.pdf',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 18.0,
+        diskGb: 16.6,
+        qualityNote: 'Reference precision for vLLM batch digitization on 24 GB GPUs.',
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 10.5,
+        diskGb: 8.8,
+        qualityNote: 'Recommended throughput tier for 12–16 GB GPUs.',
+        recommended: true,
+      },
+    ],
+    summary:
+      'Apache-2.0 7B vision-language OCR model built by AI2 to convert tricky PDFs—equations, footnotes, scans, and multi-column layouts—into clean Markdown.',
+    goodFor: [
+      'Digitizing scanned books, academic papers, LaTeX equations, and historical archives',
+      'High-throughput vLLM PDF conversion pipelines on a single 24 GB GPU',
+      'Commercial RAG pipelines requiring clean Apache-2.0 weights',
+    ],
+    tradeOffs: [
+      'Heavier VRAM and latency than non-VLM layout parsers like IBM Docling',
+      'Single-purpose OCR fine-tune rather than general visual assistant',
+    ],
+    article: {
+      overview: [
+        'olmOCR pairs AI2’s large-scale PDF anchoring dataset with a Qwen2-VL backbone so messy pages with equations, headers, and rotated scans emerge in clean, natural reading order.',
+      ],
+      benchmarksAndPositioning: [
+        'Outperforms generic 7B VLMs on tricky archival PDFs and equation preservation while remaining much cheaper to serve than 72B multimodal flagships.',
+      ],
+      deploymentNotes: [
+        'Use the official `olmocr.pipeline` wrapper with vLLM or SGLang for parallel page batching across thousands of PDFs.',
+      ],
+    },
+    tags: ['vision', 'ocr', 'pdf', 'markdown', 'equations', 'apache-2.0', 'vllm'],
+    relatedSlugs: ['ibm-docling', 'paddleocr-vl', 'qwen2-5-vl-7b', 'qwen2-5-vl-72b'],
+    popularity: 16,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/allenai/olmOCR-7B-0225-preview' },
+    ],
+  },
+  {
+    slug: 'paddleocr-vl',
+    name: 'PaddleOCR-VL',
+    subtitle: 'Compact multilingual vision-language document parser excelling at dense tables, formulas, and CJK text',
+    publisher: 'PaddlePaddle (Baidu)',
+    family: 'PaddleOCR-VL',
+    releaseDate: '2025-10',
+    modality: 'vision',
+    architecture: 'vlm',
+    architectureDetail: 'Sub-1B NaViT-style dynamic-resolution vision encoder + compact ERNIE/LLM decoder for document parsing',
+    totalParamsB: 0.9,
+    activeParamsB: 0.9,
+    contextLength: 16384,
+    defaultContextLength: 8192,
+    kvCacheGbPer8k: 0.35,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial document OCR and extraction under Apache-2.0.',
+    runtimes: ['vllm', 'llamacpp'],
+    runtimeSpec: {
+      hfRepo: 'PaddlePaddle/PaddleOCR-VL',
+      customCli:
+        'pip install "paddleocr[doc-parser]"\npaddleocr doc_parser -i document.png',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 2.8,
+        diskGb: 1.9,
+        qualityNote: 'Reference precision; runs effortlessly on 4–6 GB GPUs.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 1.8,
+        diskGb: 1.1,
+        qualityNote: 'High-throughput batch OCR tier for edge and server queues.',
+      },
+    ],
+    summary:
+      'Apache-2.0 ~0.9B multilingual document OCR model delivering sharp table, formula, chart, and CJK/Latin recognition in under 3 GB of VRAM.',
+    goodFor: [
+      'Fast multilingual OCR covering 100+ languages including dense Chinese/Japanese/Korean tables',
+      'Invoices, forms, and STEM PDFs with embedded math formulas',
+      'Low-VRAM 4–8 GB GPUs needing VLM-grade parsing speed',
+    ],
+    tradeOffs: [
+      'Focused strictly on document parsing rather than general photo captioning',
+      'PaddlePaddle runtime ecosystem has slightly different setup conventions than Ollama',
+    ],
+    article: {
+      overview: [
+        'PaddleOCR-VL shrinks modern VLM-based document parsing below 1B parameters, delivering strong accuracy on complex tables, charts, and formulas while staying dramatically cheaper to run than 7B OCR models.',
+      ],
+      benchmarksAndPositioning: [
+        'Frequently leads OmniDocBench-style accuracy-per-parameter comparisons against much larger general-purpose VLMs.',
+      ],
+      deploymentNotes: [
+        'Deploy with PaddleOCR’s doc_parser CLI or vLLM backend for concurrent invoice and PDF processing.',
+      ],
+    },
+    tags: ['vision', 'ocr', 'pdf', 'tables', 'multilingual', 'apache-2.0', 'tiny'],
+    relatedSlugs: ['ibm-docling', 'allenai-olmocr', 'qwen2-5-vl-7b'],
+    featured: true,
+    popularity: 10,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/PaddlePaddle/PaddleOCR-VL' },
+    ],
+  },
 ];
