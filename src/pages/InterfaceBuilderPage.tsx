@@ -4,6 +4,7 @@ import {
   Code2,
   Container,
   Download,
+  ExternalLink,
   FileText,
   Globe,
   MessageSquare,
@@ -22,6 +23,7 @@ import { generateStackBundle } from '../lib/stackScript';
 import { INTERFACE_CHOICES, type InterfaceChoiceId } from '../types/cart';
 import type { HostOS } from '../types/hardware';
 import type { ModelEntry } from '../types/model';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { CopyButton } from '../components/CopyButton';
 
 /* ------------------------------------------------------------------ */
@@ -57,6 +59,15 @@ const IFACE_META: Record<
     looks: 'A single HTML page you fully own: your title, your colors, your system prompt.',
     connects: 'Calls http://localhost:11434/v1 straight from the browser with streaming.',
   },
+};
+
+const IFACE_SETUP_LINKS: Partial<
+  Record<InterfaceChoiceId, { href: string; label: string }>
+> = {
+  'lm-studio': { href: 'https://lmstudio.ai', label: 'Open lmstudio.ai' },
+  anythingllm: { href: 'https://anythingllm.com', label: 'Open anythingllm.com' },
+  'open-webui': { href: 'https://docs.openwebui.com', label: 'Open WebUI docs' },
+  opencode: { href: 'https://opencode.ai', label: 'Open opencode.ai' },
 };
 
 const ACCENTS = [
@@ -501,6 +512,8 @@ export function InterfaceBuilderPage() {
   const safeIdx = Math.min(activeIdx, Math.max(chatModels.length - 1, 0));
 
   const isCustom = cartInterface === 'custom-web-ui';
+  const IfaceIcon = IFACE_META[cartInterface].icon;
+  const setupLink = IFACE_SETUP_LINKS[cartInterface];
   const previewUrl = isCustom ? `http://localhost:${port}/local-ai.html` : iface.localUrl;
 
   const customHtml = useMemo(
@@ -528,14 +541,52 @@ export function InterfaceBuilderPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 sm:px-6 lg:py-12">
-      <header className="space-y-2 border-b border-[var(--border-hairline)] pb-5">
-        <p className="m-0 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-[var(--signal)]">
-          <Sparkles size={13} aria-hidden="true" /> Interface Studio
-        </p>
-        <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-          Pick your app.
-        </h1>
-      </header>
+      <AtlasHeroPlate
+        patternId="interface-hero-grid"
+        eyebrow={
+          <span className="inline-flex items-center gap-2 text-[var(--signal)]">
+            <Sparkles size={14} aria-hidden="true" />
+            Interface Studio
+          </span>
+        }
+        title="Pick your app."
+        subtitle="Choose the interface. Keep the weights local."
+        rightSlot={
+          <>
+            <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+              Live interface
+            </p>
+            <div className="mt-2 flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--signal)]/30 bg-[var(--signal)]/10 text-[var(--signal)]">
+                <IfaceIcon size={16} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="m-0 truncate text-sm font-semibold text-[var(--text-primary)]" title={iface.name}>
+                  {iface.name}
+                </p>
+                <p className="m-0 mt-0.5 text-[11px] text-[var(--forest)]">
+                  {entries.length} models in stack
+                </p>
+              </div>
+            </div>
+            <p className="m-0 mt-3 truncate font-mono text-[10px] text-[var(--text-muted)]" title={hardware.shortName}>
+              {hardware.shortName}
+            </p>
+            <button
+              type="button"
+              onClick={() => setCartDrawerOpen(true)}
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)] cursor-pointer"
+            >
+              Edit stack
+            </button>
+          </>
+        }
+        stats={[
+          { value: iface.name, label: 'Selected app' },
+          { value: `${chatModels.length} ready`, label: 'Chat models' },
+          { value: `~${bundle.totalDownloadGb} GB`, label: 'Est. download' },
+        ]}
+      />
 
       {/* 1. Picker */}
       <section className="mt-7" aria-labelledby="pick-h">
@@ -605,9 +656,18 @@ export function InterfaceBuilderPage() {
           </div>
 
           <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+            {!isCustom ? (
+              <p className="m-0 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--signal)]">
+                Setup &amp; Download
+              </p>
+            ) : null}
             <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-              <Palette size={15} className="text-[var(--link-wiki)]" aria-hidden="true" />
-              Customize
+              {isCustom ? (
+                <Palette size={15} className="text-[var(--link-wiki)]" aria-hidden="true" />
+              ) : (
+                <IfaceIcon size={15} className="text-[var(--link-wiki)]" aria-hidden="true" />
+              )}
+              {isCustom ? 'Customize' : `How ${iface.name} works`}
             </h3>
             {isCustom ? (
               <>
@@ -692,10 +752,40 @@ export function InterfaceBuilderPage() {
                 </div>
               </>
             ) : (
-              <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {iface.launchNote} Choose <strong>Build Your Own Web UI</strong> above to set your own
-                title, accent color, system prompt, and port.
-              </p>
+              <>
+                <dl className="m-0 space-y-3">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                    <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      Interface
+                    </dt>
+                    <dd className="m-0 mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {IFACE_META[cartInterface].looks}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                    <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      Connection
+                    </dt>
+                    <dd className="m-0 mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {IFACE_META[cartInterface].connects}
+                    </dd>
+                  </div>
+                </dl>
+                {setupLink ? (
+                  <a
+                    href={setupLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--link-wiki)] px-4 py-2.5 text-xs font-semibold text-white no-underline transition-opacity hover:opacity-90"
+                  >
+                    <ExternalLink size={14} aria-hidden="true" />
+                    {setupLink.label}
+                  </a>
+                ) : null}
+                <p className="m-0 border-t border-[var(--border-hairline)] pt-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  Want full UI control? Pick Build Your Own Web UI above.
+                </p>
+              </>
             )}
           </div>
         </div>
