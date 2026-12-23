@@ -44,6 +44,9 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(bundle.oneLineCommand).not.toMatch(/(?:^|&&\s*)pip install/);
     expect(bundle.oneLineCommand).toContain('faster-whisper');
     expect(bundle.oneLineCommand).toContain('kokoro soundfile');
+    expect(bundle.oneLineCommand).toContain('ENABLE_CALENDAR=false');
+    expect(bundle.oneLineCommand).toContain('ENABLE_AUTOMATIONS=false');
+    expect(bundle.oneLineCommand).toContain('WEBUI_AUTH=false');
     expect(bundle.oneLineCommand).toContain('open-webui serve');
     expect(bundle.scriptFilename).toBe('setup-my-local-ai.sh');
     expect(bundle.openTarget).toBe('http://localhost:8080');

@@ -170,8 +170,8 @@ export function generateStackBundle(
     : '{ command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh; }';
 
   const ollamaStart = isWindows
-    ? 'Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2'
-    : '{ ollama list >/dev/null 2>&1 || { ollama serve >/dev/null 2>&1 & sleep 2; }; }';
+    ? '$env:OLLAMA_CONTEXT_LENGTH="8192"; Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2'
+    : '{ ollama list >/dev/null 2>&1 || { OLLAMA_CONTEXT_LENGTH=8192 ollama serve >/dev/null 2>&1 & sleep 2; }; }';
 
   const pullLines = ollamaModels.map((x) => `ollama pull ${x.tag}`);
 
@@ -207,19 +207,26 @@ export function generateStackBundle(
 
   if (interfaceId === 'open-webui') {
     const leanTasks = hw.backend === 'cpu' || hw.systemRamGb <= 16;
+    const baseFlags: [string, string][] = [
+      ['WEBUI_AUTH', 'false'],
+      ['ENABLE_PERSISTENT_CONFIG', 'false'],
+      ['ENABLE_CALENDAR', 'false'],
+      ['ENABLE_AUTOMATIONS', 'false'],
+      ['ENABLE_NOTES', 'false'],
+    ];
+    if (leanTasks) {
+      baseFlags.push(
+        ['ENABLE_TITLE_GENERATION', 'false'],
+        ['ENABLE_TAGS_GENERATION', 'false'],
+        ['ENABLE_FOLLOW_UP_GENERATION', 'false']
+      );
+    }
     const openWebUiCmd = isWindows
-      ? leanTasks
-        ? '$env:ENABLE_TITLE_GENERATION="false"; $env:ENABLE_TAGS_GENERATION="false"; $env:ENABLE_FOLLOW_UP_GENERATION="false"; uvx --python 3.11 open-webui serve --port 8080'
-        : 'uvx --python 3.11 open-webui serve --port 8080'
-      : leanTasks
-      ? 'ENABLE_TITLE_GENERATION=false ENABLE_TAGS_GENERATION=false ENABLE_FOLLOW_UP_GENERATION=false uvx --python 3.11 open-webui serve --port 8080'
-      : 'uvx --python 3.11 open-webui serve --port 8080';
+      ? `${baseFlags.map(([k, v]) => `$env:${k}="${v}"`).join('; ')}; uvx --python 3.11 open-webui serve --port 8080`
+      : `${baseFlags.map(([k, v]) => `${k}=${v}`).join(' ')} uvx --python 3.11 open-webui serve --port 8080`;
     interfaceLaunchOneLine = openWebUiCmd;
     interfaceLaunchBlock = [
-      '# Launch Open WebUI (ChatGPT-style local interface at http://localhost:8080)',
-      ...(leanTasks
-        ? ['# Disables background title/tag/follow-up LLM calls so replies start immediately on CPU/lean RAM']
-        : []),
+      '# Launch Open WebUI (clean local chat at http://localhost:8080 — no login wall, no injected calendar/automation tools)',
       openWebUiCmd,
     ];
   } else if (interfaceId === 'lm-studio') {
