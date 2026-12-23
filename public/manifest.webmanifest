@@ -1,0 +1,17 @@
+{
+  "name": "OpenWeights — The Open-Source AI Atlas",
+  "short_name": "OpenWeights",
+  "description": "Match open-weights AI models to your exact hardware, assemble your local stack, and launch in one command.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f3ee",
+  "theme_color": "#161512",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
