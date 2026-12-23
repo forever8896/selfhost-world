@@ -25,6 +25,7 @@ import {
 import type { FitStatus } from '../types/hardware';
 import { ALL_MODELS } from '../data/models';
 import { getModelBenchmarks } from '../data/modelBenchmarks';
+import { formatCompactDownloads, getLiveSignalForModel } from '../lib/liveSignals';
 import { searchModels, type ModelSearchFilters } from '../lib/search';
 import {
   getFriendlyDownloadSize,
@@ -746,6 +747,7 @@ export function LibraryPage({
               const isInStack = cartModelSlugs.includes(model.slug);
               const modMeta = getModalityMeta(model.modality);
               const friendlyLicense = getFriendlyLicense(model.licenseCategory, model.license);
+              const liveSig = getLiveSignalForModel(model.runtimeSpec.hfRepo);
 
               return (
                 <article
@@ -753,14 +755,24 @@ export function LibraryPage({
                   className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-xl p-4 sm:p-5 hover:-translate-y-0.5"
                 >
                   <div className="min-w-0 space-y-3">
-                    {/* Top Row: Strength pill + Fit Badge */}
+                    {/* Top Row: Strength pill + Retired/Fit Badge */}
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <span className="inline-flex max-w-full items-center rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ultra)]">
                         <span className="truncate">{getStrengthLabel(model.slug, model.modality)}</span>
                       </span>
-                      {pairing ? (
-                        <FitBadge status={pairing.bestStatus} size="xs" />
-                      ) : null}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {model.deprecatedNote ? (
+                          <span
+                            title={model.deprecatedNote}
+                            className="inline-flex items-center rounded-full border border-[var(--plum)]/35 bg-[var(--plum)]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--plum)]"
+                          >
+                            Retired
+                          </span>
+                        ) : null}
+                        {pairing ? (
+                          <FitBadge status={pairing.bestStatus} size="xs" />
+                        ) : null}
+                      </div>
                     </div>
 
                     {/* Title + What it gives you */}
@@ -809,6 +821,14 @@ export function LibraryPage({
                       ) : null}
                       <span aria-hidden="true">·</span>
                       <span className="font-sans">{friendlyLicense.label}</span>
+                      {liveSig && liveSig.downloads > 0 ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span title="30-day Hugging Face Hub pulls">
+                            {formatCompactDownloads(liveSig.downloads)} HF pulls
+                          </span>
+                        </>
+                      ) : null}
                     </p>
                   </div>
 
