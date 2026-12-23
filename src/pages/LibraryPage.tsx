@@ -19,6 +19,7 @@ import {
   MODALITIES,
   type LicenseCategory,
   type Modality,
+  type ModelEntry,
   type RuntimeId,
 } from '../types/model';
 import type { FitStatus } from '../types/hardware';
@@ -41,6 +42,60 @@ import {
 
 type SortKey = 'best-match' | 'popular' | 'smallest-download' | 'newest';
 type ViewMode = 'grid' | 'list';
+type CapabilityId = 'all' | 'chat' | 'coding' | 'tts' | 'stt' | 'docs' | 'images' | 'video' | 'music';
+
+const CAPABILITY_FILTERS: Array<{ id: CapabilityId; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'chat', label: 'Chat' },
+  { id: 'coding', label: 'Coding' },
+  { id: 'tts', label: 'Voice (TTS)' },
+  { id: 'stt', label: 'Transcribe (STT)' },
+  { id: 'docs', label: 'OCR & Docs' },
+  { id: 'images', label: 'Images & 3D' },
+  { id: 'video', label: 'Video' },
+  { id: 'music', label: 'Music' },
+];
+
+function matchesCapability(model: ModelEntry, capability: CapabilityId): boolean {
+  if (capability === 'all') return true;
+  const modalities = new Set<Modality>([model.modality, ...(model.secondaryModalities ?? [])]);
+  const tags = new Set(model.tags.map((tag) => tag.toLowerCase()));
+  const hasTag = (...candidates: string[]) => candidates.some((candidate) => tags.has(candidate));
+
+  switch (capability) {
+    case 'chat':
+      return (
+        modalities.has('llm') ||
+        modalities.has('edge') ||
+        modalities.has('reasoning') ||
+        hasTag('chat', 'chatbot', 'conversational', 'assistant')
+      );
+    case 'coding':
+      return (
+        modalities.has('coding') ||
+        hasTag('coding', 'code', 'agentic', 'software-engineering', 'fim', 'ide-assistant')
+      );
+    case 'tts':
+      return hasTag('tts', 'text-to-speech', 'speech-synthesis', 'voice-cloning', 'narration');
+    case 'stt':
+      return hasTag('stt', 'whisper', 'speech-to-text', 'transcription', 'dictation');
+    case 'docs':
+      return (
+        modalities.has('vision') ||
+        modalities.has('embedding') ||
+        hasTag('ocr', 'documents', 'document-understanding', 'pdf', 'rag')
+      );
+    case 'images':
+      return (
+        modalities.has('image') ||
+        hasTag('image-gen', 'image-generation', 'image-editing', '3d', 'text-to-3d', 'image-to-3d')
+      );
+    case 'video':
+      return modalities.has('video') || hasTag('video-generation', 'text-to-video', 'image-to-video');
+    case 'music':
+      return hasTag('music', 'music-generation', 'audio-generation', 'song', 'full-song', 'vocals');
+  }
+}
 
 interface LibraryPageProps {
   initialTag?: string;
@@ -118,6 +173,51 @@ const ADVANCED_CONTEXT_OPTIONS = CONTEXT_OPTIONS.filter(
   (opt) => opt.value >= 4096 && opt.value <= 131072
 );
 
+function LibraryHeroArtwork() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse at 86% 16%, rgba(200,75,40,.15), transparent 42%), radial-gradient(ellipse at 4% 96%, rgba(27,94,75,.19), transparent 46%)',
+        }}
+      />
+      <svg
+        className="absolute inset-0 h-full w-full text-[#d8cbb4] opacity-[0.13]"
+        viewBox="0 0 1200 430"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+      >
+        <defs>
+          <pattern id="library-hero-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+            <path d="M48 0H0V48" stroke="currentColor" strokeWidth="0.6" />
+          </pattern>
+        </defs>
+        <rect width="1200" height="430" fill="url(#library-hero-grid)" opacity="0.28" />
+        <g stroke="currentColor" strokeWidth="1.1">
+          {Array.from({ length: 10 }, (_, index) => (
+            <path
+              key={index}
+              transform={`translate(${index * 8} ${index * 10})`}
+              d="M-100 290C45 178 166 366 311 249S492 63 646 146 790 344 934 218 1098 54 1290 122"
+            />
+          ))}
+        </g>
+        <g transform="translate(1038 104)" stroke="currentColor">
+          <circle r="66" strokeDasharray="2 7" />
+          <circle r="44" />
+          <path d="M0-84V84M-84 0H84M-52-52L52 52M-52 52L52-52" strokeWidth="0.8" />
+          <path d="M0-44L10-10 0 0-10-10Z" fill="var(--signal)" stroke="none" />
+          <circle r="5" fill="#161512" />
+        </g>
+        <path d="M54 370H270M54 362V378M162 362V378M270 362V378" stroke="currentColor" />
+      </svg>
+      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#161512] to-transparent" />
+    </div>
+  );
+}
+
 export function LibraryPage({
   initialTag = '',
   initialModality = 'all',
@@ -136,6 +236,7 @@ export function LibraryPage({
 
   const [query, setQuery] = useState('');
   const [modality, setModality] = useState<Modality | 'all'>(initialModality);
+  const [capability, setCapability] = useState<CapabilityId>('all');
   const [tag, setTag] = useState(initialTag);
   const [fitsOnly, setFitsOnly] = useState(false);
   const [runtime, setRuntime] = useState<RuntimeId | 'all'>('all');
@@ -162,6 +263,15 @@ export function LibraryPage({
     return counts;
   }, []);
 
+  const hardwareFitCount = useMemo(
+    () =>
+      ALL_MODELS.filter((model) => {
+        const status = pairingMap[model.slug]?.bestStatus;
+        return status === 'runs-great' || status === 'tight-fit';
+      }).length,
+    [pairingMap]
+  );
+
   const filteredModels = useMemo(() => {
     const filters: ModelSearchFilters = {};
     if (modality !== 'all') filters.modality = modality;
@@ -173,7 +283,9 @@ export function LibraryPage({
       filters.pairingBySlug = pairingMap;
     }
 
-    const results = searchModels(ALL_MODELS, query, filters);
+    const results = searchModels(ALL_MODELS, query, filters).filter((model) =>
+      matchesCapability(model, capability)
+    );
     const trimmedQuery = query.trim();
 
     if (sort === 'best-match') {
@@ -205,11 +317,12 @@ export function LibraryPage({
 
     // newest
     return [...results].sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
-  }, [query, modality, runtime, license, tag, fitsOnly, pairingMap, sort]);
+  }, [query, modality, capability, runtime, license, tag, fitsOnly, pairingMap, sort]);
 
   const hasActiveFilters =
     query.trim().length > 0 ||
     modality !== 'all' ||
+    capability !== 'all' ||
     tag.trim().length > 0 ||
     fitsOnly ||
     runtime !== 'all' ||
@@ -218,6 +331,7 @@ export function LibraryPage({
   const resetFilters = () => {
     setQuery('');
     setModality('all');
+    setCapability('all');
     setTag('');
     setFitsOnly(false);
     setRuntime('all');
@@ -226,35 +340,89 @@ export function LibraryPage({
   };
 
   return (
-    <div className="editorial-hero-wash">
-      <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 space-y-6">
-        {/* Crisp Header */}
-        <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--ultra)]">
-              Catalog · {ALL_MODELS.length} Open-Weights Models
-            </p>
-            <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-              Model Library
-            </h1>
-            <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-              All {ALL_MODELS.length} open-weights models, paired live to your{' '}
-              <strong className="font-medium text-[var(--text-primary)]">
-                {hardware.shortName}
-              </strong>
-              .
-            </p>
-          </div>
+    <div className="editorial-hero-wash min-w-0">
+      <div className="mx-auto min-w-0 max-w-7xl space-y-6 px-3 py-6 sm:px-6 sm:py-10">
+        <header className="dark relative isolate min-w-0 overflow-hidden rounded-[24px] border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)] sm:rounded-[30px]">
+          <LibraryHeroArtwork />
+          <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
+            <div className="flex min-w-0 flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0 max-w-3xl flex-1">
+                <div className="mb-5 flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
+                    <Layers size={14} aria-hidden="true" />
+                    Model Library · Live Hardware Pairing
+                  </span>
+                  <span className="hidden h-px w-12 bg-[var(--border-strong)] sm:block" aria-hidden="true" />
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Open weights index</span>
+                </div>
+                <h1 className="editorial-headline m-0 text-4xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[64px]">
+                  Find the model that fits your machine.
+                </h1>
+                <p className="m-0 mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                  Search {ALL_MODELS.length} open-weights models by the work you want to do, with real memory fit already measured.
+                </p>
 
-          <button
-            type="button"
-            onClick={() => setHardwareModalOpen(true)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] shadow-xs transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] sm:self-auto cursor-pointer"
-          >
-            <Cpu size={13} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
-            <span className="font-mono text-[11.5px]">{hardware.shortName}</span>
-            <span className="text-[var(--text-muted)]">· Switch</span>
-          </button>
+                <div className="relative mt-6 min-w-0 max-w-2xl">
+                  <Search
+                    size={18}
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ochre)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search models, tasks, publishers, or runtimes"
+                    aria-label="Search model library"
+                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)]/80 py-3.5 pl-11 pr-11 text-sm text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--ochre)] focus:outline-none"
+                  />
+                  {query ? (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      aria-label="Clear search query"
+                      className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-4 backdrop-blur-sm lg:w-[290px]">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Active pairing</p>
+                    <p className="m-0 mt-2 truncate text-sm font-semibold text-[var(--text-primary)]" title={hardware.name}>{hardware.shortName}</p>
+                    <p className="m-0 mt-1 text-[11px] text-[var(--forest)]">{hardwareFitCount} models fit comfortably</p>
+                  </div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]">
+                    <Cpu size={16} aria-hidden="true" />
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHardwareModalOpen(true)}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
+                >
+                  Switch hardware
+                  <ArrowRight size={13} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <dl className="relative z-10 m-0 grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[#161512]/70">
+            {[
+              [ALL_MODELS.length, 'Live catalog'],
+              [hardwareFitCount, 'Fit your device'],
+              [filteredModels.length, 'In current view'],
+            ].map(([value, label], index) => (
+              <div key={label} className={`min-w-0 px-3 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? 'border-l border-[var(--border-hairline)]' : ''}`}>
+                <dd className="m-0 font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)] sm:text-xl">{value}</dd>
+                <dt className="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--text-muted)] sm:text-[10px]">{label}</dt>
+              </div>
+            ))}
+          </dl>
         </header>
 
         {/* Airy Filter Bar */}
@@ -262,40 +430,17 @@ export function LibraryPage({
           aria-label="Filter model library"
           className="editorial-card rounded-xl p-3.5 sm:p-4 space-y-3.5"
         >
-          {/* Search + View Toggle */}
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by model name, publisher, task, or runtime…"
-                aria-label="Search model library"
-                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] py-2 pl-9 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--link-wiki)] focus:outline-none"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear search query"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="m-0 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">Refine the index</p>
+              <p className="m-0 mt-0.5 text-[11px] text-[var(--text-secondary)]">Combine a practical capability with an exact modality.</p>
             </div>
-
             <div className="flex items-center justify-between gap-2 sm:justify-end">
               <button
                 type="button"
                 onClick={() => setFitsOnly((v) => !v)}
                 aria-pressed={fitsOnly}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                   fitsOnly
                     ? 'border-[var(--forest)]/45 bg-[var(--forest)]/10 text-[var(--forest)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -384,6 +529,36 @@ export function LibraryPage({
                 </button>
               );
             })}
+          </div>
+
+          <div className="min-w-0 space-y-2 border-t border-[var(--border-hairline)] pt-3">
+            <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              Quick capabilities
+            </span>
+            <div
+              className="thin-scrollbar -mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-0.5"
+              role="group"
+              aria-label="Filter by practical capability"
+            >
+              {CAPABILITY_FILTERS.map((filter) => {
+                const active = capability === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCapability(filter.id)}
+                    className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[var(--signal)] bg-[var(--signal)]/10 text-[var(--signal)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Secondary Selects + Collapsible Memory Tuning */}
