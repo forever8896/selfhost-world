@@ -42,6 +42,12 @@ async function run() {
   try {
     await waitForServer(BASE_URL);
 
+    // Verify public OG social preview image is served cleanly
+    const ogRes = await fetch(`${BASE_URL}/og-image.png`);
+    if (!ogRes.ok) {
+      throw new Error(`Expected ${BASE_URL}/og-image.png to return HTTP 200, got ${ogRes.status}`);
+    }
+
     browser = await chromium.launch({
       executablePath: '/usr/bin/google-chrome',
       headless: true,
@@ -190,6 +196,62 @@ async function run() {
       );
     }
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hardware-mobile-light.png'), fullPage: false });
+
+    // Mobile 390x844 light-mode overflow checks across secondary routes
+    const mobileLightRoutes = [
+      { hash: '#/library', name: 'library-mobile-light' },
+      { hash: '#/guides', name: 'guides-mobile-light' },
+      { hash: '#/compare', name: 'compare-mobile-light' },
+      { hash: '#/interface', name: null },
+      { hash: '#/glossary', name: null },
+    ];
+    for (const r of mobileLightRoutes) {
+      await page.goto(`${BASE_URL}/${r.hash}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(250);
+      const ov = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      if (ov.scrollWidth > ov.innerWidth) {
+        throw new Error(
+          `Mobile light-mode horizontal overflow on ${r.hash}: scrollWidth=${ov.scrollWidth} > innerWidth=${ov.innerWidth}`
+        );
+      }
+      if (r.name) {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${r.name}.png`), fullPage: false });
+      }
+    }
+
+    // Verify #/hardware on CPU-only does not show "0 GB" next to "CPU pool" (Task 02 check)
+    await page.goto(`${BASE_URL}/#/hardware`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    const cpuOnlyBtn = page.locator('button').filter({ hasText: /CPU[- ]only/i }).first();
+    if ((await cpuOnlyBtn.count()) > 0) {
+      await cpuOnlyBtn.click();
+      await page.waitForTimeout(250);
+      const hwBodyText = await page.evaluate(() => document.body.innerText);
+      if (/0\s*GB\s*(?:·|\||\/|-|–|\s)*CPU\s*pool/i.test(hwBodyText) || /CPU\s*pool\s*(?:·|\||\/|-|–|:|\s)*0\s*GB/i.test(hwBodyText)) {
+        throw new Error(
+          'Task 02 check failed on #/hardware: CPU-only preset displays "0 GB" next to "CPU pool"'
+        );
+      }
+    }
+
+    // Verify shared URL hydration opens Stack Cart with Qwen3 8B and LM Studio selected (Task 01 check)
+    await page.goto(
+      `${BASE_URL}/#/?stack=qwen3-8b,nomic-embed-text-v1-5&ui=lm-studio&hw=apple-m4-pro-24gb`,
+      { waitUntil: 'networkidle' }
+    );
+    await page.waitForTimeout(350);
+    const hydratedText = await page.evaluate(() => document.body.innerText);
+    const cartOpen =
+      (await page.locator('[role="dialog"]').filter({ hasText: /Stack Cart/i }).count()) > 0 ||
+      /Stack Cart/i.test(hydratedText);
+    if (!cartOpen || !/Qwen3\s*8B/i.test(hydratedText) || !/LM\s*Studio/i.test(hydratedText)) {
+      throw new Error(
+        'Task 01 check failed: shared URL hydration did not open Stack Cart with Qwen3 8B and LM Studio selected'
+      );
+    }
 
     // Verify strict 0px mobile overflow after selecting the longest hardware preset (2× RTX 3090 · 48 GB)
     await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
