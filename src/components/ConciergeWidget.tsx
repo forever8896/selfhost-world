@@ -135,11 +135,6 @@ function HybridStudio() {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [loadedSignature, setLoadedSignature] = useState('');
-  const [enhanceOn, setEnhanceOn] = useState(false);
-  const [enhancedText, setEnhancedText] = useState('');
-  const [streaming, setStreaming] = useState(false);
-  const runIdRef = useRef(0);
-  const engine = useWebGpuEngine();
 
   const result = useMemo(
     () =>
@@ -159,39 +154,6 @@ function HybridStudio() {
   const interfaceChoice = INTERFACE_CHOICES.find((c) => c.id === result.recommendedInterfaceId);
   const showSwitchDevice = result.detectedHardware && result.detectedHardware.id !== hardware.id;
   const justLoaded = loadedSignature === signature;
-
-  // Optional local WebGPU enhancement: re-phrase the verified answer, never change the stack
-  useEffect(() => {
-    if (!enhanceOn || !engine.ready) {
-      setEnhancedText('');
-      return;
-    }
-    const runId = ++runIdRef.current;
-    const timer = window.setTimeout(() => {
-      setStreaming(true);
-      setEnhancedText('');
-      const promptText =
-        query.trim() ||
-        `Explain this local AI stack for ${result.resolvedGoals.join(', ')} in plain words.`;
-      streamInBrowserLlmReply(promptText, result, hardware, (text) => {
-        if (runIdRef.current === runId) setEnhancedText(text);
-      })
-        .then((finalText) => {
-          if (runIdRef.current === runId) setEnhancedText(finalText);
-        })
-        .catch(() => {
-          if (runIdRef.current === runId) {
-            engine.setError('Local AI reply unavailable right now. Showing the instant verified answer.');
-            setEnhancedText('');
-          }
-        })
-        .finally(() => {
-          if (runIdRef.current === runId) setStreaming(false);
-        });
-    }, 450);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enhanceOn, engine.ready, signature]);
 
   const toggleGoal = (id: HybridGoalId) => {
     setSelectedGoals((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
@@ -221,16 +183,6 @@ function HybridStudio() {
     }
   };
 
-  const handleToggleEnhance = async () => {
-    if (enhanceOn) {
-      setEnhanceOn(false);
-      return;
-    }
-    engine.setError('');
-    const ok = await engine.start();
-    setEnhanceOn(ok);
-  };
-
   const pairingFor = (slug: string) => result.models.find((m) => m.model.slug === slug);
   const totalGb = result.stackRoles.reduce(
     (sum, role) => sum + (pairingFor(role.slug)?.pairing.bestQuant.diskGb ?? 0),
@@ -255,7 +207,7 @@ function HybridStudio() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Tell us what you want on ${evalHardware.shortName} (e.g. "code in VS Code + transcribe calls")...`}
+            placeholder="What do you want to run? (e.g. code in VS Code + transcribe calls)"
             className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
         </label>
@@ -357,15 +309,15 @@ function HybridStudio() {
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-[var(--text-secondary)]">
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">~{totalLabel}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-muted)]">
+            <span>~{totalLabel}</span>
             <span aria-hidden="true">·</span>
-            <span className="min-w-0 truncate">{result.estimatedTimeFeel}</span>
+            <span>{evalHardware.shortName}</span>
             {showSwitchDevice && result.detectedHardware ? (
               <button
                 type="button"
                 onClick={() => setHardware(result.detectedHardware!)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--signal)] hover:underline"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold text-[var(--signal)] hover:underline"
               >
                 <Cpu size={11} aria-hidden="true" />
                 Switch to {result.detectedHardware.shortName}
@@ -384,30 +336,6 @@ function HybridStudio() {
           <span>{justLoaded ? 'Loaded' : 'Load Stack'}</span>
         </button>
       </div>
-
-      {/* Tiny optional WebGPU line only when active/loading */}
-      {engine.supported && (enhanceOn || engine.loading || engine.error) ? (
-        <div className="space-y-1.5 text-xs">
-          {engine.loading ? <WebGpuProgress progress={engine.progress} statusText={engine.statusText} /> : null}
-          {engine.error ? <p className="m-0 text-[var(--ochre)]">{engine.error}</p> : null}
-          {enhanceOn && (enhancedText || streaming) ? (
-            <p className="m-0 rounded-lg bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]">
-              {enhancedText}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-      {engine.supported && !enhanceOn && !engine.loading ? (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => void handleToggleEnhance()}
-            className="cursor-pointer border-0 bg-transparent p-0 font-mono text-[10.5px] text-[var(--text-muted)] hover:text-[var(--signal)]"
-          >
-            + Enable local WebGPU summary
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

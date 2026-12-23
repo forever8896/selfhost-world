@@ -654,8 +654,8 @@ export function GuidesPage() {
             <SectionHeading
               index="01"
               eyebrow="Capability matrix"
-              title="What Can Your Machine Actually Run?"
-              description="Pick a practical job. Every cell names the model, sets an honest speed expectation, and loads a ready stack."
+              title="Hardware × Capability"
+              description=""
               Icon={Gauge}
             />
           </div>
@@ -716,9 +716,6 @@ export function GuidesPage() {
                               <span className="block text-xs font-semibold leading-snug text-[var(--text-primary)]">
                                 {tier.name}
                               </span>
-                              <span className="mt-1 block text-[10px] font-normal text-[var(--text-muted)]">
-                                {tier.note}
-                              </span>
                             </div>
                             {tier.id === detectedTier ? (
                               <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-[var(--signal)] shadow-[0_0_0_4px_var(--signal)]/10" title="Your detected tier" />
@@ -758,12 +755,12 @@ export function GuidesPage() {
                               <span className="block text-[11.5px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--signal)]">
                                 {cell.model}
                               </span>
-                              <span className="mt-2 block text-[10px] leading-relaxed text-[var(--text-muted)]">
+                              <span className="mt-1.5 block text-[10px] leading-snug text-[var(--text-muted)]">
                                 {cell.speed}
                               </span>
-                              <span className={`mt-2 inline-flex items-center gap-1 font-mono text-[9px] font-semibold uppercase tracking-wider ${loaded ? 'text-[var(--forest)]' : 'text-[var(--signal)]'}`}>
+                              <span className={`mt-2 inline-flex items-center gap-1 font-mono text-[9px] font-semibold uppercase tracking-wider ${loaded ? 'text-[var(--forest)]' : 'text-[var(--text-muted)] group-hover:text-[var(--signal)]'}`}>
                                 {loaded ? <Check size={11} aria-hidden="true" /> : <Plus size={11} aria-hidden="true" />}
-                                {loaded ? 'Loaded' : 'Load stack'}
+                                {loaded ? 'In stack' : ''}
                               </span>
                             </button>
                           </td>
@@ -774,10 +771,6 @@ export function GuidesPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-1 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-4 py-3 text-[10px] leading-relaxed text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
-              <span>Your column is highlighted. Select any cell to replace the current cart.</span>
-              <span className="font-mono uppercase tracking-wider">Interface included · no cloud key</span>
-            </div>
           </div>
         </section>
 
@@ -785,9 +778,9 @@ export function GuidesPage() {
           <div id="subscription-switcher-title">
             <SectionHeading
               index="02"
-              eyebrow="Subscription switcher"
-              title="Replace Paid Subscriptions"
-              description={`Toggle what you pay for. Your replacements use the ${activeTierMeta.name} recommendations above.`}
+              eyebrow="Subscriptions"
+              title="Replace Paid Tools"
+              description=""
               Icon={WalletCards}
             />
           </div>

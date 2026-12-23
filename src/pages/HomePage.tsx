@@ -512,11 +512,11 @@ function CompassRose() {
 }
 
 const PRESETS: Record<string, { title: string; caption: string; Icon: typeof MessageSquare }> = {
-  'everyday-complete': { title: 'Everyday AI', caption: 'Write, talk and ask questions about your files.', Icon: MessagesSquare },
-  'coding-studio': { title: 'Coding Studio', caption: 'Write code, track down bugs and search your projects.', Icon: Code2 },
-  'private-research': { title: 'Private Research', caption: 'Find answers with sources in your notes and PDFs.', Icon: BookOpen },
-  'creator-multimodal': { title: 'Creative Studio', caption: 'Create images, transcribe clips and narrate scripts.', Icon: ImageIcon },
-  'build-your-own': { title: 'Custom Web App', caption: 'Design your own chat app with a local AI model.', Icon: PanelsTopLeft },
+  'everyday-complete': { title: 'Everyday AI', caption: 'Chat · Voice · Docs', Icon: MessagesSquare },
+  'coding-studio': { title: 'Coding Studio', caption: 'Code · Debug · Repo', Icon: Code2 },
+  'private-research': { title: 'Private Research', caption: 'PDFs · Notes · Citations', Icon: BookOpen },
+  'creator-multimodal': { title: 'Creative Studio', caption: 'Images · Audio · Voice', Icon: ImageIcon },
+  'build-your-own': { title: 'Custom Web App', caption: 'Local API · Custom UI', Icon: PanelsTopLeft },
 };
 
 function Contours() {
@@ -716,7 +716,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           <div className="atlas-intro ow-animate-in">
             <CompassRose />
             <h1>The Open-Source <em>AI Atlas.</em></h1>
-            <p>Find open models that fit your computer, build a stack and launch it with your interface in one command.</p>
+            <p>Local AI matched to your machine.</p>
             <ul className="atlas-preview-promise" aria-label="What you can do locally">
               <li style={{ ['--tone' as string]: 'var(--signal)' }}><Lock size={15} aria-hidden="true" />Private Chat &amp; Docs</li>
               <li style={{ ['--tone' as string]: 'var(--forest)' }}><Code2 size={15} aria-hidden="true" />Autonomous Coding</li>

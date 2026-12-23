@@ -533,25 +533,21 @@ export function InterfaceBuilderPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 sm:px-6 lg:py-12">
-      <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
+      <header className="space-y-2 border-b border-[var(--border-hairline)] pb-5">
         <p className="m-0 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-[var(--signal)]">
           <Sparkles size={13} aria-hidden="true" /> Interface Studio
         </p>
         <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-          Build and preview your local AI interface
+          Pick your app.
         </h1>
-        <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Pick how you want to talk to your models, see it with your real Stack Cart inside, then
-          download everything needed to launch it on localhost.
-        </p>
       </header>
 
       {/* 1. Picker */}
-      <section className="mt-8" aria-labelledby="pick-h">
-        <h2 id="pick-h" className="m-0 mb-4 text-lg font-semibold text-[var(--text-primary)]">
-          1. Choose an interface
+      <section className="mt-7" aria-labelledby="pick-h">
+        <h2 id="pick-h" className="m-0 mb-3 text-base font-semibold text-[var(--text-primary)]">
+          1. App
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {INTERFACE_CHOICES.map((c) => {
             const m = IFACE_META[c.id];
             const Icon = m.icon;
@@ -562,32 +558,21 @@ export function InterfaceBuilderPage() {
                 type="button"
                 onClick={() => setCartInterface(c.id)}
                 aria-pressed={on}
-                className={`min-w-0 space-y-2 rounded-xl border p-4 text-left transition-colors ${
+                className={`min-w-0 space-y-1 rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                   on
                     ? 'border-[var(--link-wiki)] bg-[var(--bg-subtle)] shadow-sm'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--link-wiki)]'
                 }`}
               >
                 <span className="flex items-center gap-2">
-                  <Icon size={16} className="text-[var(--link-wiki)]" aria-hidden="true" />
+                  <Icon size={15} className="text-[var(--link-wiki)]" aria-hidden="true" />
                   <span className="min-w-0 flex-1 text-sm font-semibold text-[var(--text-primary)]">
                     {c.name}
                   </span>
-                  {on ? <Check size={15} className="shrink-0 text-[var(--forest)]" aria-hidden="true" /> : null}
+                  {on ? <Check size={14} className="shrink-0 text-[var(--forest)]" aria-hidden="true" /> : null}
                 </span>
                 <span className="block text-xs text-[var(--text-secondary)]">{c.tagline}</span>
-                <span className="block text-xs leading-relaxed text-[var(--text-secondary)]">
-                  <strong className="text-[var(--text-primary)]">Looks like: </strong>
-                  {m.looks}
-                </span>
-                <span className="block text-xs leading-relaxed text-[var(--text-secondary)]">
-                  <strong className="text-[var(--text-primary)]">Best for: </strong>
-                  {c.bestFor}
-                </span>
-                <span className="block text-xs leading-relaxed text-[var(--text-secondary)]">
-                  <strong className="text-[var(--text-primary)]">Connects: </strong>
-                  {m.connects}
-                </span>
+                <span className="block font-mono text-[10.5px] text-[var(--text-muted)]">{c.localUrl}</span>
               </button>
             );
           })}

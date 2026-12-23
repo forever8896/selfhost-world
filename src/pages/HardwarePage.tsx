@@ -181,21 +181,14 @@ export function HardwarePage() {
           <HardwareHeroArtwork />
           <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
             <div className="flex min-w-0 flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-              <div className="min-w-0 max-w-3xl">
-                <div className="mb-5 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
-                    <Cpu size={14} aria-hidden="true" />
-                    Hardware Workbench · Live Memory Map
-                  </span>
-                  <span className="hidden h-px w-12 bg-[var(--border-strong)] sm:block" aria-hidden="true" />
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Local capability survey</span>
-                </div>
-                <h1 className="editorial-headline m-0 text-4xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[64px]">
-                  Your hardware, mapped to real capability.
+              <div className="min-w-0 max-w-2xl">
+                <span className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
+                  <Cpu size={14} aria-hidden="true" />
+                  Hardware
+                </span>
+                <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[56px]">
+                  Your machine.
                 </h1>
-                <p className="m-0 mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                  Set the machine once. Every fit badge, memory estimate, model pick, and launch stack follows.
-                </p>
               </div>
 
               <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-4 backdrop-blur-sm lg:w-[320px]">

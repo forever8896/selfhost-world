@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  MODALITIES,
   type LicenseCategory,
   type Modality,
   type ModelEntry,
@@ -153,13 +152,13 @@ function getStrengthLabel(slug: string, modality: Modality): string {
 function getFeelLabel(status: FitStatus, tokPerSec: number, tokenModel: boolean): string {
   switch (status) {
     case 'runs-great':
-      return tokenModel && tokPerSec >= 35 ? 'Feels instant on your device' : 'Smooth & comfortable';
+      return tokenModel && tokPerSec >= 35 ? 'Instant' : 'Smooth';
     case 'tight-fit':
-      return 'Works, but pushes your device';
+      return 'Tight fit';
     case 'partial-offload':
-      return 'Runs slowly on this machine';
+      return 'Slow';
     case 'wont-fit':
-      return 'Too heavy for this machine';
+      return 'Too large';
   }
 }
 
@@ -245,6 +244,7 @@ export function LibraryPage({
   const [sort, setSort] = useState<SortKey>('best-match');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [tuningOpen, setTuningOpen] = useState(false);
+  const [showAllModels, setShowAllModels] = useState(false);
 
   useEffect(() => {
     setModality(initialModality);
@@ -254,15 +254,9 @@ export function LibraryPage({
     setTag(initialTag);
   }, [initialTag]);
 
-  const modalityCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: ALL_MODELS.length };
-    for (const mod of MODALITIES) {
-      counts[mod.id] = ALL_MODELS.filter(
-        (m) => m.modality === mod.id || (m.secondaryModalities?.includes(mod.id) ?? false)
-      ).length;
-    }
-    return counts;
-  }, []);
+  useEffect(() => {
+    setShowAllModels(false);
+  }, [query, modality, capability, tag, fitsOnly, runtime, license, sort]);
 
   const hardwareFitCount = useMemo(
     () =>
@@ -348,22 +342,15 @@ export function LibraryPage({
           <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
             <div className="flex min-w-0 flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0 max-w-3xl flex-1">
-                <div className="mb-5 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
-                    <Layers size={14} aria-hidden="true" />
-                    Model Library · Live Hardware Pairing
-                  </span>
-                  <span className="hidden h-px w-12 bg-[var(--border-strong)] sm:block" aria-hidden="true" />
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Open weights index</span>
-                </div>
-                <h1 className="editorial-headline m-0 text-4xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[64px]">
-                  Find the model that fits your machine.
+                <span className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
+                  <Layers size={14} aria-hidden="true" />
+                  Library
+                </span>
+                <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[54px]">
+                  {ALL_MODELS.length} open models.
                 </h1>
-                <p className="m-0 mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                  Search {ALL_MODELS.length} open-weights models by the work you want to do, with real memory fit already measured.
-                </p>
 
-                <div className="relative mt-6 min-w-0 max-w-2xl">
+                <div className="relative mt-5 min-w-0 max-w-2xl">
                   <Search
                     size={18}
                     className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ochre)]"
@@ -432,16 +419,36 @@ export function LibraryPage({
           className="editorial-card rounded-xl p-3.5 sm:p-4 space-y-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="min-w-0">
-              <p className="m-0 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">Refine the index</p>
-              <p className="m-0 mt-0.5 text-[11px] text-[var(--text-secondary)]">Combine a practical capability with an exact modality.</p>
+            <div
+              className="thin-scrollbar -mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-0.5"
+              role="group"
+              aria-label="Filter by capability"
+            >
+              {CAPABILITY_FILTERS.map((filter) => {
+                const active = capability === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCapability(filter.id)}
+                    className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
             </div>
-            <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setFitsOnly((v) => !v)}
                 aria-pressed={fitsOnly}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   fitsOnly
                     ? 'border-[var(--forest)]/45 bg-[var(--forest)]/10 text-[var(--forest)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -483,82 +490,6 @@ export function LibraryPage({
                   <List size={14} aria-hidden="true" />
                 </button>
               </div>
-            </div>
-          </div>
-
-          {/* Modality Pills */}
-          <div
-            className="thin-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
-            role="tablist"
-            aria-label="Filter by modality"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={modality === 'all'}
-              onClick={() => setModality('all')}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                modality === 'all'
-                  ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <span>All</span>
-              <span className={`font-mono text-[10.5px] tabular-nums ${modality === 'all' ? 'opacity-75' : 'text-[var(--text-muted)]'}`}>
-                {modalityCounts.all}
-              </span>
-            </button>
-            {MODALITIES.map((mod) => {
-              const active = modality === mod.id;
-              return (
-                <button
-                  key={mod.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setModality(active ? 'all' : mod.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span>{mod.shortLabel}</span>
-                  <span className={`font-mono text-[10.5px] tabular-nums ${active ? 'opacity-75' : 'text-[var(--text-muted)]'}`}>
-                    {modalityCounts[mod.id] ?? 0}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="min-w-0 space-y-2 border-t border-[var(--border-hairline)] pt-3">
-            <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Quick capabilities
-            </span>
-            <div
-              className="thin-scrollbar -mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-0.5"
-              role="group"
-              aria-label="Filter by practical capability"
-            >
-              {CAPABILITY_FILTERS.map((filter) => {
-                const active = capability === filter.id;
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setCapability(filter.id)}
-                    className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[var(--signal)] bg-[var(--signal)]/10 text-[var(--signal)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
             </div>
           </div>
 
@@ -740,8 +671,9 @@ export function LibraryPage({
           </div>
         ) : viewMode === 'grid' ? (
           /* Minimalist 2026 Grid View */
+          <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredModels.map((model) => {
+            {(showAllModels ? filteredModels : filteredModels.slice(0, 24)).map((model) => {
               const pairing = pairingMap[model.slug];
               const isComparing = compareSlugs.includes(model.slug);
               const isInStack = cartModelSlugs.includes(model.slug);
@@ -785,7 +717,7 @@ export function LibraryPage({
                           {model.name}
                         </a>
                       </h2>
-                      <p className="m-0 line-clamp-3 text-[13px] leading-relaxed text-[var(--text-primary)]">
+                      <p className="m-0 line-clamp-2 text-[12.5px] leading-snug text-[var(--text-secondary)]">
                         {model.summary}
                       </p>
                     </div>
@@ -886,13 +818,25 @@ export function LibraryPage({
                       href={`#/model/${model.slug}`}
                       className="inline-flex items-center gap-1 text-xs font-semibold wiki-link"
                     >
-                      <span>Open article</span>
+                      <span>Details</span>
                       <ArrowRight size={12} aria-hidden="true" />
                     </a>
                   </div>
                 </article>
               );
             })}
+          </div>
+          {!showAllModels && filteredModels.length > 24 ? (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAllModels(true)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]"
+              >
+                Show all {filteredModels.length} models
+              </button>
+            </div>
+          ) : null}
           </div>
         ) : (
           /* Minimalist 2026 List View (zero horizontal overflow on mobile) */

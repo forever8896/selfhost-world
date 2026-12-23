@@ -581,7 +581,7 @@ export function DeviceWizard() {
             {isDetecting ? (
               <>
                 <Loader2 size={11} className="animate-spin text-[var(--signal)]" aria-hidden="true" />
-                <span>Scanning browser telemetry…</span>
+                <span>Detecting…</span>
               </>
             ) : isDetectedMac ? (
               <>
@@ -631,11 +631,8 @@ export function DeviceWizard() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
-                  We spotted your Mac — pick your memory
+                  Pick your Mac memory
                 </h2>
-                <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  One tap tailors every download size, command, and model pick to macOS.
-                </p>
               </div>
               <HardwareIllustration
                 family="apple"
@@ -833,15 +830,12 @@ export function DeviceWizard() {
         {/* SUB-VIEW 3: Main friendly chooser with tasteful color accents */}
         {!isDetectedMac && !isDetectedGaming && (
           <div className="space-y-3.5">
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0">
               <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
                 {isMobileVisitor && !forceChooser
-                  ? 'Browsing on your phone? What kind of computer will you use?'
-                  : 'What kind of computer are you using?'}
+                  ? 'Which computer will you run on?'
+                  : 'Your computer'}
               </h2>
-              <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                Pick one below and we&apos;ll only highlight AI models that actually fit and run well on it.
-              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
