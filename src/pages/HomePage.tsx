@@ -44,6 +44,7 @@ import { searchModels } from '../lib/search';
 import { CopyButton } from '../components/CopyButton';
 import { ConciergeWidget } from '../components/ConciergeWidget';
 import { DeviceWizard } from '../components/DeviceWizard';
+import { LiveHuggingFacePulse } from '../components/LiveHuggingFacePulse';
 
 type CatalogCategoryId =
   | 'llm'
@@ -728,6 +729,29 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
         </div>
       </section>
 
+      <section id="advisor" className="atlas-wrap atlas-advisor" aria-label="Interactive advisor">
+        <div className="atlas-heading">
+          <div>
+            <p className="atlas-eyebrow">01 · Interactive Advisor</p>
+            <h2>Mix what you want to do—get a verified setup for your machine</h2>
+          </div>
+          <a className="atlas-link" href="#/guides">Blueprints &amp; Glossary <ArrowRight size={15} /></a>
+        </div>
+        <ConciergeWidget variant="inline" />
+      </section>
+
+      <LiveHuggingFacePulse />
+
+      <section className="atlas-wrap atlas-blueprint-cta" aria-label="Visual blueprints">
+        <a href="#/guides">
+          <span>
+            <small>Blueprints</small>
+            <strong>Explore Visual Blueprints &amp; $0 Subscription Switcher</strong>
+          </span>
+          <ArrowRight size={20} aria-hidden="true" />
+        </a>
+      </section>
+
       <section id="stack-builder" className="atlas-wrap" aria-label="Local stack builder">
         <div className="atlas-heading">
           <div>
@@ -881,13 +905,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 <button type="button" className="atlas-link" onClick={openCart}>Stack cart ({cartModels.length}) <ArrowDown size={14} /></button>
               </div>
             </div>
-            <section className="atlas-help">
-              <div className="atlas-heading">
-                <h2>Ask the Atlas guide</h2>
-                <a className="atlas-link" href="#/guides">Guides &amp; Glossary <ArrowRight size={15} /></a>
-              </div>
-              <ConciergeWidget variant="inline" />
-            </section>
           </div>
           <aside id="atlas-cart" aria-label="Your local AI stack cart" className="atlas-panel">
             <div className="atlas-heading">
