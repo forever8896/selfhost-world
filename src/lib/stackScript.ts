@@ -42,8 +42,15 @@ export function getRecommendedStacksForHardware(
     return allModels[0]?.slug ?? 'qwen3-8b';
   };
 
-  const chatModel = pickBestFitting(['qwen3-32b', 'gemma-3-27b', 'mistral-small-3-1-24b', 'gemma-3-12b', 'qwen3-8b', 'qwen3-4b', 'qwen3-1-7b']);
-  const fastChat = pickBestFitting(['qwen3-30b-a3b', 'qwen3-8b', 'qwen3-4b', 'llama-3-2-3b']);
+  const isCpuOnly = hw.backend === 'cpu';
+  // On CPU-only hardware, avoid thinking-by-default Qwen3 for everyday chat so the
+  // user does not wait 30-90s of silent <think> tokens before seeing their first word.
+  const chatModel = isCpuOnly
+    ? pickBestFitting(['llama-3-2-3b', 'smollm2-1-7b', 'gemma-3-4b'])
+    : pickBestFitting(['qwen3-32b', 'gemma-3-27b', 'mistral-small-3-1-24b', 'gemma-3-12b', 'qwen3-8b', 'llama-3-2-3b', 'qwen3-4b', 'qwen3-1-7b']);
+  const fastChat = isCpuOnly
+    ? pickBestFitting(['llama-3-2-3b', 'smollm2-1-7b'])
+    : pickBestFitting(['qwen3-30b-a3b', 'qwen3-8b', 'llama-3-2-3b', 'qwen3-4b']);
   const codingModel = pickBestFitting(['qwen3-coder-30b-a3b', 'qwen2-5-coder-32b', 'devstral-small-24b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b', 'qwen3-4b']);
   const reasoningModel = pickBestFitting(['qwq-32b', 'deepseek-r1-distill-qwen-32b', 'gpt-oss-20b', 'phi-4-reasoning-plus', 'deepseek-r1-distill-qwen-14b', 'qwen3-4b']);
   const visionModel = pickBestFitting(['qwen2-5-vl-72b', 'internvl3-14b', 'pixtral-12b', 'qwen2-5-vl-7b', 'gemma-3-4b']);
@@ -199,10 +206,21 @@ export function generateStackBundle(
   let interfaceLaunchBlock: string[] = [];
 
   if (interfaceId === 'open-webui') {
-    interfaceLaunchOneLine = 'uvx --python 3.11 open-webui serve --port 8080';
+    const leanTasks = hw.backend === 'cpu' || hw.systemRamGb <= 16;
+    const openWebUiCmd = isWindows
+      ? leanTasks
+        ? '$env:ENABLE_TITLE_GENERATION="false"; $env:ENABLE_TAGS_GENERATION="false"; $env:ENABLE_FOLLOW_UP_GENERATION="false"; uvx --python 3.11 open-webui serve --port 8080'
+        : 'uvx --python 3.11 open-webui serve --port 8080'
+      : leanTasks
+      ? 'ENABLE_TITLE_GENERATION=false ENABLE_TAGS_GENERATION=false ENABLE_FOLLOW_UP_GENERATION=false uvx --python 3.11 open-webui serve --port 8080'
+      : 'uvx --python 3.11 open-webui serve --port 8080';
+    interfaceLaunchOneLine = openWebUiCmd;
     interfaceLaunchBlock = [
       '# Launch Open WebUI (ChatGPT-style local interface at http://localhost:8080)',
-      'uvx --python 3.11 open-webui serve --port 8080',
+      ...(leanTasks
+        ? ['# Disables background title/tag/follow-up LLM calls so replies start immediately on CPU/lean RAM']
+        : []),
+      openWebUiCmd,
     ];
   } else if (interfaceId === 'lm-studio') {
     interfaceLaunchOneLine = isMac

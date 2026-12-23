@@ -23,10 +23,13 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     }
   });
 
-  it('picks smaller models on 8 GB Mac and larger 32B models on RTX 4090', () => {
+  it('picks smaller models on 8 GB Mac, non-thinking fast models on CPU, and 32B models on RTX 4090', () => {
     const mac8Stacks = getRecommendedStacksForHardware(mac8, ALL_MODELS);
+    const cpuStacks = getRecommendedStacksForHardware(cpu16, ALL_MODELS);
     const rtxStacks = getRecommendedStacksForHardware(rtx4090, ALL_MODELS);
     expect(mac8Stacks[0].modelSlugs).not.toContain('qwen3-32b');
+    expect(cpuStacks[0].modelSlugs).toContain('llama-3-2-3b');
+    expect(cpuStacks[0].modelSlugs).not.toContain('qwen3-4b');
     expect(rtxStacks[0].modelSlugs).toContain('qwen3-32b');
   });
 
