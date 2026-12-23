@@ -7,7 +7,6 @@ import {
   Compass,
   Cpu,
   Download,
-  ExternalLink,
   FileText,
   Image as ImageIcon,
   Layers,
@@ -32,7 +31,7 @@ import {
   type HybridGoalId,
   type HybridInterfacePref,
 } from '../lib/concierge';
-import { getFriendlyDownloadSize, getFriendlySpeedText, getOneLineRunCommand } from '../lib/plainEnglish';
+import { getFriendlyDownloadSize, getOneLineRunCommand } from '../lib/plainEnglish';
 import { INTERFACE_CHOICES } from '../types/cart';
 import { useWiki } from '../context/WikiContext';
 import { FitBadge } from './FitBadge';
@@ -117,15 +116,17 @@ const GOAL_ICONS: Record<HybridGoalId, LucideIcon> = {
   creative: ImageIcon,
 };
 
-const EXAMPLE_PROMPTS = [
-  'Code in VS Code + transcribe calls on my 16 GB laptop',
-  'Chat with my tax PDFs on an old laptop with no GPU',
-  'Replace ElevenLabs and Otter on my MacBook',
-  'Best coding agent for an RTX 4090',
-];
-
 const SECTION_LABEL =
   'm-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]';
+
+const GOAL_SHORT_LABELS: Record<HybridGoalId, string> = {
+  chat: 'Chat',
+  coding: 'Code',
+  transcribe: 'Transcribe',
+  voice: 'Voice',
+  documents: 'PDFs',
+  creative: 'Media',
+};
 
 function HybridStudio() {
   const { hardware, setHardware, prefs, loadStackIntoCart, setCartDrawerOpen } = useWiki();
@@ -231,34 +232,58 @@ function HybridStudio() {
   };
 
   const pairingFor = (slug: string) => result.models.find((m) => m.model.slug === slug);
+  const totalGb = result.stackRoles.reduce(
+    (sum, role) => sum + (pairingFor(role.slug)?.pairing.bestQuant.diskGb ?? 0),
+    0
+  );
+  const totalLabel = totalGb < 1 ? `${Math.round(totalGb * 1000)} MB` : `${totalGb.toFixed(1)} GB`;
 
   return (
-    <div className="min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 sm:p-5">
-      {/* Header */}
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <p className={SECTION_LABEL}>Mix-and-match stack router</p>
-          <p role="heading" aria-level={3} className="m-0 font-serif text-lg font-semibold leading-snug text-[var(--text-primary)] sm:text-xl">
-            Tap what you want to do. Get a verified stack for your{' '}
-            <span className="font-mono text-base text-[var(--signal)] sm:text-lg">{evalHardware.shortName}</span>.
-          </p>
-        </div>
-        {!isStarter || query || selectedInterface !== 'auto' ? (
+    <div className="min-w-0 max-w-full space-y-3 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 sm:p-4">
+      {/* Row 1: sleek command bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitText(input);
+        }}
+        className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"
+      >
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 focus-within:border-[var(--signal)]">
+          <Compass size={15} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
+          <span className="sr-only">Describe what you want to run locally</span>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={`Tell us what you want on ${evalHardware.shortName} (e.g. "code in VS Code + transcribe calls")...`}
+            className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+          />
+        </label>
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+            type="submit"
+            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 sm:flex-none"
           >
-            <RotateCcw size={12} aria-hidden="true" />
-            <span>Reset</span>
+            <Send size={13} aria-hidden="true" />
+            <span>Match</span>
           </button>
-        ) : null}
-      </div>
+          {!isStarter || query || selectedInterface !== 'auto' ? (
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label="Reset mix"
+              title="Reset"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      </form>
 
-      {/* Row 1: goal chips (multi-select) */}
-      <div role="group" aria-labelledby="ow-router-goals" className="min-w-0 space-y-2">
-        <p id="ow-router-goals" className={SECTION_LABEL}>1. What do you want to do? (pick any)</p>
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+      {/* Row 2: single-line visual goal pills + compact app selector */}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Capabilities" className="flex min-w-0 flex-wrap gap-1.5">
           {HYBRID_GOAL_CHIPS.map((chip) => {
             const Icon = GOAL_ICONS[chip.id];
             const picked = selectedGoals.includes(chip.id);
@@ -270,287 +295,119 @@ function HybridStudio() {
                 aria-pressed={picked}
                 onClick={() => toggleGoal(chip.id)}
                 title={chip.description}
-                className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   picked
-                    ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_10%,transparent)] text-[var(--text-primary)]'
+                    ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] text-[var(--text-primary)]'
                     : fromText
                     ? 'border-dashed border-[var(--signal)] bg-[var(--bg-page)] text-[var(--text-primary)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Icon
-                  size={14}
+                  size={13}
                   className={`shrink-0 ${picked || fromText ? 'text-[var(--signal)]' : 'text-[var(--text-muted)]'}`}
                   aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1 break-words leading-tight">{chip.label}</span>
-                {picked ? <Check size={12} className="shrink-0 text-[var(--signal)]" aria-hidden="true" /> : null}
-                {fromText ? <span className="sr-only">(matched from your words)</span> : null}
+                <span>{GOAL_SHORT_LABELS[chip.id]}</span>
               </button>
             );
           })}
         </div>
-      </div>
 
-      {/* Row 1b: interface preference (single select) */}
-      <div role="group" aria-labelledby="ow-router-iface" className="min-w-0 space-y-2">
-        <p id="ow-router-iface" className={SECTION_LABEL}>2. Where do you want to use it?</p>
-        <div className="flex min-w-0 flex-wrap gap-1.5" role="radiogroup" aria-label="Preferred interface">
-          {HYBRID_INTERFACE_CHIPS.map((chip) => {
-            const active = selectedInterface === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setSelectedInterface(chip.id)}
-                title={chip.description}
-                className={`cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors ${
-                  active
-                    ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {chip.label}
-                {chip.id !== 'auto' ? (
-                  <span className="hidden text-[10.5px] opacity-70 sm:inline"> · {chip.description}</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Row 2: natural-language mix-in */}
-      <div className="min-w-0 space-y-2">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submitText(input);
-          }}
-          className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"
-        >
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 focus-within:border-[var(--signal)]">
-            <Compass size={15} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
-            <span className="sr-only">Describe what you want in plain words</span>
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Or describe what you want in plain words (e.g. 'code in VS Code + transcribe calls on my 16 GB laptop')..."
-              className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-            />
-          </label>
-          <button
-            type="submit"
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+        <label className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--text-muted)]">
+          <span className="font-mono text-[10px] uppercase tracking-wider">App</span>
+          <select
+            aria-label="Preferred interface"
+            value={selectedInterface}
+            onChange={(e) => setSelectedInterface(e.target.value as HybridInterfacePref)}
+            className="cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
           >
-            <Send size={13} aria-hidden="true" />
-            <span>Match My Stack</span>
-          </button>
-        </form>
-        <div className="flex min-w-0 flex-wrap gap-1.5">
-          {EXAMPLE_PROMPTS.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => submitText(ex)}
-              className="max-w-full cursor-pointer truncate rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text-primary)]"
-            >
-              {ex}
-            </button>
-          ))}
-        </div>
+            {HYBRID_INTERFACE_CHIPS.map((chip) => (
+              <option key={chip.id} value={chip.id}>
+                {chip.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {/* Live verified static output */}
-      <section
+      {/* Row 3: 1-glance verified stack strip */}
+      <div
         aria-live="polite"
-        aria-label="Your verified stack"
-        className="min-w-0 space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5 sm:p-4"
+        className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--forest)_30%,transparent)] bg-[color-mix(in_srgb,var(--forest)_8%,transparent)] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[var(--forest)]">
-            <Check size={10} aria-hidden="true" />
-            Verified from catalog + fit math
-          </span>
-          {isStarter ? (
-            <span className="rounded-full border border-[var(--border-hairline)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
-              Starter mix
-            </span>
-          ) : null}
-          {query ? (
-            <span className="min-w-0 max-w-full truncate rounded-full border border-[var(--border-hairline)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
-              Mixed in: "{query}"
-            </span>
-          ) : null}
-        </div>
-
-        {/* Verdict */}
-        <div className="min-w-0 space-y-2">
-          <p className="m-0 break-words text-sm leading-relaxed text-[var(--text-primary)]">{result.answer}</p>
-          <p className="m-0 break-words border-l-2 border-[var(--ochre)] pl-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-            <strong className="font-semibold text-[var(--text-primary)]">Speed on your computer: </strong>
-            {result.estimatedTimeFeel}
-          </p>
-        </div>
-
-        {showSwitchDevice && result.detectedHardware ? (
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--signal)_35%,transparent)] bg-[color-mix(in_srgb,var(--signal)_7%,transparent)] px-3 py-2 text-xs">
-            <span className="min-w-0 text-[var(--text-primary)]">
-              Fit checked for <strong className="font-mono">{result.detectedHardware.shortName}</strong> from your words.
-            </span>
-            <button
-              type="button"
-              onClick={() => setHardware(result.detectedHardware!)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--signal)] px-3 py-1 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
-            >
-              <Cpu size={12} aria-hidden="true" />
-              <span>Make this my device</span>
-            </button>
-          </div>
-        ) : null}
-
-        {/* Matched verified models */}
-        <div className="min-w-0 space-y-2">
-          <p role="heading" aria-level={4} className={SECTION_LABEL}>Matched verified models</p>
-          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {result.stackRoles.map((role) => {
               const item = pairingFor(role.slug);
               if (!item) return null;
-              const { model, pairing } = item;
               return (
-                <li
+                <a
                   key={role.slug}
-                  className="min-w-0 space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3"
+                  href={`#/model/${item.model.slug}`}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] no-underline hover:border-[var(--signal)]"
                 >
-                  <div className="flex min-w-0 items-start justify-between gap-2">
-                    <span className="min-w-0 truncate rounded-md bg-[color-mix(in_srgb,var(--ultra)_9%,transparent)] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--ultra)]">
-                      {role.roleLabel}
-                    </span>
-                    <FitBadge status={pairing.bestStatus} size="xs" />
-                  </div>
-                  <a
-                    href={`#/model/${model.slug}`}
-                    className="flex min-w-0 items-center gap-1.5 font-serif text-[15px] font-semibold text-[var(--text-primary)] no-underline hover:text-[var(--signal)]"
-                  >
-                    <BookOpen size={13} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                    <span className="min-w-0 truncate">{model.name}</span>
-                  </a>
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[var(--text-muted)]">
-                    <span className="inline-flex items-center gap-1">
-                      <Download size={10} aria-hidden="true" />
-                      {getFriendlyDownloadSize(pairing.bestQuant.diskGb)}
-                    </span>
-                    <span className="min-w-0 truncate">{getFriendlySpeedText(pairing.bestQuant, model.modality)}</span>
-                  </div>
-                </li>
+                  <span className="truncate">{item.model.name}</span>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{role.roleLabel}</span>
+                </a>
               );
             })}
-          </ul>
-        </div>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[color-mix(in_srgb,var(--forest)_10%,transparent)] px-2 py-1 font-mono text-[10.5px] font-medium text-[var(--forest)]">
+              {interfaceChoice?.name ?? result.recommendedAppTip.name}
+            </span>
+          </div>
 
-        {/* Best interface card */}
-        <div className="min-w-0 space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <p role="heading" aria-level={4} className={SECTION_LABEL}>Best interface for this mix</p>
-            {interfaceChoice ? (
-              <span className="font-mono text-[10.5px] text-[var(--text-muted)]">Opens at {interfaceChoice.localUrl}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-[var(--text-secondary)]">
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">~{totalLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span className="min-w-0 truncate">{result.estimatedTimeFeel}</span>
+            {showSwitchDevice && result.detectedHardware ? (
+              <button
+                type="button"
+                onClick={() => setHardware(result.detectedHardware!)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--signal)] hover:underline"
+              >
+                <Cpu size={11} aria-hidden="true" />
+                Switch to {result.detectedHardware.shortName}
+              </button>
             ) : null}
           </div>
-          <div className="min-w-0 space-y-1">
-            <p className="m-0 font-serif text-base font-semibold text-[var(--text-primary)]">
-              {result.recommendedAppTip.name}
-              {result.recommendedAppTip.url ? (
-                <a
-                  href={result.recommendedAppTip.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ml-2 inline-flex items-center gap-1 align-middle font-sans text-[11px] font-medium text-[var(--signal)] no-underline hover:underline"
-                >
-                  Site <ExternalLink size={10} aria-hidden="true" />
-                </a>
-              ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLoadStack}
+          disabled={result.stackModelSlugs.length === 0}
+          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {justLoaded ? <Check size={13} aria-hidden="true" /> : <Layers size={13} aria-hidden="true" />}
+          <span>{justLoaded ? 'Loaded' : 'Load Stack'}</span>
+        </button>
+      </div>
+
+      {/* Tiny optional WebGPU line only when active/loading */}
+      {engine.supported && (enhanceOn || engine.loading || engine.error) ? (
+        <div className="space-y-1.5 text-xs">
+          {engine.loading ? <WebGpuProgress progress={engine.progress} statusText={engine.statusText} /> : null}
+          {engine.error ? <p className="m-0 text-[var(--ochre)]">{engine.error}</p> : null}
+          {enhanceOn && (enhancedText || streaming) ? (
+            <p className="m-0 rounded-lg bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]">
+              {enhancedText}
             </p>
-            <p className="m-0 break-words text-xs leading-relaxed text-[var(--text-secondary)]">
-              {result.recommendedAppTip.why}
-            </p>
-          </div>
-          {result.companionAppTips.length > 0 ? (
-            <ul className="m-0 list-none space-y-1 border-t border-[var(--border-hairline)] p-0 pt-2">
-              {result.companionAppTips.map((tip) => (
-                <li key={tip.name} className="min-w-0 break-words text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
-                  <strong className="font-semibold text-[var(--text-primary)]">Also great: </strong>
-                  {tip.url ? (
-                    <a href={tip.url} target="_blank" rel="noreferrer" className="font-medium text-[var(--signal)] no-underline hover:underline">
-                      {tip.name}
-                    </a>
-                  ) : (
-                    <span className="font-medium text-[var(--text-primary)]">{tip.name}</span>
-                  )}
-                  {' '}— {tip.why}
-                </li>
-              ))}
-            </ul>
           ) : null}
         </div>
-
-        {/* CTAs */}
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      ) : null}
+      {engine.supported && !enhanceOn && !engine.loading ? (
+        <div className="flex justify-end">
           <button
             type="button"
-            onClick={handleLoadStack}
-            disabled={result.stackModelSlugs.length === 0}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--signal)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => void handleToggleEnhance()}
+            className="cursor-pointer border-0 bg-transparent p-0 font-mono text-[10.5px] text-[var(--text-muted)] hover:text-[var(--signal)]"
           >
-            {justLoaded ? <Check size={14} aria-hidden="true" /> : <Layers size={14} aria-hidden="true" />}
-            <span>{justLoaded ? 'Stack loaded into your cart' : 'Load This Exact Stack Into My Cart'}</span>
+            + Enable local WebGPU summary
           </button>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <a href="#/compare" className="inline-flex items-center gap-1 font-medium wiki-link">
-              Compare models <ArrowRight size={11} aria-hidden="true" />
-            </a>
-            <a href="#/interface" className="inline-flex items-center gap-1 font-medium wiki-link">
-              Inspect interfaces <ArrowRight size={11} aria-hidden="true" />
-            </a>
-          </div>
         </div>
-
-        {/* Optional WebGPU enhancement */}
-        {engine.supported ? (
-          <div className="min-w-0 space-y-2 border-t border-[var(--border-hairline)] pt-3">
-            <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <input
-                type="checkbox"
-                checked={enhanceOn}
-                disabled={engine.loading}
-                onChange={() => void handleToggleEnhance()}
-                className="h-3.5 w-3.5 shrink-0 accent-[var(--signal)]"
-              />
-              <span className="min-w-0">
-                Enhance answer with local WebGPU AI{' '}
-                <span className="text-[var(--text-muted)]">(free, runs in your browser, never changes the stack)</span>
-              </span>
-            </label>
-            {engine.loading ? <WebGpuProgress progress={engine.progress} statusText={engine.statusText} /> : null}
-            {engine.error ? (
-              <p className="m-0 rounded-lg border border-[color-mix(in_srgb,var(--ochre)_30%,transparent)] bg-[color-mix(in_srgb,var(--ochre)_7%,transparent)] px-3 py-2 text-xs text-[var(--ochre)]">
-                {engine.error}
-              </p>
-            ) : null}
-            {enhanceOn && (enhancedText || streaming) ? (
-              <p className="m-0 break-words rounded-lg bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)]">
-                <span className="mr-1 font-mono text-[10px] uppercase tracking-wide text-[var(--forest)]">On-device AI:</span>
-                {enhancedText}
-                {streaming ? (
-                  <span className="ml-1 inline-block h-3 w-1.5 animate-pulse rounded-xs bg-[var(--signal)] align-middle" aria-hidden="true" />
-                ) : null}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </section>
+      ) : null}
     </div>
   );
 }

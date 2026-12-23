@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   Code2,
-  Cpu,
   FileText,
   Gauge,
   Image as ImageIcon,
@@ -595,52 +594,37 @@ export function GuidesPage() {
       <div className="mx-auto min-w-0 max-w-7xl space-y-12 px-3 py-6 sm:space-y-16 sm:px-6 sm:py-10">
         <header className="dark relative isolate overflow-hidden rounded-[24px] border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)] sm:rounded-[30px]">
           <CartographicArtwork />
-          <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
-            <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-              <div className="min-w-0 max-w-4xl">
-                <div className="mb-5 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
-                    <ScanLine size={14} aria-hidden="true" />
-                    Interactive Blueprints · Zero Essay Fluff
-                  </span>
-                  <span className="hidden h-px w-12 bg-[var(--border-strong)] sm:block" aria-hidden="true" />
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                    Field plate 02
-                  </span>
-                </div>
-                <h1 className="editorial-headline m-0 max-w-4xl text-4xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[64px]">
-                  Pick what you want to replace. See what runs locally.
+          <div className="relative z-10 px-5 pb-6 pt-6 sm:px-9 sm:pb-7 sm:pt-8 lg:px-12 lg:pt-10">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0 max-w-3xl">
+                <span className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
+                  <ScanLine size={14} aria-hidden="true" />
+                  Blueprints
+                </span>
+                <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[54px]">
+                  What runs on your machine.
                 </h1>
-                <p className="m-0 mt-5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                  Three visual routes from your actual hardware to a working, private, open-weights stack.
-                </p>
               </div>
 
-              <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-4 backdrop-blur-sm lg:w-[310px]">
-                <div className="flex items-start justify-between gap-3">
+              <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-3.5 backdrop-blur-sm lg:w-[290px]">
+                <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
-                      Active hardware readout
-                    </p>
-                    <p className="m-0 mt-2 truncate text-sm font-semibold text-[var(--text-primary)]" title={hardware.name}>
+                    <p className="m-0 truncate text-sm font-semibold text-[var(--text-primary)]" title={hardware.name}>
                       {hardware.shortName}
                     </p>
-                    <p className="m-0 mt-1 text-[11px] text-[var(--forest)]">
-                      Matched to {detectedTierMeta.shortName}
+                    <p className="m-0 mt-0.5 text-[11px] text-[var(--forest)]">
+                      {detectedTierMeta.shortName}
                     </p>
                   </div>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]">
-                    <Cpu size={16} aria-hidden="true" />
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setHardwareModalOpen(true)}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
+                  >
+                    Switch
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setHardwareModalOpen(true)}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
-                >
-                  Switch hardware
-                  <ArrowRight size={13} aria-hidden="true" />
-                </button>
               </div>
             </div>
           </div>

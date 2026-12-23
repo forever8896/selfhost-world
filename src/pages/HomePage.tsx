@@ -730,36 +730,14 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
       </section>
 
       <section id="advisor" className="atlas-wrap atlas-advisor" aria-label="Interactive advisor">
-        <div className="atlas-heading">
-          <div>
-            <p className="atlas-eyebrow">01 · Interactive Advisor</p>
-            <h2>Mix what you want to do—get a verified setup for your machine</h2>
-          </div>
-          <a className="atlas-link" href="#/guides">Blueprints &amp; Glossary <ArrowRight size={15} /></a>
-        </div>
         <ConciergeWidget variant="inline" />
-      </section>
-
-      <LiveHuggingFacePulse />
-
-      <section className="atlas-wrap atlas-blueprint-cta" aria-label="Visual blueprints">
-        <a href="#/guides">
-          <span>
-            <small>Blueprints</small>
-            <strong>Explore Visual Blueprints &amp; $0 Subscription Switcher</strong>
-          </span>
-          <ArrowRight size={20} aria-hidden="true" />
-        </a>
       </section>
 
       <section id="stack-builder" className="atlas-wrap" aria-label="Local stack builder">
         <div className="atlas-heading">
-          <div>
-            <h2>Recommended local stacks</h2>
-            <p>Each stack pairs a set of models with an app. Pick one to customize it.</p>
-          </div>
+          <h2>Starter stacks</h2>
           <button type="button" className="atlas-link" onClick={() => document.getElementById('atlas-models')?.scrollIntoView()}>
-            Build your own <ArrowDown size={16} />
+            Pick models yourself <ArrowDown size={16} />
           </button>
         </div>
         <div className="atlas-presets">
@@ -1039,6 +1017,9 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           </aside>
         </div>
       </section>
+
+      <LiveHuggingFacePulse />
+
       <dialog ref={previewRef} className="atlas-preview" aria-labelledby="preview-title">
         <div className="atlas-heading">
           <h2 id="preview-title">Build your interface</h2>

@@ -138,14 +138,11 @@ export function LiveHuggingFacePulse() {
   const items = live[tab] ?? FALLBACK[tab];
 
   return (
-    <section className="atlas-wrap atlas-pulse" aria-label="Live ecosystem pulse from Hugging Face Hub">
+    <section className="atlas-wrap atlas-pulse" aria-label="Trending on Hugging Face">
       <div className="atlas-pulse-head">
-        <div>
-          <p className="atlas-pulse-eyebrow">
-            <span className="atlas-pulse-dot" aria-hidden="true" />
-            Live
-          </p>
-          <h2>Live Ecosystem Pulse · Hugging Face Hub</h2>
+        <div className="flex items-center gap-2.5">
+          <span className="atlas-pulse-dot" aria-hidden="true" />
+          <h2>Trending on Hugging Face</h2>
         </div>
         <div className="atlas-pulse-tabs" role="group" aria-label="Pulse modality">
           {TABS.map((t) => (
@@ -177,7 +174,6 @@ export function LiveHuggingFacePulse() {
           );
         })}
       </ul>
-      <p className="atlas-pulse-note">Live open metadata from Hugging Face Hub · Updated automatically</p>
     </section>
   );
 }
