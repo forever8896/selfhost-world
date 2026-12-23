@@ -4,10 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import type {
+  HostOS,
   HardwareDetectionResult,
   HardwareProfile,
   ModelPairingResult,
@@ -16,12 +18,21 @@ import type {
 import {
   DEFAULT_HARDWARE_PRESET,
   DEFAULT_PAIRING_PREFS,
+  getPresetById,
 } from '../lib/hardwarePresets';
-import { detectBrowserHardware } from '../lib/detectHardware';
+import { parseShareParams } from '../lib/shareUrl';
+import { detectBrowserHardware, detectHostOS } from '../lib/detectHardware';
 import { evaluateModelPairing } from '../lib/pairing';
 import { ALL_MODELS, MODEL_BY_SLUG } from '../data/models';
 import type { InterfaceChoiceId } from '../types/cart';
 import { getRecommendedStacksForHardware } from '../lib/stackScript';
+
+export interface ToastState {
+  id: number;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -56,6 +67,12 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
+/** Synchronous OS hint so non-Mac visitors never flash a Mac profile on load. */
+function detectInitialOsSync(): HostOS {
+  if (typeof navigator === 'undefined') return 'macos';
+  return detectHostOS(navigator.platform, navigator.userAgent);
+}
+
 function loadInitialHardware(): HardwareProfile {
   const saved = readJson<Partial<HardwareProfile> | null>(STORAGE_KEYS.hardware, null);
   if (
@@ -67,7 +84,10 @@ function loadInitialHardware(): HardwareProfile {
   ) {
     return { ...DEFAULT_HARDWARE_PRESET, ...saved } as HardwareProfile;
   }
-  return DEFAULT_HARDWARE_PRESET;
+  const os = detectInitialOsSync();
+  if (os === 'macos') return DEFAULT_HARDWARE_PRESET;
+  const cpu = getPresetById('cpu-laptop-16gb');
+  return cpu ? { ...cpu, os } : DEFAULT_HARDWARE_PRESET;
 }
 
 function loadInitialPrefs(): PairingPreferences {
@@ -168,6 +188,9 @@ interface WikiContextValue {
   setHardwareModalOpen: (open: boolean) => void;
   searchModalOpen: boolean;
   setSearchModalOpen: (open: boolean) => void;
+  toast: ToastState | null;
+  showToast: (message: string, action?: { label: string; onClick: () => void }) => void;
+  dismissToast: () => void;
 }
 
 const WikiContext = createContext<WikiContextValue | null>(null);
@@ -191,6 +214,31 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   const [isDetecting, setIsDetecting] = useState(false);
   const [hardwareModalOpen, setHardwareModalOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastIdRef = useRef(0);
+  const hasUserSavedCartRef = useRef<boolean>(
+    (() => {
+      const saved = readJson<unknown>(STORAGE_KEYS.cartModels, null);
+      return Array.isArray(saved) && saved.length > 0;
+    })()
+  );
+  const cartDrawerOpenRef = useRef(false);
+  const sharedStackRef = useRef(false);
+  const sharedHardwareRef = useRef(false);
+
+  const showToast = useCallback(
+    (message: string, action?: { label: string; onClick: () => void }) => {
+      toastIdRef.current += 1;
+      setToast({
+        id: toastIdRef.current,
+        message,
+        actionLabel: action?.label,
+        onAction: action?.onClick,
+      });
+    },
+    []
+  );
+  const dismissToast = useCallback(() => setToast(null), []);
 
   // Sync theme to <html> class & localStorage
   useEffect(() => {
@@ -287,17 +335,35 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     writeJson(STORAGE_KEYS.compare, []);
   }, []);
 
-  const addToCart = useCallback((slug: string) => {
-    if (!MODEL_BY_SLUG[slug]) return;
-    setCartModelSlugs((prev) => {
-      if (prev.includes(slug) || prev.length >= 8) return prev;
-      const next = [...prev, slug];
-      writeJson(STORAGE_KEYS.cartModels, next);
-      return next;
-    });
-  }, []);
+  const announceAdded = useCallback(
+    (slug: string) => {
+      const model = MODEL_BY_SLUG[slug];
+      if (!model || cartDrawerOpenRef.current) return;
+      showToast(`Added ${model.name} to Stack`, {
+        label: 'Open Cart',
+        onClick: () => setCartDrawerOpen(true),
+      });
+    },
+    [showToast]
+  );
+
+  const addToCart = useCallback(
+    (slug: string) => {
+      if (!MODEL_BY_SLUG[slug]) return;
+      hasUserSavedCartRef.current = true;
+      setCartModelSlugs((prev) => {
+        if (prev.includes(slug) || prev.length >= 8) return prev;
+        const next = [...prev, slug];
+        writeJson(STORAGE_KEYS.cartModels, next);
+        return next;
+      });
+      announceAdded(slug);
+    },
+    [announceAdded]
+  );
 
   const removeFromCart = useCallback((slug: string) => {
+    hasUserSavedCartRef.current = true;
     setCartModelSlugs((prev) => {
       const next = prev.filter((s) => s !== slug);
       writeJson(STORAGE_KEYS.cartModels, next);
@@ -305,8 +371,14 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const toggleCart = useCallback((slug: string) => {
+  const cartSlugsRef = useRef<string[]>([]);
+  const toggleCart = useCallback(
+    (slug: string) => {
     if (!MODEL_BY_SLUG[slug]) return;
+    hasUserSavedCartRef.current = true;
+    if (!cartSlugsRef.current.includes(slug) && cartSlugsRef.current.length < 8) {
+      announceAdded(slug);
+    }
     setCartModelSlugs((prev) => {
       const next = prev.includes(slug)
         ? prev.filter((s) => s !== slug)
@@ -316,14 +388,18 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       writeJson(STORAGE_KEYS.cartModels, next);
       return next;
     });
-  }, []);
+    },
+    [announceAdded]
+  );
 
   const setCartInterface = useCallback((iface: InterfaceChoiceId) => {
+    hasUserSavedCartRef.current = true;
     setCartInterfaceState(iface);
     writeJson(STORAGE_KEYS.cartInterface, iface);
   }, []);
 
   const loadStackIntoCart = useCallback((slugs: string[], iface?: InterfaceChoiceId) => {
+    hasUserSavedCartRef.current = true;
     const valid = Array.from(new Set(slugs.filter((s) => Boolean(MODEL_BY_SLUG[s])))).slice(0, 8);
     setCartModelSlugs(valid);
     writeJson(STORAGE_KEYS.cartModels, valid);
@@ -334,6 +410,7 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearCart = useCallback(() => {
+    hasUserSavedCartRef.current = true;
     setCartModelSlugs([]);
     writeJson(STORAGE_KEYS.cartModels, []);
   }, []);
@@ -371,6 +448,14 @@ export function WikiProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setDetectionResult(result);
         writeJson(STORAGE_KEYS.detection, result);
+        if (sharedHardwareRef.current) return;
+        if (!hasUserSavedCartRef.current && !sharedStackRef.current) {
+          const top = getRecommendedStacksForHardware(result.profile, ALL_MODELS, loadInitialPrefs())[0];
+          if (top) {
+            setCartModelSlugs(top.modelSlugs);
+            setCartInterfaceState(top.interfaceId);
+          }
+        }
         if (result.certaintyMode === 'confirmed') {
           setHardwareState(result.profile);
           writeJson(STORAGE_KEYS.hardware, result.profile);
@@ -395,6 +480,41 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     // Intentionally run once on initial mount when not yet confirmed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    cartDrawerOpenRef.current = cartDrawerOpen;
+  }, [cartDrawerOpen]);
+
+  useEffect(() => {
+    cartSlugsRef.current = cartModelSlugs;
+  }, [cartModelSlugs]);
+
+  // Hydrate shared stack / hardware / compare links on mount and hashchange
+  useEffect(() => {
+    const hydrate = () => {
+      const shared = parseShareParams(window.location.hash);
+      if (shared.hardwareId) {
+        const preset = getPresetById(shared.hardwareId);
+        if (preset) {
+          sharedHardwareRef.current = true;
+          setHardware(preset);
+        }
+      }
+      if (shared.stackSlugs && shared.stackSlugs.length > 0) {
+        sharedStackRef.current = true;
+        loadStackIntoCart(shared.stackSlugs, shared.interfaceId);
+        setCartDrawerOpen(true);
+        showToast('Loaded shared stack');
+      }
+      if (shared.compareSlugs && shared.compareSlugs.length > 0) {
+        setCompareSlugs(shared.compareSlugs);
+        writeJson(STORAGE_KEYS.compare, shared.compareSlugs);
+      }
+    };
+    hydrate();
+    window.addEventListener('hashchange', hydrate);
+    return () => window.removeEventListener('hashchange', hydrate);
+  }, [setHardware, loadStackIntoCart, showToast]);
 
   // Pre-compute pairing results for every model whenever hardware or prefs change
   const pairingMap = useMemo(() => {
@@ -474,6 +594,9 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       setHardwareModalOpen,
       searchModalOpen,
       setSearchModalOpen,
+      toast,
+      showToast,
+      dismissToast,
     }),
     [
       hardware,
@@ -507,6 +630,9 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       pairingMap,
       hardwareModalOpen,
       searchModalOpen,
+      toast,
+      showToast,
+      dismissToast,
     ]
   );
 

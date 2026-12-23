@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { MODALITIES, type Modality } from './types/model';
 import { getModelBySlug } from './data/models';
 import { getGuideBySlug } from './data/guides';
@@ -11,16 +11,18 @@ import { SearchModal } from './components/SearchModal';
 import { StackCartDrawer } from './components/StackCartDrawer';
 import { ConciergeWidget } from './components/ConciergeWidget';
 import { HomePage } from './pages/HomePage';
-import { LibraryPage } from './pages/LibraryPage';
-import { ModelArticlePage } from './pages/ModelArticlePage';
-import { PlaybookPage } from './pages/PlaybookPage';
-import { HardwarePage } from './pages/HardwarePage';
-import { ComparePage } from './pages/ComparePage';
-import { GuidesPage } from './pages/GuidesPage';
-import { GuideArticlePage } from './pages/GuideArticlePage';
-import { GlossaryPage } from './pages/GlossaryPage';
-import { InterfaceBuilderPage } from './pages/InterfaceBuilderPage';
-import { NotFoundPage } from './pages/NotFoundPage';
+import { ToastBanner } from './components/ToastBanner';
+
+const LibraryPage = lazy(() => import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })));
+const ModelArticlePage = lazy(() => import('./pages/ModelArticlePage').then((m) => ({ default: m.ModelArticlePage })));
+const PlaybookPage = lazy(() => import('./pages/PlaybookPage').then((m) => ({ default: m.PlaybookPage })));
+const HardwarePage = lazy(() => import('./pages/HardwarePage').then((m) => ({ default: m.HardwarePage })));
+const ComparePage = lazy(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })));
+const GuidesPage = lazy(() => import('./pages/GuidesPage').then((m) => ({ default: m.GuidesPage })));
+const GuideArticlePage = lazy(() => import('./pages/GuideArticlePage').then((m) => ({ default: m.GuideArticlePage })));
+const GlossaryPage = lazy(() => import('./pages/GlossaryPage').then((m) => ({ default: m.GlossaryPage })));
+const InterfaceBuilderPage = lazy(() => import('./pages/InterfaceBuilderPage').then((m) => ({ default: m.InterfaceBuilderPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 interface ParsedRoute {
   path: string;
@@ -59,7 +61,7 @@ function RouterView() {
   }, []);
 
   // Resolve route content + page title
-  let pageTitle = 'OpenWeights Wiki — The Modern Encyclopedia of AI Self-Hosting';
+  let pageTitle = 'OpenWeights — The Open-Source AI Atlas';
   let pageContent: React.ReactNode;
 
   if (route.path === '/') {
@@ -75,55 +77,55 @@ function RouterView() {
     const initialModality: Modality | 'all' = VALID_MODALITIES.has(modParam)
       ? (modParam as Modality)
       : 'all';
-    pageTitle = 'Model Library — OpenWeights Wiki';
+    pageTitle = 'Model Library — OpenWeights';
     pageContent = <LibraryPage initialTag={tag} initialModality={initialModality} />;
   } else if (route.path.startsWith('/playbook/')) {
     const slug = decodeURIComponent(route.path.slice('/playbook/'.length));
     const playbook = getPlaybookBySlug(slug);
     if (playbook) {
-      pageTitle = `${playbook.title} — OpenWeights Wiki`;
+      pageTitle = `${playbook.title} — OpenWeights`;
       pageContent = <PlaybookPage slug={slug} />;
     } else {
-      pageTitle = 'Playbook Not Found — OpenWeights Wiki';
+      pageTitle = 'Playbook Not Found — OpenWeights';
       pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
     }
   } else if (route.path.startsWith('/model/')) {
     const slug = decodeURIComponent(route.path.slice('/model/'.length));
     const model = getModelBySlug(slug);
     if (model) {
-      pageTitle = `${model.name} — OpenWeights Wiki`;
+      pageTitle = `${model.name} — OpenWeights`;
       pageContent = <ModelArticlePage model={model} />;
     } else {
-      pageTitle = 'Article Not Found — OpenWeights Wiki';
+      pageTitle = 'Article Not Found — OpenWeights';
       pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
     }
   } else if (route.path === '/hardware') {
-    pageTitle = 'Hardware Pairing & VRAM Calculator — OpenWeights Wiki';
+    pageTitle = 'Hardware — OpenWeights';
     pageContent = <HardwarePage />;
   } else if (route.path === '/compare') {
-    pageTitle = 'Compare Models — OpenWeights Wiki';
+    pageTitle = 'Compare Models — OpenWeights';
     pageContent = <ComparePage />;
   } else if (route.path === '/guides') {
-    pageTitle = 'Self-Hosting Guides — OpenWeights Wiki';
+    pageTitle = 'Blueprints — OpenWeights';
     pageContent = <GuidesPage />;
   } else if (route.path === '/interface') {
-    pageTitle = 'Interface Studio — OpenWeights Wiki';
+    pageTitle = 'Interface Studio — OpenWeights';
     pageContent = <InterfaceBuilderPage />;
   } else if (route.path === '/glossary') {
-    pageTitle = 'Self-Hosting Glossary — OpenWeights Wiki';
+    pageTitle = 'Glossary — OpenWeights';
     pageContent = <GlossaryPage />;
   } else if (route.path.startsWith('/guide/')) {
     const slug = decodeURIComponent(route.path.slice('/guide/'.length));
     const guide = getGuideBySlug(slug);
     if (guide) {
-      pageTitle = `${guide.title} — OpenWeights Wiki`;
+      pageTitle = `${guide.title} — OpenWeights`;
       pageContent = <GuideArticlePage guide={guide} />;
     } else {
-      pageTitle = 'Article Not Found — OpenWeights Wiki';
+      pageTitle = 'Article Not Found — OpenWeights';
       pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
     }
   } else {
-    pageTitle = 'Article Not Found — OpenWeights Wiki';
+    pageTitle = 'Article Not Found — OpenWeights';
     pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
   }
 
@@ -133,12 +135,29 @@ function RouterView() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[var(--signal)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       <Header currentPath={route.path} />
-      <main className="min-w-0 flex-1">{pageContent}</main>
+      <main id="main-content" className="min-w-0 flex-1">
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-6xl px-6 py-16 text-xs font-mono text-[var(--text-muted)]">
+              Loading…
+            </div>
+          }
+        >
+          {pageContent}
+        </Suspense>
+      </main>
       <Footer />
       <HardwareModal />
       <SearchModal />
       <StackCartDrawer />
+      <ToastBanner />
       {route.path !== '/' ? <ConciergeWidget variant="floating" /> : null}
     </div>
   );
