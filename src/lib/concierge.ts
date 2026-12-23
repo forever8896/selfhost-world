@@ -12,7 +12,8 @@ import { ALL_MODELS, getModelBySlug } from '../data/models';
 import { ALL_GUIDES, getGuideBySlug } from '../data/guides';
 import { getPresetById } from './hardwarePresets';
 import { evaluateModelPairing } from './pairing';
-import { getOneLineRunCommand } from './plainEnglish';
+import { getFriendlySpeedText, getOneLineRunCommand } from './plainEnglish';
+import type { InterfaceChoiceId } from '../types/cart';
 import { searchModels } from './search';
 
 export const LOCAL_WEBGPU_MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
@@ -26,6 +27,85 @@ export interface ConciergeRecommendation {
   detectedHardware?: HardwareProfile;
   followUpChips: string[];
   mode?: 'instant' | 'webgpu-llm';
+  /** Interface that best fits the resolved mix (Studio for multi-modal, OpenCode for coding, AnythingLLM for PDF vaults) */
+  recommendedInterfaceId: InterfaceChoiceId;
+  /** Plain-English app recommendation for the resolved mix */
+  recommendedAppTip: AppTip;
+  /** Extra companion apps per goal (e.g. Vibe for transcription, Cline for coding) */
+  companionAppTips: AppTip[];
+  /** Verified catalog slugs ready for loadStackIntoCart(stackModelSlugs, recommendedInterfaceId) */
+  stackModelSlugs: string[];
+  /** Which goal / Studio tab each stack model serves */
+  stackRoles: StackModelRole[];
+  /** Goals the router resolved from chips + free text */
+  resolvedGoals: HybridGoalId[];
+  /** Goals that were inferred from the free-text input (subset of resolvedGoals) */
+  goalsFromText: HybridGoalId[];
+  /** Honest plain-English speed feel on the evaluated computer */
+  estimatedTimeFeel: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hybrid visual chips + free-text routing types                       */
+/* ------------------------------------------------------------------ */
+
+export type HybridGoalId = 'chat' | 'coding' | 'transcribe' | 'voice' | 'documents' | 'creative';
+
+export type HybridInterfacePref =
+  | 'auto'
+  | 'openweights-studio'
+  | 'opencode'
+  | 'lm-studio'
+  | 'anythingllm';
+
+export interface AppTip {
+  name: string;
+  why: string;
+  url?: string;
+}
+
+export interface StackModelRole {
+  slug: string;
+  goal: HybridGoalId;
+  /** Plain-English role, e.g. "Chat tab", "Transcribe tab" */
+  roleLabel: string;
+}
+
+export interface HybridGoalChip {
+  id: HybridGoalId;
+  label: string;
+  description: string;
+}
+
+export interface HybridInterfaceChip {
+  id: HybridInterfacePref;
+  label: string;
+  description: string;
+}
+
+export const HYBRID_GOAL_CHIPS: HybridGoalChip[] = [
+  { id: 'chat', label: 'Private Chat', description: 'Private Chat & Writing' },
+  { id: 'coding', label: 'Code in IDE/Terminal', description: 'Code & Repo Agent' },
+  { id: 'transcribe', label: 'Transcribe Audio', description: 'Transcribe Meetings / Mic' },
+  { id: 'voice', label: 'Natural Voice', description: 'Natural Voice / Read Aloud' },
+  { id: 'documents', label: 'PDF & Docs', description: 'Chat with PDFs & OCR' },
+  { id: 'creative', label: 'Images & Media', description: 'Images, Video & Music' },
+];
+
+export const HYBRID_INTERFACE_CHIPS: HybridInterfaceChip[] = [
+  { id: 'auto', label: 'Best match', description: 'Let the router pick' },
+  { id: 'openweights-studio', label: 'OpenWeights Studio', description: 'All-in-one local tabs' },
+  { id: 'opencode', label: 'Code Agent', description: 'OpenCode / Cline / Aider' },
+  { id: 'lm-studio', label: 'Desktop App', description: 'LM Studio / Jan' },
+  { id: 'anythingllm', label: 'PDF Vault', description: 'AnythingLLM' },
+];
+
+export interface HybridIntentInput {
+  selectedGoals?: HybridGoalId[];
+  selectedInterface?: HybridInterfacePref;
+  queryText?: string;
+  hardware: HardwareProfile;
+  prefs: PairingPreferences;
 }
 
 type IntentId =
@@ -455,6 +535,23 @@ export function routeUserQuery(
     detectedHardware
   );
 
+  // Attach verified static stack cards derived from the detected intent
+  const intentGoals = hasStrongIntent
+    ? INTENT_TO_GOALS[effectiveRule.id]
+    : STARTER_GOALS;
+  const stack = buildStack(intentGoals, evalHardware, prefs);
+  const stackModelSlugs = [...stack.slugs];
+  // Vision / image / video intents: make sure the routed top pick rides along in the stack
+  if (
+    hasStrongIntent &&
+    (effectiveRule.id === 'vision' || effectiveRule.id === 'video') &&
+    models[0] &&
+    !stackModelSlugs.includes(models[0].model.slug)
+  ) {
+    stackModelSlugs.push(models[0].model.slug);
+  }
+  const recommendedInterfaceId = resolveInterface(intentGoals, 'auto');
+
   return {
     answer,
     playbooks,
@@ -464,6 +561,428 @@ export function routeUserQuery(
     detectedHardware,
     followUpChips: effectiveRule.followUps.slice(0, 3),
     mode: 'instant',
+    recommendedInterfaceId,
+    recommendedAppTip: buildAppTip(recommendedInterfaceId, intentGoals),
+    companionAppTips: buildCompanionTips(intentGoals, recommendedInterfaceId, evalHardware),
+    stackModelSlugs,
+    stackRoles: stack.roles,
+    resolvedGoals: intentGoals,
+    goalsFromText: hasStrongIntent ? intentGoals : [],
+    estimatedTimeFeel: buildTimeFeel(stack, evalHardware),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Hybrid visual chip + free-text router                               */
+/* ------------------------------------------------------------------ */
+
+const GOAL_ORDER: HybridGoalId[] = ['chat', 'coding', 'transcribe', 'voice', 'documents', 'creative'];
+
+/** Default mix when nothing is selected: the easiest offline wins on any computer */
+const STARTER_GOALS: HybridGoalId[] = ['chat', 'transcribe', 'voice'];
+
+const INTENT_TO_GOALS: Record<IntentId, HybridGoalId[]> = {
+  transcribe: ['transcribe'],
+  dictation: ['transcribe'],
+  tts: ['voice'],
+  'rag-pdf': ['documents'],
+  coding: ['coding'],
+  vision: ['documents'],
+  'image-gen': ['creative'],
+  video: ['creative'],
+  chat: ['chat'],
+  beginner: STARTER_GOALS,
+};
+
+const GOAL_ROLE_LABEL: Record<HybridGoalId, string> = {
+  chat: 'Chat tab',
+  coding: 'Coding agent',
+  transcribe: 'Transcribe tab',
+  voice: 'Voice tab',
+  documents: 'Docs tab',
+  creative: 'Image studio',
+};
+
+/** Hardware-fitted candidate lists, best quality first. Every slug exists in the verified catalog. */
+const CHAT_CANDIDATES_GPU = ['qwen3-32b', 'gemma-3-27b', 'qwen3-30b-a3b', 'gemma-3-12b', 'qwen3-8b', 'qwen3-4b', 'llama-3-2-3b'];
+/** CPU-only: fast non-thinking first, so replies never stall on hidden reasoning */
+const CHAT_CANDIDATES_CPU = ['llama-3-2-3b', 'gemma-3-4b', 'qwen3-1-7b'];
+const CODING_CANDIDATES_GPU = ['qwen3-coder-30b-a3b', 'qwen2-5-coder-32b', 'devstral-small-24b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b'];
+const CODING_CANDIDATES_CPU = ['qwen2-5-coder-7b', 'deepseek-coder-v2-lite'];
+const CREATIVE_CANDIDATES = ['flux-1-dev', 'flux-1-schnell', 'sdxl-1-0'];
+const TRANSCRIBE_SLUG = 'whisper-large-v3-turbo';
+const VOICE_SLUG = 'kokoro-82m';
+const EMBED_SLUG = 'nomic-embed-text-v1-5';
+
+/** Text hints that name a specific interface (only explicit app names, never generic words) */
+const INTERFACE_TEXT_HINTS: Array<{ id: Exclude<HybridInterfacePref, 'auto'>; rx: RegExp }> = [
+  { id: 'anythingllm', rx: /\banything\s*llm\b/i },
+  { id: 'lm-studio', rx: /\blm\s*studio\b|\bjan\s*(app|ai)\b/i },
+  { id: 'opencode', rx: /\bopencode\b|\bopen\s+code\b|\bcline\b|\baider\b/i },
+  { id: 'openweights-studio', rx: /\bopenweights\s*studio\b/i },
+];
+
+interface FittedPick {
+  model: ModelEntry;
+  pairing: ModelPairingResult;
+}
+
+interface BuiltStack {
+  slugs: string[];
+  roles: StackModelRole[];
+  picks: Array<FittedPick & { goal: HybridGoalId }>;
+}
+
+function pickBestFit(
+  candidates: string[],
+  hardware: HardwareProfile,
+  prefs: PairingPreferences
+): FittedPick | undefined {
+  const evaluated: FittedPick[] = [];
+  for (const slug of candidates) {
+    const model = getModelBySlug(slug);
+    if (!model) continue;
+    evaluated.push({ model, pairing: evaluateModelPairing(model, hardware, prefs) });
+  }
+  if (evaluated.length === 0) return undefined;
+  return (
+    evaluated.find((e) => e.pairing.bestStatus === 'runs-great') ??
+    evaluated.find((e) => e.pairing.bestStatus === 'tight-fit') ??
+    [...evaluated].sort((a, b) => b.pairing.fitScore - a.pairing.fitScore)[0]
+  );
+}
+
+function pickFixed(slug: string, hardware: HardwareProfile, prefs: PairingPreferences): FittedPick | undefined {
+  return pickBestFit([slug], hardware, prefs);
+}
+
+function buildStack(goals: HybridGoalId[], hardware: HardwareProfile, prefs: PairingPreferences): BuiltStack {
+  const isCpu = hardware.backend === 'cpu';
+  const picks: BuiltStack['picks'] = [];
+  const roles: StackModelRole[] = [];
+  const seen = new Set<string>();
+
+  const push = (goal: HybridGoalId, pick: FittedPick | undefined, roleLabel = GOAL_ROLE_LABEL[goal]) => {
+    if (!pick) return;
+    if (seen.has(pick.model.slug)) {
+      // Shared model (e.g. chat model also powering Docs tab): extend the existing role label
+      const existing = roles.find((r) => r.slug === pick.model.slug);
+      if (existing && !existing.roleLabel.includes(roleLabel)) {
+        existing.roleLabel = `${existing.roleLabel} + ${roleLabel}`;
+      }
+      return;
+    }
+    seen.add(pick.model.slug);
+    picks.push({ ...pick, goal });
+    roles.push({ slug: pick.model.slug, goal, roleLabel });
+  };
+
+  const chatPick = () => pickBestFit(isCpu ? CHAT_CANDIDATES_CPU : CHAT_CANDIDATES_GPU, hardware, prefs);
+
+  for (const goal of GOAL_ORDER) {
+    if (!goals.includes(goal)) continue;
+    switch (goal) {
+      case 'chat':
+        push('chat', chatPick());
+        break;
+      case 'coding':
+        push('coding', pickBestFit(isCpu ? CODING_CANDIDATES_CPU : CODING_CANDIDATES_GPU, hardware, prefs));
+        break;
+      case 'transcribe':
+        push('transcribe', pickFixed(TRANSCRIBE_SLUG, hardware, prefs));
+        break;
+      case 'voice':
+        push('voice', pickFixed(VOICE_SLUG, hardware, prefs));
+        break;
+      case 'documents':
+        push('documents', chatPick(), 'Docs tab');
+        push('documents', pickFixed(EMBED_SLUG, hardware, prefs), 'Docs search index');
+        break;
+      case 'creative':
+        push('creative', pickBestFit(CREATIVE_CANDIDATES, hardware, prefs));
+        break;
+    }
+  }
+
+  return { slugs: picks.map((p) => p.model.slug), roles, picks };
+}
+
+function resolveInterface(goals: HybridGoalId[], pref: HybridInterfacePref): InterfaceChoiceId {
+  if (pref !== 'auto') return pref;
+  if (goals.length === 1 && goals[0] === 'coding') return 'opencode';
+  if (goals.length === 1 && goals[0] === 'documents') return 'anythingllm';
+  return 'openweights-studio';
+}
+
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+const STUDIO_TAB_FOR_GOAL: Partial<Record<HybridGoalId, string>> = {
+  chat: 'Chat',
+  coding: 'Chat',
+  transcribe: 'Transcribe',
+  voice: 'Voice',
+  documents: 'Documents',
+};
+
+function buildAppTip(iface: InterfaceChoiceId, goals: HybridGoalId[]): AppTip {
+  switch (iface) {
+    case 'openweights-studio': {
+      const tabs = Array.from(new Set(goals.map((g) => STUDIO_TAB_FOR_GOAL[g]).filter((t): t is string => Boolean(t))));
+      const tabText = tabs.length > 0 ? `${joinList(tabs)} tab${tabs.length === 1 ? '' : 's'}` : 'Chat, Transcribe, Voice, and Documents tabs';
+      return {
+        name: 'OpenWeights Studio',
+        why: `One tiny local app wires every model in this stack into working ${tabText}, with zero login and no hidden background tools.`,
+      };
+    }
+    case 'opencode':
+      return {
+        name: 'OpenCode / Cline / Aider',
+        why: 'Coding agents that edit multiple files, answer repo questions, and run in your terminal or VS Code, all pointed at your local Ollama server.',
+        url: 'https://opencode.ai',
+      };
+    case 'lm-studio':
+      return {
+        name: 'LM Studio / Jan',
+        why: 'A point-and-click desktop app: download and load models visually, with zero background services to manage.',
+        url: 'https://lmstudio.ai',
+      };
+    case 'anythingllm':
+      return {
+        name: 'AnythingLLM',
+        why: 'Drop in PDFs, notes, and whole folders for cited answers, with document chunking and vector search built in.',
+        url: 'https://anythingllm.com',
+      };
+    case 'open-webui':
+      return {
+        name: 'Open WebUI',
+        why: 'A full multi-user ChatGPT-style web workspace for teams and power users.',
+        url: 'https://openwebui.com',
+      };
+    case 'custom-web-ui':
+      return {
+        name: 'Build Your Own Web UI',
+        why: 'A single-file HTML app talking to your local OpenAI-compatible API, fully yours to edit.',
+      };
+  }
+}
+
+function buildCompanionTips(goals: HybridGoalId[], iface: InterfaceChoiceId, hardware: HardwareProfile): AppTip[] {
+  const tips: AppTip[] = [];
+  if (goals.includes('coding') && iface !== 'opencode') {
+    tips.push({
+      name: 'Cline / OpenCode / Zed',
+      why: 'Use the coding model inside VS Code, your terminal, or Zed for multi-file edits.',
+      url: 'https://cline.bot',
+    });
+  }
+  if (goals.includes('transcribe')) {
+    tips.push({
+      name: 'Vibe / Handy',
+      why: 'Drag-and-drop file transcription (Vibe) and push-to-talk dictation into any app (Handy), both running Whisper offline.',
+      url: 'https://github.com/thewh1teagle/vibe',
+    });
+  }
+  if (goals.includes('voice')) {
+    tips.push({
+      name: 'Audiblez',
+      why: 'Turns whole EPUB books into audiobooks with Kokoro voices, fully offline.',
+      url: 'https://github.com/santinic/audiblez',
+    });
+  }
+  if (goals.includes('documents') && iface !== 'anythingllm') {
+    tips.push({
+      name: 'AnythingLLM',
+      why: 'A dedicated PDF vault if you want folders, workspaces, and cited answers across many documents.',
+      url: 'https://anythingllm.com',
+    });
+  }
+  if (goals.includes('creative')) {
+    tips.push(
+      hardware.os === 'macos'
+        ? { name: 'Draw Things', why: 'Native Mac app for local image generation with no setup.', url: 'https://drawthings.ai' }
+        : { name: 'ComfyUI', why: 'Node-based local image and video studio that runs FLUX and SDXL.', url: 'https://www.comfy.org' }
+    );
+  }
+  return tips;
+}
+
+const TOKEN_MODALITIES = new Set(['llm', 'coding', 'reasoning', 'vision', 'edge']);
+
+function buildTimeFeel(stack: BuiltStack, hardware: HardwareProfile): string {
+  const isCpu = hardware.backend === 'cpu';
+  const parts: string[] = [];
+
+  const textPick = stack.picks.find((p) => TOKEN_MODALITIES.has(p.model.modality));
+  if (textPick) {
+    parts.push(`${textPick.model.name}: ${getFriendlySpeedText(textPick.pairing.bestQuant, textPick.model.modality)}.`);
+  }
+  if (stack.slugs.includes(TRANSCRIBE_SLUG)) {
+    parts.push(
+      isCpu
+        ? 'Transcription runs at roughly real time on CPU, so let long recordings finish in the background.'
+        : 'An hour-long recording transcribes in a few minutes.'
+    );
+  }
+  if (stack.slugs.includes(VOICE_SLUG)) {
+    parts.push(isCpu ? 'Read-aloud takes a few seconds per paragraph.' : 'Read-aloud voice starts almost instantly.');
+  }
+  const imagePick = stack.picks.find((p) => p.model.modality === 'image');
+  if (imagePick) {
+    parts.push(`${imagePick.model.name}: ${getFriendlySpeedText(imagePick.pairing.bestQuant, 'image')}.`);
+  }
+  if (parts.length === 0) return 'Runs at a comfortable pace on this computer.';
+  return parts.join(' ');
+}
+
+function detectGoalsFromText(text: string): HybridGoalId[] {
+  const lower = text.toLowerCase();
+  if (!lower.trim()) return [];
+  const goals = new Set<HybridGoalId>();
+  let best: { rule: IntentRule; score: number } | null = null;
+
+  for (const rule of INTENT_RULES) {
+    if (rule.id === 'beginner') continue;
+    let score = 0;
+    for (const strong of rule.strongKeywords) if (lower.includes(strong)) score += 6;
+    for (const kw of rule.keywords) if (lower.includes(kw)) score += 2;
+    if (score >= 6) INTENT_TO_GOALS[rule.id].forEach((g) => goals.add(g));
+    if (score > 0 && (!best || score > best.score)) best = { rule, score };
+  }
+  // Fall back to the single best weak match when no strong signal was present
+  if (goals.size === 0 && best && best.score >= 2) {
+    INTENT_TO_GOALS[best.rule.id].forEach((g) => goals.add(g));
+  }
+  return GOAL_ORDER.filter((g) => goals.has(g));
+}
+
+function detectInterfaceFromText(text: string): Exclude<HybridInterfacePref, 'auto'> | undefined {
+  return INTERFACE_TEXT_HINTS.find((h) => h.rx.test(text))?.id;
+}
+
+const GOAL_PLAYBOOKS: Record<HybridGoalId, string> = {
+  chat: 'private-everyday-chatgpt',
+  coding: 'offline-coding-copilot',
+  transcribe: 'offline-meeting-transcripts',
+  voice: 'natural-local-audiobooks',
+  documents: 'private-pdf-chat',
+  creative: 'unlimited-local-images',
+};
+
+const GOAL_GUIDES: Record<HybridGoalId, string> = {
+  chat: 'choosing-a-runtime',
+  coding: 'local-coding-agents',
+  transcribe: 'choosing-a-runtime',
+  voice: 'choosing-a-runtime',
+  documents: 'local-rag-and-privacy',
+  creative: 'multi-gpu-and-offloading',
+};
+
+const GOAL_LABEL_PLAIN: Record<HybridGoalId, string> = {
+  chat: 'private chat',
+  coding: 'coding',
+  transcribe: 'transcription',
+  voice: 'natural voice',
+  documents: 'PDF and document chat',
+  creative: 'image generation',
+};
+
+const GOAL_FOLLOW_UPS: Record<HybridGoalId, string> = {
+  chat: 'Replace ChatGPT on a 16 GB MacBook',
+  coding: 'Replace GitHub Copilot offline',
+  transcribe: 'Transcribe meetings offline',
+  voice: 'Turn PDFs into an audiobook',
+  documents: 'Chat with my private PDFs',
+  creative: 'Generate images locally instead of Midjourney',
+};
+
+function buildHybridVerdict(
+  goals: HybridGoalId[],
+  stack: BuiltStack,
+  hardware: HardwareProfile,
+  isStarter: boolean
+): string {
+  const device = hardware.shortName;
+  const isCpu = hardware.backend === 'cpu';
+  const roleBits = stack.roles.map((r) => {
+    const name = getModelBySlug(r.slug)?.name ?? r.slug;
+    return `${name} (${r.roleLabel})`;
+  });
+  const heavy = stack.picks.filter(
+    (p) => p.pairing.bestStatus === 'partial-offload' || p.pairing.bestStatus === 'wont-fit'
+  );
+
+  const first = isStarter
+    ? `Nothing picked yet, so here is the easiest offline starter mix for your ${device}: ${joinList(roleBits)}.`
+    : `For ${joinList(goals.map((g) => GOAL_LABEL_PLAIN[g]))} on your ${device}, this verified stack uses ${joinList(roleBits)}.`;
+
+  let second: string;
+  if (isCpu) {
+    const coderNote = goals.includes('coding')
+      ? ' Coding models are heavy for a CPU, so use them for small edits and explanations rather than whole-repo agent runs.'
+      : '';
+    second = `Your computer has no dedicated GPU, so we picked fast non-thinking models: replies stream at a readable pace instead of stalling on hidden reasoning, but expect it to feel slower than cloud apps.${coderNote}`;
+  } else if (heavy.length > 0) {
+    second = `${joinList(heavy.map((p) => p.model.name))} will be slow here because it spills out of GPU memory, so treat it as an occasional tool rather than an everyday one.`;
+  } else {
+    second = 'Every model fits comfortably in memory, so it should feel fast and fully private, with nothing leaving your computer.';
+  }
+  return `${first} ${second}`;
+}
+
+/**
+ * Hybrid router: merges clicked goal chips + interface chip + free-text into one
+ * deterministic, verified stack drawn only from the real catalog and fit math.
+ */
+export function routeHybridIntent(input: HybridIntentInput): ConciergeRecommendation {
+  const { selectedGoals = [], selectedInterface = 'auto', queryText = '', hardware, prefs } = input;
+  const text = queryText.trim();
+  const detectedHardware = text ? extractHardwareFromQuery(text) : undefined;
+  const evalHardware = detectedHardware ?? hardware;
+
+  const goalsFromText = detectGoalsFromText(text);
+  const merged = new Set<HybridGoalId>([...selectedGoals, ...goalsFromText]);
+  const isStarter = merged.size === 0;
+  const goals = isStarter ? STARTER_GOALS : GOAL_ORDER.filter((g) => merged.has(g));
+
+  const textInterface = selectedInterface === 'auto' && text ? detectInterfaceFromText(text) : undefined;
+  const recommendedInterfaceId = resolveInterface(goals, textInterface ?? selectedInterface);
+
+  const stack = buildStack(goals, evalHardware, prefs);
+
+  const playbooks = Array.from(new Set(goals.map((g) => GOAL_PLAYBOOKS[g])))
+    .map((slug) => PLAYBOOKS.find((p) => p.slug === slug))
+    .filter((p): p is PlaybookEntry => Boolean(p))
+    .slice(0, 2);
+  const guides = Array.from(new Set(goals.map((g) => GOAL_GUIDES[g])))
+    .map((slug) => getGuideBySlug(slug))
+    .filter((g): g is GuideEntry => Boolean(g))
+    .slice(0, 2);
+  const followUpChips = GOAL_ORDER.filter((g) => !goals.includes(g))
+    .map((g) => GOAL_FOLLOW_UPS[g])
+    .slice(0, 3);
+  const glossaryTerms = findMatchingGlossaryTerms(text);
+
+  return {
+    answer: buildHybridVerdict(goals, stack, evalHardware, isStarter),
+    playbooks,
+    models: stack.picks.map(({ model, pairing }) => ({ model, pairing })),
+    guides,
+    glossaryTerms: glossaryTerms.length > 0 ? glossaryTerms : undefined,
+    detectedHardware,
+    followUpChips,
+    mode: 'instant',
+    recommendedInterfaceId,
+    recommendedAppTip: buildAppTip(recommendedInterfaceId, goals),
+    companionAppTips: buildCompanionTips(goals, recommendedInterfaceId, evalHardware),
+    stackModelSlugs: stack.slugs,
+    stackRoles: stack.roles,
+    resolvedGoals: goals,
+    goalsFromText,
+    estimatedTimeFeel: buildTimeFeel(stack, evalHardware),
   };
 }
 
