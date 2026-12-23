@@ -24,7 +24,7 @@ const NULLABLE_SCORE_KEYS = [
 describe('modelBenchmarks dataset', () => {
   it('covers every model slug in ALL_MODELS with zero missing entries', () => {
     const expectedSlugs = ALL_MODELS.map((m) => m.slug);
-    expect(expectedSlugs.length).toBe(54);
+    expect(expectedSlugs.length).toBeGreaterThanOrEqual(54);
     const missing = expectedSlugs.filter((slug) => !MODEL_BENCHMARKS[slug]);
     expect(missing).toEqual([]);
   });

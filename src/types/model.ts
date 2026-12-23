@@ -159,6 +159,10 @@ export interface ModelEntry {
   featured?: boolean;
   /** Optional relative popularity rank (1 = highest) for default sorting */
   popularity?: number;
+  /** Optional deprecation or retirement warning shown on the model page */
+  deprecatedNote?: string;
+  /** Optional external benchmark / source citations */
+  sourceCitations?: Array<{ label: string; metric: string; url: string }>;
 }
 
 export interface ModalityMeta {

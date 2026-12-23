@@ -325,10 +325,15 @@ export const AUDIO_MODELS: ModelEntry[] = [
         'The PerTh watermark is imperceptible and survives common processing; disabling or removing it may affect compliance with local synthetic-media rules. Respect voice-consent and likeness laws when cloning any real person.',
       ],
     },
-    tags: ['audio', 'tts', 'mit', 'voice-cloning', 'zero-shot', 'expressive', 'watermark'],
-    relatedSlugs: ['kokoro-82m', 'orpheus-3b-tts', 'whisper-large-v3-turbo', 'ace-step-3-5b'],
-    featured: true,
+    tags: ['audio', 'tts', 'mit', 'voice-cloning', 'zero-shot', 'expressive', 'watermark', 'retired'],
+    relatedSlugs: ['kokoro-82m', 'qwen3-tts-1-7b', 'orpheus-3b-tts', 'whisper-large-v3-turbo'],
+    featured: false,
     popularity: 13,
+    deprecatedNote: 'Retired by Resemble AI — consider Kokoro-82M or Qwen3-TTS instead.',
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/ResembleAI/chatterbox' },
+      { label: 'TTS Arena', metric: 'Zero-shot TTS preference', url: 'https://huggingface.co/spaces/TTS-AGI/TTS-Arena' },
+    ],
   },
   {
     slug: 'orpheus-3b-tts',
@@ -487,9 +492,1359 @@ export const AUDIO_MODELS: ModelEntry[] = [
         'Vocal quality depends heavily on lyric syllable structure and language; English and Chinese are best supported. Always post-process with EQ, saturation, and a limiter to bring levels to commercial loudness standards.',
       ],
     },
-    tags: ['audio', 'music-generation', 'apache-2.0', 'dit', 'comfyui', 'vocals', 'lyrics', 'full-song'],
-    relatedSlugs: ['chatterbox-tts', 'orpheus-3b-tts', 'kokoro-82m', 'ltx-video-2b'],
+    tags: ['audio', 'music-generation', 'music', 'apache-2.0', 'dit', 'comfyui', 'vocals', 'lyrics', 'full-song'],
+    relatedSlugs: ['ace-music-v1-flash', 'stable-audio-3-medium', 'yue2-4-6b', 'kokoro-82m'],
     featured: true,
     popularity: 20,
+  },
+  // ---------------------------------------------------------------------------
+  // TTS & Voice Cloning (late-2026 expansion)
+  // ---------------------------------------------------------------------------
+  {
+    slug: 'qwen3-tts-1-7b',
+    name: 'Qwen3-TTS 1.7B CustomVoice',
+    subtitle: 'Alibaba Qwen’s 12 Hz discrete-token multilingual TTS with instruction-driven style and custom voices',
+    publisher: 'Alibaba Qwen',
+    family: 'Qwen3-TTS',
+    releaseDate: '2026-01',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: '1.7B autoregressive Qwen3 audio-token transformer with 12 Hz multi-codebook tokenizer and streaming decoder',
+    totalParamsB: 1.7,
+    activeParamsB: 1.7,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial self-hosting, fine-tuning, and voice products under Apache-2.0.',
+    runtimes: ['vllm', 'comfyui'],
+    runtimeSpec: {
+      hfRepo: 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice',
+      customCli:
+        'pip install qwen-tts soundfile\npython -c "import soundfile as sf; from qwen_tts import Qwen3TTSModel; m = Qwen3TTSModel.from_pretrained(\'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice\'); wav, sr = m.generate_custom_voice(text=\'Local voice synthesis sounds remarkably natural now.\', language=\'English\', speaker=\'Vivian\', instruct=\'warm and measured\'); sf.write(\'out.wav\', wav[0], sr)"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 4.8,
+        diskGb: 3.6,
+        qualityNote: 'Reference precision; fits 6–8 GB GPUs comfortably with streaming decode.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 2.9,
+        diskGb: 2.0,
+        qualityNote: 'Compact 8-bit export for 4–6 GB GPUs with minimal prosody loss.',
+      },
+    ],
+    summary:
+      'Apache-2.0 1.7B multilingual TTS using a 12 Hz speech tokenizer for low-latency streaming, preset speakers, and natural-language tone control.',
+    goodFor: [
+      'Natural-language style steering (pacing, warmth, energy) across English, Chinese, and major global languages',
+      'Commercial voice agents needing permissive Apache-2.0 licensing and sub-second first-audio streaming',
+      'Consistent multi-sentence narration on a single 6–8 GB consumer GPU',
+    ],
+    tradeOffs: [
+      'Larger and slower on CPU than Kokoro 82M',
+      'CustomVoice focuses on curated speakers; pair with a separate voice-cloning checkpoint for arbitrary reference clips',
+    ],
+    article: {
+      overview: [
+        'Qwen3-TTS 1.7B CustomVoice is Alibaba Qwen’s open-weights speech synthesis release built around a 12 Hz discrete audio tokenizer. Compressing speech into low-rate multi-codebook tokens enables fast autoregressive generation and low-latency streaming playback.',
+        'Rather than exposing only raw acoustic sliders, the CustomVoice variant accepts natural-language style instructions alongside preset speaker IDs.',
+      ],
+      benchmarksAndPositioning: [
+        'On community TTS Arena blind tests and multilingual intelligibility checks, Qwen3-TTS 1.7B competes at the top of the sub-2B open tier while retaining Apache-2.0 licensing.',
+        'It replaces older English-only voice cloners like Chatterbox for teams that want actively maintained multilingual support.',
+      ],
+      deploymentNotes: [
+        'Run in BF16 on any 6 GB+ CUDA GPU using the qwen-tts package or an OpenAI-compatible serving wrapper. Enable flash attention if available for lower streaming jitter.',
+        'Keep style instructions short and concrete, and split very long scripts on paragraph boundaries for uniform loudness.',
+      ],
+    },
+    tags: ['audio', 'tts', 'apache-2.0', 'multilingual', 'streaming', 'custom-voice', 'late-2026'],
+    relatedSlugs: ['kokoro-82m', 'omnivoice', 'voxcpm-2', 'orpheus-3b-tts'],
+    featured: true,
+    popularity: 8,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice' },
+      { label: 'TTS Arena', metric: 'Blind MOS preference', url: 'https://huggingface.co/spaces/TTS-AGI/TTS-Arena' },
+    ],
+  },
+  {
+    slug: 'omnivoice',
+    name: 'OmniVoice',
+    subtitle: 'k2-fsa’s massively multilingual open zero-shot TTS and voice-cloning engine',
+    publisher: 'k2-fsa',
+    family: 'OmniVoice',
+    releaseDate: '2026-03',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Diffusion-guided speech language model with multilingual phonetic tokenizer and zero-shot speaker conditioning',
+    totalParamsB: 0.6,
+    activeParamsB: 0.6,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial use and redistribution under Apache-2.0.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'k2-fsa/OmniVoice',
+      customCli:
+        'pip install omnivoice soundfile\npython -c "from omnivoice import OmniVoice; print(\'Load k2-fsa/OmniVoice on CUDA or MPS for zero-shot multilingual TTS\')"',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 2.4,
+        diskGb: 1.4,
+        qualityNote: 'Reference precision; fits 4–6 GB GPUs with room for batching.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 1.4,
+        diskGb: 0.8,
+        qualityNote: 'Lightweight 8-bit tier for edge GPUs and Apple Silicon laptops.',
+      },
+    ],
+    summary:
+      'Compact 0.6B Apache-2.0 TTS and voice-cloning model from k2-fsa targeting broad cross-lingual synthesis from a short reference clip.',
+    goodFor: [
+      'Cross-lingual zero-shot voice cloning across low- and high-resource languages',
+      'Lightweight commercial voice pipelines that need Apache-2.0 licensing',
+      'Running expressive TTS alongside a local LLM on a single 8–12 GB GPU',
+    ],
+    tradeOffs: [
+      'Reference audio quality heavily dictates clone fidelity and background cleanliness',
+      'Smaller community ecosystem than Kokoro or Whisper',
+    ],
+    article: {
+      overview: [
+        'OmniVoice comes from the k2-fsa open speech collective, known for icefall, sherpa-onnx, and Kaldi-lineage tooling. It pairs a compact 0.6B backbone with zero-shot speaker conditioning for multilingual voice synthesis.',
+        'Its design favors broad language coverage and practical memory footprints so developers can bundle TTS inside self-hosted assistants without dedicating a full workstation GPU.',
+      ],
+      benchmarksAndPositioning: [
+        'Among sub-1B cloners, OmniVoice competes directly with Qwen3-TTS and VoxCPM2 on naturalness while offering strong cross-lingual accent stability.',
+      ],
+      deploymentNotes: [
+        'Feed a dry, noise-free 5–12 second reference clip with matching transcript when cloning. Exported ONNX paths work well when paired with sherpa-onnx deployments.',
+      ],
+    },
+    tags: ['audio', 'tts', 'voice-cloning', 'zero-shot', 'multilingual', 'apache-2.0'],
+    relatedSlugs: ['qwen3-tts-1-7b', 'voxcpm-2', 'kokoro-82m', 'f5-tts'],
+    popularity: 24,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/k2-fsa/OmniVoice' },
+    ],
+  },
+  {
+    slug: 'voxcpm-2',
+    name: 'VoxCPM 2',
+    subtitle: 'OpenBMB’s tokenizer-free continuous-space TTS with expressive voice design and cloning',
+    publisher: 'OpenBMB',
+    family: 'VoxCPM',
+    releaseDate: '2026-04',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Tokenizer-free MiniCPM-derived continuous-latent autoregressive + local diffusion audio decoder',
+    totalParamsB: 0.8,
+    activeParamsB: 0.8,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial self-hosting and modification under Apache-2.0.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'openbmb/VoxCPM2',
+      customCli:
+        'pip install voxcpm soundfile\npython -c "from voxcpm import VoxCPM; m = VoxCPM.from_pretrained(\'openbmb/VoxCPM2\'); print(\'Ready for continuous-space synthesis\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 3.1,
+        diskGb: 1.9,
+        qualityNote: 'Full continuous-latent fidelity; fits 6 GB+ GPUs comfortably.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 1.9,
+        diskGb: 1.1,
+        qualityNote: 'Compact tier for laptops and multi-service local stacks.',
+      },
+    ],
+    summary:
+      'Tokenizer-free 0.8B TTS from OpenBMB that models continuous speech representations directly for natural breathing, pacing, and zero-shot voice cloning.',
+    goodFor: [
+      'Natural conversational prosody without discrete audio-codec artifacts',
+      'Bilingual English and Chinese voice cloning with low VRAM overhead',
+      'Character narration and podcast-style reads where pacing variation matters',
+    ],
+    tradeOffs: [
+      'Continuous diffusion head adds slight per-chunk latency compared with non-autoregressive Kokoro',
+      'English and Chinese receive the deepest tuning',
+    ],
+    article: {
+      overview: [
+        'VoxCPM 2 builds on OpenBMB’s MiniCPM ecosystem to eliminate coarse discrete speech tokenization. Instead, a language backbone predicts continuous acoustic context fed to a lightweight diffusion decoder.',
+        'The second generation refines voice consistency across long paragraphs and sharpens consonant clarity while staying under 1B parameters.',
+      ],
+      benchmarksAndPositioning: [
+        'On subjective prosody checks, tokenizer-free models like VoxCPM 2 often sound less metallic than older SNAC- or EnCodec-based systems of similar size.',
+      ],
+      deploymentNotes: [
+        'Run in BF16 on Ampere or newer GPUs. Chunk inputs at natural sentence boundaries so the continuous latent state stays crisp across multi-minute reads.',
+      ],
+    },
+    tags: ['audio', 'tts', 'voice-cloning', 'zero-shot', 'tokenizer-free', 'apache-2.0'],
+    relatedSlugs: ['qwen3-tts-1-7b', 'omnivoice', 'dia-1-6b', 'zonos-v0-1'],
+    popularity: 25,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/openbmb/VoxCPM2' },
+    ],
+  },
+  {
+    slug: 'fish-audio-drama-3',
+    name: 'Fish Audio Drama 3',
+    subtitle: 'Multi-speaker dramatic dialogue TTS built for long-form storytelling and expressive acting',
+    publisher: 'Fish Audio',
+    family: 'Fish Audio',
+    releaseDate: '2026-06',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Dual-AR multi-speaker speech transformer with neural audio codec and inline stage-direction tokens',
+    totalParamsB: 4.0,
+    activeParamsB: 4.0,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Fish Audio Community License',
+    licenseCategory: 'non-commercial',
+    commercialUse: 'Research and non-commercial use by default; check Fish Audio terms for commercial deployment.',
+    runtimes: ['vllm', 'comfyui'],
+    runtimeSpec: {
+      hfRepo: 'fishaudio/drama-3',
+      customCli:
+        'python -c "print(\'Serve fishaudio/drama-3 with Fish Speech runtime on a 12 GB+ CUDA GPU\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 10.5,
+        diskGb: 8.4,
+        qualityNote: 'Full fidelity for expressive multi-speaker scenes on 12–16 GB GPUs.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 6.2,
+        diskGb: 4.6,
+        qualityNote: 'Reduced VRAM footprint for 8–12 GB GPUs with slight loss on subtle whispers.',
+      },
+    ],
+    summary:
+      '4B dramatic TTS model focused on multi-speaker dialogue, emotional cues, and podcast/audiobook scenes with rich turn-taking.',
+    goodFor: [
+      'Multi-character audio drama scripts with overlapping conversational rhythm',
+      'Expressive audiobook passages requiring laughter, hesitation, and tonal shifts',
+      'Rapid prototyping of voiced game cutscenes and storyboards',
+    ],
+    tradeOffs: [
+      'Restrictive license compared with Apache-2.0 options like Qwen3-TTS and Orpheus 3B',
+      'Heavier 4B footprint requires a dedicated mid-range GPU for responsive iteration',
+    ],
+    article: {
+      overview: [
+        'Fish Audio Drama 3 targets scripted narrative synthesis where single-speaker narration models fall flat. By conditioning on speaker turns and inline stage cues, it maintains distinct voices and reactive timing across a scene.',
+      ],
+      benchmarksAndPositioning: [
+        'Against Dia 1.6B, Drama 3 scales up parameter capacity for longer coherent dialogues and broader voice variety, at the cost of higher VRAM and tighter licensing.',
+      ],
+      deploymentNotes: [
+        'Use BF16 on 12 GB+ GPUs for best subtle emotion retention. Keep turn segments under 45 seconds when iterating on dialogue timing.',
+      ],
+    },
+    tags: ['audio', 'tts', 'voice-cloning', 'multi-speaker', 'expressive', 'drama'],
+    relatedSlugs: ['dia-1-6b', 'orpheus-3b-tts', 'qwen3-tts-1-7b', 'zonos-v0-1'],
+    popularity: 26,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/fishaudio/drama-3' },
+    ],
+  },
+  {
+    slug: 'piper-tts',
+    name: 'Piper TTS',
+    subtitle: 'Featherweight ONNX VITS voice engine designed for instant offline synthesis on CPUs and Raspberry Pi',
+    publisher: 'Rhasspy / OHF',
+    family: 'Piper',
+    releaseDate: '2024-06',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Per-voice VITS conditional VAE/GAN acoustic model exported to ONNX (~15–65 MB per voice)',
+    totalParamsB: 0.025,
+    activeParamsB: 0.025,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'MIT',
+    licenseCategory: 'permissive',
+    commercialUse: 'Core engine is MIT-licensed; verify individual community voice pack licenses before commercial redistribution.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'rhasspy/piper-voices',
+      customCli:
+        'pip install piper-tts\necho "Offline speech running purely on CPU." | piper --model en_US-lessac-medium.onnx --output_file out.wav',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 0.15,
+        diskGb: 0.06,
+        qualityNote: 'Standard medium ONNX voice file (~60 MB); runs far faster than real time on CPU.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8,
+        vramGb: 0.1,
+        diskGb: 0.03,
+        qualityNote: 'Low/x-low voice packs (~20–30 MB) for micro-hardware and Home Assistant.',
+      },
+    ],
+    summary:
+      'Ultra-fast ONNX CPU text-to-speech toolkit with dozens of downloadable language voices, ideal for Home Assistant and embedded offline hardware.',
+    goodFor: [
+      'Local Home Assistant voice satellites and Raspberry Pi 4/5 projects with no GPU',
+      'Ultra-low-latency alerts, screen readers, and embedded offline appliances',
+      'Broad downloadable catalog spanning dozens of languages and dialects',
+    ],
+    tradeOffs: [
+      'Noticeably less natural and expressive than Kokoro 82M or Qwen3-TTS',
+      'No zero-shot voice cloning; each speaker is a separate ONNX file',
+    ],
+    article: {
+      overview: [
+        'Piper is the staple ultra-light local TTS engine powering Home Assistant’s offline voice pipeline. Because each voice ships as a standalone ONNX graph with espeak-ng phonemization, it boots instantaneously on low-power ARM boards.',
+      ],
+      benchmarksAndPositioning: [
+        'Kokoro 82M beats Piper decisively on naturalness, but Piper still wins on memory footprint, language breadth, and zero-dependency embedded deployment.',
+      ],
+      deploymentNotes: [
+        'Match sample rate flags when piping raw PCM into ALSA or WebRTC. Pick `medium` or `high` voice checkpoints for desktop use and `low` only on constrained hardware.',
+      ],
+    },
+    tags: ['audio', 'tts', 'mit', 'onnx', 'cpu-realtime', 'edge', 'home-assistant', 'tiny'],
+    relatedSlugs: ['kittentts', 'kokoro-82m', 'moonshine-voice', 'whisper-large-v3-turbo'],
+    popularity: 18,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Voice catalog', url: 'https://huggingface.co/rhasspy/piper-voices' },
+    ],
+  },
+  {
+    slug: 'kittentts',
+    name: 'KittenTTS Nano',
+    subtitle: 'Tiny 15M-parameter English TTS built for sub-100 MB offline edge and browser apps',
+    publisher: 'KittenML',
+    family: 'KittenTTS',
+    releaseDate: '2025-08',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Ultra-compact ~15M StyleTTS2-inspired acoustic model with ONNX CPU runtime',
+    totalParamsB: 0.015,
+    activeParamsB: 0.015,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial embedding and redistribution under Apache-2.0.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'KittenML/kitten-tts-nano-0.1',
+      customCli:
+        'pip install kittentts soundfile\npython -c "from kittentts import KittenTTS; import soundfile as sf; m = KittenTTS(\'KittenML/kitten-tts-nano-0.1\'); sf.write(\'out.wav\', m.generate(\'Tiny offline speech works anywhere.\'), 24000)"',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 0.12,
+        diskGb: 0.05,
+        qualityNote: 'Full ONNX package (~25–50 MB) running instantaneously on laptop CPUs.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8,
+        vramGb: 0.08,
+        diskGb: 0.025,
+        qualityNote: 'Quantized edge bundle suited for WebAssembly and mobile wrappers.',
+      },
+    ],
+    summary:
+      'Apache-2.0 15M-parameter English TTS shrinking neural speech synthesis down to tens of megabytes for CPU-only and embedded apps.',
+    goodFor: [
+      'Shipping bundled offline speech inside desktop, mobile, or CLI tools',
+      'Ultra-fast CPU synthesis with minimal RAM and cold-start overhead',
+      'Commercial apps requiring permissive Apache-2.0 licensing',
+    ],
+    tradeOffs: [
+      'Small 15M capacity gives less polished prosody than Kokoro 82M on long paragraphs',
+      'Limited preset voice selection and English focus',
+    ],
+    article: {
+      overview: [
+        'KittenTTS Nano explores how small neural speech synthesis can go before falling back to concatenative or robotic engines. At roughly 15M parameters, it runs faster than real time on almost any modern CPU core.',
+      ],
+      benchmarksAndPositioning: [
+        'Sits between Piper’s tiny VITS voices and Kokoro 82M: noticeably easier to bundle than 300 MB models, while Kokoro remains the pick when disk space allows.',
+      ],
+      deploymentNotes: [
+        'Use sentence-level chunking for longer articles and normalize numbers/abbreviations before phonemization for cleaner pronunciation.',
+      ],
+    },
+    tags: ['audio', 'tts', 'apache-2.0', 'tiny', 'cpu-realtime', 'edge', 'onnx'],
+    relatedSlugs: ['piper-tts', 'kokoro-82m', 'moonshine-voice'],
+    popularity: 31,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/KittenML/kitten-tts-nano-0.1' },
+    ],
+  },
+  {
+    slug: 'dia-1-6b',
+    name: 'Dia 1.6B',
+    subtitle: 'Nari Labs’ 1.6B dialogue TTS generating realistic multi-speaker conversations and nonverbal cues',
+    publisher: 'Nari Labs',
+    family: 'Dia',
+    releaseDate: '2025-04',
+    modality: 'audio',
+    architecture: 'encoder-decoder',
+    architectureDetail: '1.6B encoder-decoder Transformer emitting Descript Audio Codec (DAC) tokens for [S1]/[S2] dialogue turns',
+    totalParamsB: 1.6,
+    activeParamsB: 1.6,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial use under Apache-2.0; follow responsible voice-cloning guidelines.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'nari-labs/Dia-1.6B',
+      customCli:
+        'python -c "print(\'Run nari-labs/Dia-1.6B via the official dia repo on a 10 GB+ GPU with [S1]/[S2] speaker tags\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 6.4,
+        diskGb: 3.4,
+        qualityNote: 'Reference precision with DAC decoder; fits 8–12 GB GPUs comfortably.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 4.1,
+        diskGb: 2.0,
+        qualityNote: 'Reduced memory option for 6–8 GB cards; slight drop in nonverbal clarity.',
+      },
+    ],
+    summary:
+      'Apache-2.0 1.6B dialogue TTS that generates two-speaker scripts with natural interruptions, laughter, sighs, and optional voice cloning.',
+    goodFor: [
+      'NotebookLM-style two-speaker podcasts and conversational demos',
+      'Nonverbal cues such as (laughs), (sighs), and (coughs) embedded directly in transcripts',
+      'Apache-2.0 self-hosted dialogue generation on a single consumer GPU',
+    ],
+    tradeOffs: [
+      'Random speaker identity unless anchored with a short audio prompt',
+      'Slower than non-autoregressive TTS and prone to pacing glitches on very long inputs',
+    ],
+    article: {
+      overview: [
+        'Dia 1.6B is an open-weights dialogue model from Nari Labs built specifically for multi-turn transcripts marked with [S1] and [S2] tags. Unlike single-utterance TTS models, it generates conversational rhythm and nonverbal audio tags in a single pass.',
+      ],
+      benchmarksAndPositioning: [
+        'In multi-speaker expressiveness it stands out among Apache-2.0 sub-2B models, while Qwen3-TTS and Kokoro remain more predictable for single-speaker narration.',
+      ],
+      deploymentNotes: [
+        'Run in BF16 on an 8–12 GB CUDA GPU. Pass a short reference audio clip plus matching transcript to lock voice identity across multiple chunks.',
+      ],
+    },
+    tags: ['audio', 'tts', 'voice-cloning', 'multi-speaker', 'apache-2.0', 'expressive'],
+    relatedSlugs: ['fish-audio-drama-3', 'orpheus-3b-tts', 'voxcpm-2', 'zonos-v0-1'],
+    popularity: 27,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/nari-labs/Dia-1.6B' },
+    ],
+  },
+  {
+    slug: 'zonos-v0-1',
+    name: 'Zonos v0.1 Transformer',
+    subtitle: 'Zyphra’s 1.6B Apache-2.0 TTS with fine-grained emotion, pitch, speaking rate, and audio-quality sliders',
+    publisher: 'Zyphra',
+    family: 'Zonos',
+    releaseDate: '2025-02',
+    modality: 'audio',
+    architecture: 'dense',
+    architectureDetail: '1.6B Transformer (also available as Mamba hybrid) predicting DAC tokens conditioned on speaker & prosody vectors',
+    totalParamsB: 1.6,
+    activeParamsB: 1.6,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial self-hosting and fine-tuning under Apache-2.0.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'Zyphra/Zonos-v0.1-transformer',
+      customCli:
+        'python -c "print(\'Run Zyphra/Zonos-v0.1-transformer via the Zyphra/Zonos Gradio or Python API on a 6 GB+ GPU\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 5.5,
+        diskGb: 3.3,
+        qualityNote: 'Reference transformer quality; fits 8 GB GPUs comfortably.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 3.4,
+        diskGb: 1.9,
+        qualityNote: 'Compact tier for 6 GB consumer cards with minor fidelity loss.',
+      },
+    ],
+    summary:
+      'Apache-2.0 1.6B expressive TTS offering explicit controls over speaking rate, pitch variance, emotion vectors, and 44 kHz audio fidelity.',
+    goodFor: [
+      'Fine-grained prosody control (happiness, sadness, anger, speaking rate, pitch std)',
+      'Zero-shot voice cloning from 10–30 seconds of reference speech at 44 kHz',
+      'Commercial voice tooling needing Apache-2.0 weights',
+    ],
+    tradeOffs: [
+      'Requires espeak-ng and a relatively heavy Python environment setup',
+      'Extreme emotion slider settings can destabilize pronunciation',
+    ],
+    article: {
+      overview: [
+        'Zonos v0.1 Transformer from Zyphra pairs a 1.6B autoregressive backbone with explicit conditioning vectors for speaking rate, pitch, audio quality, and emotion, giving creators repeatable studio-style knobs.',
+      ],
+      benchmarksAndPositioning: [
+        'Remains popular for controlled character reads alongside newer models like Qwen3-TTS and VoxCPM 2, especially when 44 kHz output is desired.',
+      ],
+      deploymentNotes: [
+        'Install espeak-ng at the OS level before running the Zyphra/Zonos package. Keep emotion vectors subtle (0.2–0.6) for naturalistic reads.',
+      ],
+    },
+    tags: ['audio', 'tts', 'voice-cloning', 'zero-shot', 'apache-2.0', 'expressive'],
+    relatedSlugs: ['qwen3-tts-1-7b', 'voxcpm-2', 'dia-1-6b', 'f5-tts'],
+    popularity: 28,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/Zyphra/Zonos-v0.1-transformer' },
+    ],
+  },
+  {
+    slug: 'f5-tts',
+    name: 'F5-TTS',
+    subtitle: 'Flow-matching Diffusion Transformer zero-shot voice cloner famous for clean prosody and fast sampling',
+    publisher: 'SWivid',
+    family: 'F5-TTS',
+    releaseDate: '2024-10',
+    modality: 'audio',
+    architecture: 'dit',
+    architectureDetail: '335M ConvNeXt-V2 + Flow-Matching Diffusion Transformer with Vocos vocoder',
+    totalParamsB: 0.335,
+    activeParamsB: 0.335,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'CC-BY-NC-4.0',
+    licenseCategory: 'non-commercial',
+    commercialUse: 'Non-commercial weights license (CC-BY-NC-4.0); use Apache-2.0 alternatives such as Qwen3-TTS or Kokoro for commercial products.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'SWivid/F5-TTS',
+      customCli:
+        'pip install f5-tts\nf5-tts_infer-cli --ref_audio ref.wav --ref_text "Reference transcript." --gen_text "Zero-shot flow-matching synthesis."',
+      comfyuiNotes: 'Supported via community ComfyUI-F5-TTS nodes with adjustable NFE steps and speed multiplier.',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 1.8,
+        diskGb: 1.35,
+        qualityNote: 'Full quality on any 4 GB+ GPU with fast ~16–32 step flow-matching inference.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 1.1,
+        diskGb: 0.72,
+        qualityNote: 'Compact export for low-VRAM GPUs and portable demos.',
+      },
+    ],
+    summary:
+      'Lightweight 335M non-autoregressive flow-matching voice cloner producing smooth zero-shot speech under a non-commercial research license.',
+    goodFor: [
+      'Non-commercial voice-cloning research, dubbing prototypes, and hobby projects',
+      'Low-VRAM 4–6 GB GPUs needing clean zero-shot similarity without autoregressive loops',
+      'Fine-tuning custom single-speaker checkpoints with modest compute',
+    ],
+    tradeOffs: [
+      'CC-BY-NC-4.0 weights prohibit commercial deployment without separate permission',
+      'Requires an accurate transcript of the reference audio clip for best alignment',
+    ],
+    article: {
+      overview: [
+        'F5-TTS popularized flow-matching Diffusion Transformers for open-weights zero-shot speech synthesis. With only 335M parameters, it avoids the repetition and hallucination bugs common in early autoregressive TTS systems.',
+      ],
+      benchmarksAndPositioning: [
+        'Its main limitation today is licensing: teams needing commercial rights typically pick Qwen3-TTS, OmniVoice, or VoxCPM 2 instead.',
+      ],
+      deploymentNotes: [
+        'Keep reference clips clean and 5–12 seconds long with an exact transcript. Lowering NFE steps from 32 to 16 doubles speed with only minor softness.',
+      ],
+    },
+    tags: ['audio', 'tts', 'voice-cloning', 'zero-shot', 'dit', 'non-commercial'],
+    relatedSlugs: ['omnivoice', 'voxcpm-2', 'qwen3-tts-1-7b', 'kokoro-82m'],
+    popularity: 22,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/SWivid/F5-TTS' },
+    ],
+  },
+  // ---------------------------------------------------------------------------
+  // STT / Transcription / Diarization (late-2026 expansion)
+  // ---------------------------------------------------------------------------
+  {
+    slug: 'nvidia-parakeet-tdt',
+    name: 'Parakeet TDT 0.6B v2',
+    subtitle: 'NVIDIA’s ultra-fast 600M FastConformer-TDT model topping English Open ASR speed and accuracy',
+    publisher: 'NVIDIA',
+    family: 'Parakeet',
+    releaseDate: '2025-05',
+    modality: 'audio',
+    architecture: 'encoder-decoder',
+    architectureDetail: '0.6B FastConformer encoder with Token-and-Duration Transducer (TDT) decoder and punctuation/timestamps',
+    totalParamsB: 0.6,
+    activeParamsB: 0.6,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'CC-BY-4.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial use with attribution under CC-BY-4.0.',
+    runtimes: ['vllm'],
+    runtimeSpec: {
+      hfRepo: 'nvidia/parakeet-tdt-0.6b-v2',
+      customCli:
+        'pip install nemo_toolkit[asr]\npython -c "import nemo.collections.asr as nemo_asr; m = nemo_asr.models.ASRModel.from_pretrained(\'nvidia/parakeet-tdt-0.6b-v2\'); print(m.transcribe([\'audio.wav\'])[0].text)"',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 1.9,
+        diskGb: 1.25,
+        qualityNote: 'Reference precision; blazing throughput even on modest 4–6 GB GPUs.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 1.2,
+        diskGb: 0.68,
+        qualityNote: 'ONNX INT8 export for very fast CPU transcription and voice assistants.',
+      },
+    ],
+    summary:
+      'CC-BY-4.0 600M English ASR specialist delivering lower English WER and dramatically higher throughput than Whisper Large v3.',
+    goodFor: [
+      'High-volume English call centers, podcasts, and long-form batch transcription',
+      'Ultra-low-latency local voice input with built-in punctuation, capitalization, and word timestamps',
+      'Commercial deployments looking for CC-BY-4.0 English accuracy per GPU watt',
+    ],
+    tradeOffs: [
+      'English-only focus (use Whisper Large v3 Turbo or SenseVoice Small for broad multilingual audio)',
+      'NeMo dependency is heavier than faster-whisper unless using community ONNX exports',
+    ],
+    article: {
+      overview: [
+        'Parakeet TDT 0.6B v2 pairs NVIDIA’s FastConformer encoder with a Token-and-Duration Transducer (TDT) decoder that skips blank frames dynamically, cutting decoding time dramatically on long recordings.',
+        'It emits punctuated, capitalized transcripts with word-level timestamps out of the box and supports audio chunks up to roughly 24 minutes in a single pass.',
+      ],
+      benchmarksAndPositioning: [
+        'On the Hugging Face Open ASR Leaderboard, Parakeet TDT 0.6B v2 consistently beats Whisper Large v3 on English WER while processing audio orders of magnitude faster.',
+      ],
+      deploymentNotes: [
+        'Use NeMo on CUDA for peak throughput, or community onnx-asr/sherpa-onnx INT8 builds for lightweight CPU dictation apps.',
+      ],
+    },
+    tags: ['audio', 'stt', 'asr', 'english', 'real-time', 'cc-by-4.0', 'timestamps'],
+    relatedSlugs: ['nvidia-canary-qwen-2-5b', 'whisper-large-v3-turbo', 'moonshine-voice', 'cohere-transcribe-2-0'],
+    featured: true,
+    popularity: 9,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2' },
+      { label: 'Open ASR Leaderboard', metric: 'English WER & RTFx', url: 'https://huggingface.co/spaces/hf-audio/open_asr_leaderboard' },
+    ],
+  },
+  {
+    slug: 'nvidia-canary-qwen-2-5b',
+    name: 'Canary-Qwen 2.5B',
+    subtitle: 'NVIDIA’s 2.5B speech-augmented LLM combining top English ASR accuracy with transcript post-processing',
+    publisher: 'NVIDIA',
+    family: 'Canary',
+    releaseDate: '2025-07',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'FastConformer audio encoder fused with a Qwen3-1.7B LLM decoder (SALM architecture)',
+    totalParamsB: 2.5,
+    activeParamsB: 2.5,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'CC-BY-4.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial use with attribution under CC-BY-4.0.',
+    runtimes: ['vllm'],
+    runtimeSpec: {
+      hfRepo: 'nvidia/canary-qwen-2.5b',
+      customCli:
+        'python -c "print(\'Load nvidia/canary-qwen-2.5b with NVIDIA NeMo SALM on an 8 GB+ GPU for ASR + summarization\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 6.8,
+        diskGb: 5.1,
+        qualityNote: 'Reference precision; fits 8–12 GB GPUs comfortably.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 4.2,
+        diskGb: 2.8,
+        qualityNote: 'Lower VRAM tier for higher batch concurrency on 8 GB GPUs.',
+      },
+    ],
+    summary:
+      '2.5B speech-augmented Qwen model from NVIDIA that performs top-ranked English transcription and can summarize or answer questions over audio directly.',
+    goodFor: [
+      'Highest-accuracy English ASR paired with built-in meeting summarization and Q&A',
+      'Replacing separate STT + small-LLM post-processing steps on an 8–12 GB GPU',
+      'Commercial English pipelines under CC-BY-4.0',
+    ],
+    tradeOffs: [
+      'Slower than Parakeet TDT 0.6B v2 due to its 1.7B autoregressive LLM decoder',
+      'Primarily English-focused compared with Whisper or Cohere Transcribe',
+    ],
+    article: {
+      overview: [
+        'Canary-Qwen 2.5B uses NVIDIA’s Speech-Augmented Language Model (SALM) design, attaching a FastConformer encoder directly to a Qwen3-1.7B decoder so one model handles both verbatim transcription and downstream reasoning.',
+      ],
+      benchmarksAndPositioning: [
+        'Claimed the top English Open ASR Leaderboard spot at release while beating pure CTC/transducer models on difficult domain vocabulary.',
+      ],
+      deploymentNotes: [
+        'Run via NeMo on Ampere+ GPUs with BF16. For pure high-speed transcription without audio Q&A, Parakeet TDT 0.6B v2 is cheaper and faster.',
+      ],
+    },
+    tags: ['audio', 'stt', 'asr', 'salm', 'english', 'cc-by-4.0', 'summarization'],
+    relatedSlugs: ['nvidia-parakeet-tdt', 'mistral-voxtral-mini', 'whisper-large-v3', 'cohere-transcribe-2-0'],
+    popularity: 16,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/nvidia/canary-qwen-2.5b' },
+      { label: 'Open ASR Leaderboard', metric: 'English WER', url: 'https://huggingface.co/spaces/hf-audio/open_asr_leaderboard' },
+    ],
+  },
+  {
+    slug: 'moonshine-voice',
+    name: 'Moonshine Base',
+    subtitle: 'Ultra-low-latency 61M variable-length ASR designed for live edge voice assistants and CPUs',
+    publisher: 'Useful Sensors',
+    family: 'Moonshine',
+    releaseDate: '2025-02',
+    modality: 'audio',
+    architecture: 'encoder-decoder',
+    architectureDetail: '61M RoPE encoder-decoder Transformer with variable-length audio framing (no 30s padding)',
+    totalParamsB: 0.061,
+    activeParamsB: 0.061,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'MIT',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial and embedded use under MIT.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'UsefulSensors/moonshine-base',
+      customCli:
+        'pip install useful-moonshine\npython -c "import moonshine; print(moonshine.transcribe(\'audio.wav\', \'moonshine/base\'))"',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 0.3,
+        diskGb: 0.13,
+        qualityNote: 'Tiny 130 MB model; runs in milliseconds on CPU for short voice commands.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8,
+        vramGb: 0.18,
+        diskGb: 0.07,
+        qualityNote: 'ONNX quantized build for phones, browsers, and Raspberry Pi voice UIs.',
+      },
+    ],
+    summary:
+      'MIT-licensed 61M English STT model that scales compute with actual clip length rather than padding to 30 seconds, enabling instant live dictation on CPU.',
+    goodFor: [
+      'Real-time voice commands and live captions on laptops, phones, and Raspberry Pi',
+      'Short utterances (1–10 seconds) where Whisper wastes compute on 30-second padding',
+      'Embedded commercial products needing MIT licensing and tiny downloads',
+    ],
+    tradeOffs: [
+      'Lower accuracy than Whisper Large v3 Turbo or Parakeet TDT on noisy/accented speech',
+      'English-only focus on the base checkpoint',
+    ],
+    article: {
+      overview: [
+        'Moonshine Base eliminates Whisper’s fixed 30-second input window using rotary embeddings over variable-length audio frames. A 3-second command therefore takes a fraction of the compute required by Whisper Tiny or Base.',
+      ],
+      benchmarksAndPositioning: [
+        'Matches or exceeds Whisper Base accuracy while running significantly faster on short live-streaming voice-agent turns.',
+      ],
+      deploymentNotes: [
+        'Pair with Silero VAD to stream utterance-sized chunks directly into Moonshine ONNX on CPU.',
+      ],
+    },
+    tags: ['audio', 'stt', 'asr', 'mit', 'edge', 'real-time', 'cpu-realtime', 'tiny'],
+    relatedSlugs: ['whisper-large-v3-turbo', 'nvidia-parakeet-tdt', 'sensevoice-small', 'piper-tts'],
+    popularity: 23,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/UsefulSensors/moonshine-base' },
+    ],
+  },
+  {
+    slug: 'cohere-transcribe-2-0',
+    name: 'Cohere Transcribe 2.0',
+    subtitle: 'Cohere Labs’ multilingual open-weights speech transcription model tuned for enterprise meetings',
+    publisher: 'Cohere Labs',
+    family: 'Cohere Transcribe',
+    releaseDate: '2026-03',
+    modality: 'audio',
+    architecture: 'encoder-decoder',
+    architectureDetail: 'Multilingual Conformer-Transformer ASR tuned for noisy meetings, accents, and domain terminology',
+    totalParamsB: 1.8,
+    activeParamsB: 1.8,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial self-hosting under Apache-2.0.',
+    runtimes: ['vllm'],
+    runtimeSpec: {
+      hfRepo: 'CohereLabs/cohere-transcribe-2.0',
+      customCli:
+        'python -c "print(\'Load CohereLabs/cohere-transcribe-2.0 via Hugging Face Transformers on an 8 GB+ GPU\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 4.8,
+        diskGb: 3.7,
+        qualityNote: 'Reference precision; fits 6–8 GB GPUs comfortably.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 2.9,
+        diskGb: 2.0,
+        qualityNote: 'High-throughput batch tier for server-side transcription queues.',
+      },
+    ],
+    summary:
+      'Apache-2.0 1.8B multilingual ASR model built for crisp enterprise meeting transcripts, proper nouns, and accented speech.',
+    goodFor: [
+      'Self-hosted multilingual meeting notes and customer-support transcription',
+      'Commercial deployments requiring Apache-2.0 licensing and robust punctuation',
+      'Single-GPU batch transcription servers',
+    ],
+    tradeOffs: [
+      'Newer tooling ecosystem than Whisper/faster-whisper',
+      'Heavier than Parakeet TDT 0.6B v2 for English-only high-speed jobs',
+    ],
+    article: {
+      overview: [
+        'Cohere Transcribe 2.0 brings Cohere Labs’ enterprise multilingual data curation to open-weights speech recognition, targeting clean formatting and robustness on real-world conference audio.',
+      ],
+      benchmarksAndPositioning: [
+        'Positioned as a modern Apache-2.0 alternative to Whisper Large v3 for teams prioritizing enterprise readability and punctuation.',
+      ],
+      deploymentNotes: [
+        'Pair with pyannote speaker diarization for attributed meeting minutes. Use BF16 on Ampere+ GPUs with batched chunking.',
+      ],
+    },
+    tags: ['audio', 'stt', 'asr', 'multilingual', 'apache-2.0', 'enterprise'],
+    relatedSlugs: ['whisper-large-v3', 'nvidia-parakeet-tdt', 'nvidia-canary-qwen-2-5b', 'pyannote-diarization'],
+    popularity: 29,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/CohereLabs/cohere-transcribe-2.0' },
+      { label: 'Open ASR Leaderboard', metric: 'Multilingual WER', url: 'https://huggingface.co/spaces/hf-audio/open_asr_leaderboard' },
+    ],
+  },
+  {
+    slug: 'sensevoice-small',
+    name: 'SenseVoice Small',
+    subtitle: 'FunAudioLLM’s tiny 234M non-autoregressive multilingual ASR with emotion and audio-event tags',
+    publisher: 'FunAudioLLM',
+    family: 'SenseVoice',
+    releaseDate: '2024-07',
+    modality: 'audio',
+    architecture: 'encoder',
+    architectureDetail: '234M non-autoregressive SAN-M encoder with ASR, language ID, emotion recognition, and event detection heads',
+    totalParamsB: 0.234,
+    activeParamsB: 0.234,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'MIT',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial use under the FunAudioLLM model license (MIT-aligned repository).',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'FunAudioLLM/SenseVoiceSmall',
+      customCli:
+        'pip install funasr\npython -c "from funasr import AutoModel; m = AutoModel(model=\'iic/SenseVoiceSmall\'); print(m.generate(input=\'audio.wav\'))"',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 0.9,
+        diskGb: 0.48,
+        qualityNote: 'Non-autoregressive inference processes 10s of audio in under 100 ms on GPU.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8,
+        vramGb: 0.5,
+        diskGb: 0.25,
+        qualityNote: 'ONNX INT8 export supported by sherpa-onnx for real-time CPU deployment.',
+      },
+    ],
+    summary:
+      'Ultra-fast 234M multilingual ASR covering English, Chinese, Japanese, Korean, and Cantonese while tagging emotions, laughter, and background events.',
+    goodFor: [
+      'Sub-100 ms transcription of East Asian and English voice streams',
+      'Voice-agent pipelines needing simultaneous emotion/applause/laughter detection',
+      'Low-cost CPU deployment via sherpa-onnx',
+    ],
+    tradeOffs: [
+      'Covers far fewer languages (5 primary) than Whisper’s 99 languages',
+      'Punctuation and long-form formatting are simpler than LLM-backed ASR',
+    ],
+    article: {
+      overview: [
+        'SenseVoice Small is a non-autoregressive multilingual speech foundation model from FunAudioLLM that skips iterative token decoding entirely. Alongside text, it emits rich inline tags for speaker emotion and acoustic events.',
+      ],
+      benchmarksAndPositioning: [
+        'Dramatically faster than Whisper Large v3 Turbo on CJK + English audio while fitting easily on mobile and CPU servers.',
+      ],
+      deploymentNotes: [
+        'Run via FunASR or sherpa-onnx INT8 builds for production low-latency voice assistants.',
+      ],
+    },
+    tags: ['audio', 'stt', 'asr', 'multilingual', 'real-time', 'emotion', 'tiny'],
+    relatedSlugs: ['moonshine-voice', 'whisper-large-v3-turbo', 'nvidia-parakeet-tdt'],
+    popularity: 21,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/FunAudioLLM/SenseVoiceSmall' },
+    ],
+  },
+  {
+    slug: 'mistral-voxtral-mini',
+    name: 'Voxtral Mini 3B',
+    subtitle: 'Mistral’s Apache-2.0 3B audio-understanding model for transcription, translation, and audio Q&A',
+    publisher: 'Mistral AI',
+    family: 'Voxtral',
+    releaseDate: '2025-07',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Whisper-derived audio encoder + Ministral 3B decoder with 32K context for long-form audio chat',
+    totalParamsB: 4.0,
+    activeParamsB: 4.0,
+    contextLength: 32768,
+    defaultContextLength: 16384,
+    kvCacheGbPer8k: 0.7,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial self-hosting and modification under Apache-2.0.',
+    runtimes: ['vllm'],
+    runtimeSpec: {
+      hfRepo: 'mistralai/Voxtral-Mini-3B-2507',
+      vllmExtraFlags: '--tokenizer_mode mistral --config_format mistral --load_format mistral',
+      customCli: 'vllm serve mistralai/Voxtral-Mini-3B-2507 --tokenizer_mode mistral --config_format mistral --load_format mistral',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 10.2,
+        diskGb: 8.6,
+        qualityNote: 'Reference precision; fits 12–16 GB GPUs with room for long-form audio context.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 6.1,
+        diskGb: 4.5,
+        qualityNote: 'Runs comfortably on 8 GB GPUs for local transcription and Q&A.',
+      },
+    ],
+    summary:
+      'Apache-2.0 3B-class speech LLM from Mistral that handles transcription, multilingual translation, and direct question answering over up to 30–40 minutes of audio.',
+    goodFor: [
+      'Asking questions and extracting action items directly from recorded meetings',
+      'Multilingual transcription and translation under a permissive Apache-2.0 license',
+      'Serving speech + text reasoning from a single vLLM endpoint',
+    ],
+    tradeOffs: [
+      'Higher VRAM and latency than dedicated ASR models like Parakeet TDT or Whisper Turbo',
+      'Requires Mistral-specific flags in vLLM',
+    ],
+    article: {
+      overview: [
+        'Voxtral Mini 3B brings native audio comprehension to Mistral’s small-model line, pairing a strong audio encoder with a 32K-context Ministral decoder so users can either transcribe verbatim or chat directly about a recording.',
+      ],
+      benchmarksAndPositioning: [
+        'Competes directly with Canary-Qwen 2.5B for unified speech understanding while offering broader multilingual chat flexibility.',
+      ],
+      deploymentNotes: [
+        'Deploy with vLLM on a 12 GB+ GPU using Mistral tokenizer flags; use BF16 for cleanest punctuation and summarization.',
+      ],
+    },
+    tags: ['audio', 'stt', 'asr', 'apache-2.0', 'multilingual', 'audio-qa', 'vllm'],
+    relatedSlugs: ['nvidia-canary-qwen-2-5b', 'whisper-large-v3-turbo', 'cohere-transcribe-2-0'],
+    popularity: 19,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/mistralai/Voxtral-Mini-3B-2507' },
+    ],
+  },
+  {
+    slug: 'pyannote-diarization',
+    name: 'pyannote Speaker Diarization',
+    subtitle: 'Industry-standard open community pipeline for who-spoke-when speaker segmentation and diarization',
+    publisher: 'pyannoteAI',
+    family: 'pyannote',
+    releaseDate: '2025-09',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: 'Neural voice-activity/segmentation model + speaker-embedding clustering pipeline (PyTorch)',
+    totalParamsB: 0.04,
+    activeParamsB: 0.04,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'MIT',
+    licenseCategory: 'permissive',
+    commercialUse: 'Open community-1 pipeline permitted under CC-BY-4.0 / MIT terms (HF gated click-through required).',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'pyannote/speaker-diarization-community-1',
+      customCli:
+        'pip install pyannote.audio\npython -c "from pyannote.audio import Pipeline; p = Pipeline.from_pretrained(\'pyannote/speaker-diarization-community-1\'); print(\'Ready to diarize meeting audio\')"',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 0.8,
+        diskGb: 0.16,
+        qualityNote: 'Fast GPU execution; runs comfortably alongside Whisper on an 8 GB card.',
+        recommended: true,
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8,
+        vramGb: 0.45,
+        diskGb: 0.09,
+        qualityNote: 'Lightweight CPU/edge execution for offline meeting attribution.',
+      },
+    ],
+    summary:
+      'Tiny 40M-class open speaker diarization pipeline that labels exact speaker turns so Whisper or Parakeet transcripts know who said what.',
+    goodFor: [
+      'Attributing meeting, interview, and podcast transcripts to individual speakers',
+      'Detecting overlapping speech and silence regions in multi-microphone rooms',
+      'Pairing with Whisper Large v3 Turbo or Parakeet TDT in WhisperX-style pipelines',
+    ],
+    tradeOffs: [
+      'Requires accepting the free Hugging Face model gate to download weights',
+      'Does not transcribe text itself; always pair with an STT model',
+    ],
+    article: {
+      overview: [
+        'pyannote Speaker Diarization community-1 is the standard companion model for open-weights transcription stacks. It identifies speaker boundaries and clusters embeddings across long recordings so downstream LLM summaries can attribute action items accurately.',
+      ],
+      benchmarksAndPositioning: [
+        'Leads open diarization accuracy in WhisperX and local meeting-note tools while consuming less than 1 GB of VRAM.',
+      ],
+      deploymentNotes: [
+        'Run on the same GPU as faster-whisper with sequential execution, or keep it pinned in under 1 GB VRAM for real-time batch queues.',
+      ],
+    },
+    tags: ['audio', 'diarization', 'stt', 'meeting-notes', 'tiny', 'pyannote'],
+    relatedSlugs: ['whisper-large-v3-turbo', 'whisper-large-v3', 'nvidia-parakeet-tdt', 'cohere-transcribe-2-0'],
+    popularity: 15,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Pipeline card & weights', url: 'https://huggingface.co/pyannote/speaker-diarization-community-1' },
+    ],
+  },
+  // ---------------------------------------------------------------------------
+  // Music & SFX (late-2026 expansion)
+  // ---------------------------------------------------------------------------
+  {
+    slug: 'ace-music-v1-flash',
+    name: 'ACE-Music V1 Flash',
+    subtitle: 'Distilled fast-sampling music generation model producing full vocal and instrumental tracks in seconds',
+    publisher: 'ACE Studio',
+    family: 'ACE-Music',
+    releaseDate: '2026-05',
+    modality: 'audio',
+    architecture: 'dit',
+    architectureDetail: 'Distilled linear-DiT music flow model with lyric encoder and high-compression stereo audio VAE',
+    totalParamsB: 3.5,
+    activeParamsB: 3.5,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial music creation and redistribution under Apache-2.0.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'ACE-Music/ACE-Music-V1-Flash',
+      comfyuiNotes: 'Use ACE-Step / ACE-Music flow nodes with fewer sampling steps (8–12) for rapid song iteration on 12 GB+ GPUs.',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 11.5,
+        diskGb: 7.2,
+        qualityNote: 'Full fidelity with crisp stereo vocals; comfortable on 16 GB+ GPUs.',
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 6.8,
+        diskGb: 3.8,
+        qualityNote: 'Recommended FP8 tier for fast song drafting on 8–12 GB GPUs.',
+        recommended: true,
+      },
+    ],
+    summary:
+      'Apache-2.0 distilled music generator delivering rapid vocal and instrumental full-song sketches on consumer GPUs.',
+    goodFor: [
+      'Rapid genre, chord, and vocal melody brainstorming in seconds',
+      'Royalty-free background tracks for indie games, videos, and streams',
+      'Iterative ComfyUI music workflows on 12 GB GPUs',
+    ],
+    tradeOffs: [
+      'Slightly softer mix transients than full multi-step ACE-Step 3.5B or closed platforms',
+      'Complex lyric timing still benefits from section markers and post-mastering',
+    ],
+    article: {
+      overview: [
+        'ACE-Music V1 Flash distills the ACE-Step music architecture for far fewer sampling steps, letting creators audition multiple song seeds quickly before polishing a final arrangement.',
+      ],
+      benchmarksAndPositioning: [
+        'Trades a tiny margin of top-end vocal sheen for much faster turnaround than undistilled 3.5B–4.6B song models.',
+      ],
+      deploymentNotes: [
+        'Start in FP8 at 8–12 steps to scout hooks, then apply light EQ and limiting in a DAW for release loudness.',
+      ],
+    },
+    tags: ['audio', 'music', 'music-generation', 'apache-2.0', 'dit', 'comfyui', 'fast'],
+    relatedSlugs: ['ace-step-3-5b', 'stable-audio-3-medium', 'yue2-4-6b'],
+    popularity: 26,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/ACE-Music/ACE-Music-V1-Flash' },
+    ],
+  },
+  {
+    slug: 'stable-audio-3-medium',
+    name: 'Stable Audio 3 Medium',
+    subtitle: 'Stability AI’s stereo music, stem, and sound-effects generator for clean instrumental and SFX production',
+    publisher: 'Stability AI',
+    family: 'Stable Audio',
+    releaseDate: '2026-04',
+    modality: 'audio',
+    architecture: 'dit',
+    architectureDetail: 'Latent Diffusion Transformer with timing embeddings and 44.1 kHz stereo autoencoder',
+    totalParamsB: 1.5,
+    activeParamsB: 1.5,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Stability AI Community License',
+    licenseCategory: 'community',
+    commercialUse: 'Free for commercial use below Stability AI’s annual revenue threshold; registration required.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'stabilityai/stable-audio-3-medium',
+      comfyuiNotes: 'Native ComfyUI Stable Audio nodes support prompt + duration conditioning at 44.1 kHz stereo.',
+    },
+    quants: [
+      {
+        format: 'FP16',
+        bitsPerWeight: 16,
+        vramGb: 6.2,
+        diskGb: 3.1,
+        qualityNote: 'Full 44.1 kHz stereo precision; fits 8 GB GPUs comfortably.',
+        recommended: true,
+      },
+      {
+        format: 'FP8',
+        bitsPerWeight: 8,
+        vramGb: 3.8,
+        diskGb: 1.7,
+        qualityNote: 'Lower VRAM tier for 6 GB cards and rapid SFX batching.',
+      },
+    ],
+    summary:
+      '1.5B stereo diffusion model tuned for crisp instrumental beds, drum loops, and sound effects with explicit duration control.',
+    goodFor: [
+      'Game sound effects, foley, ambient beds, and seamless instrumental loops',
+      'Exact-length stereo cues driven by prompt + seconds conditioning',
+      '8 GB consumer GPUs using native ComfyUI Stable Audio workflows',
+    ],
+    tradeOffs: [
+      'Instrumental/SFX specialist rather than full lyric-conditioned vocal songs',
+      'Community revenue threshold applies for larger studios',
+    ],
+    article: {
+      overview: [
+        'Stable Audio 3 Medium sharpens Stability AI’s stereo diffusion line for sound designers and musicians who want reliable instrumental textures and sound effects rather than pop vocals.',
+      ],
+      benchmarksAndPositioning: [
+        'Complements ACE-Step and YuE2: use Stable Audio for crisp foley and stems, and ACE-Step/YuE2 for vocal songs.',
+      ],
+      deploymentNotes: [
+        'Specify BPM, key, and instruments directly in the prompt and match clip duration to musical bar lengths for clean looping.',
+      ],
+    },
+    tags: ['audio', 'music', 'sfx', 'stereo', 'dit', 'comfyui', 'community-license'],
+    relatedSlugs: ['ace-step-3-5b', 'ace-music-v1-flash', 'yue2-4-6b'],
+    popularity: 24,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/stabilityai/stable-audio-3-medium' },
+    ],
+  },
+  {
+    slug: 'yue2-4-6b',
+    name: 'YuE2 4.6B',
+    subtitle: 'Long-form dual-track vocal-and-accompaniment song generator delivering rich musical arrangements',
+    publisher: 'Open Music Community',
+    family: 'YuE',
+    releaseDate: '2026-07',
+    modality: 'audio',
+    architecture: 'hybrid',
+    architectureDetail: '4.6B autoregressive music language model emitting separated vocal and instrumental codec streams',
+    totalParamsB: 4.6,
+    activeParamsB: 4.6,
+    contextLength: 0,
+    defaultContextLength: 0,
+    kvCacheGbPer8k: 0,
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Permitted for commercial use and fine-tuning under Apache-2.0.',
+    runtimes: ['comfyui'],
+    runtimeSpec: {
+      hfRepo: 'goldhub/YuE2-RS-FTW-4.6B',
+      customCli:
+        'python -c "print(\'Load goldhub/YuE2-RS-FTW-4.6B on a 16–24 GB CUDA GPU for long-form vocal + backing generation\')"',
+    },
+    quants: [
+      {
+        format: 'BF16',
+        bitsPerWeight: 16,
+        vramGb: 14.5,
+        diskGb: 9.4,
+        qualityNote: 'Reference dual-track fidelity for 16–24 GB GPUs.',
+      },
+      {
+        format: 'Q8_0',
+        bitsPerWeight: 8.5,
+        vramGb: 8.8,
+        diskGb: 5.2,
+        qualityNote: 'Balanced 12 GB GPU tier preserving lyric adherence and harmony.',
+        recommended: true,
+      },
+    ],
+    summary:
+      'Apache-2.0 4.6B music generator producing structured multi-minute songs with expressive vocals and dense instrumentation.',
+    goodFor: [
+      'Full lyric-to-song generation with strong verse-chorus structure',
+      'Producers wanting separated vocal and backing tracks for remixing',
+      'Local 16–24 GB workstations seeking Apache-2.0 song generation',
+    ],
+    tradeOffs: [
+      'Slower autoregressive generation than linear-DiT models like ACE-Music V1 Flash',
+      'Needs 12 GB+ VRAM even with 8-bit quantization',
+    ],
+    article: {
+      overview: [
+        'YuE2 4.6B advances the open YuE lineage with improved vocal phrasing, cleaner drum mixes, and stronger adherence to multi-section lyric sheets.',
+      ],
+      benchmarksAndPositioning: [
+        'Produces richer long-form arrangements than ACE-Music V1 Flash at the expense of slower generation time and higher memory requirements.',
+      ],
+      deploymentNotes: [
+        'Generate 1–2 verse/chorus sections at a time with explicit section tags. Export vocals and backing separately when available for clean mixing.',
+      ],
+    },
+    tags: ['audio', 'music', 'music-generation', 'vocals', 'lyrics', 'apache-2.0', 'full-song'],
+    relatedSlugs: ['ace-step-3-5b', 'ace-music-v1-flash', 'stable-audio-3-medium'],
+    popularity: 28,
+    sourceCitations: [
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B' },
+    ],
   },
 ];
