@@ -235,27 +235,27 @@ export function HardwarePage() {
           </div>
           <dl className="relative z-10 m-0 grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[#161512]/70">
             {[
-              [formatGb(addressableHeadroom), 'Addressable headroom'],
-              [formatGb(usableVram), hardware.backend === 'cpu' ? 'CPU inference pool' : 'Usable GPU pool'],
-              [`${hardware.memoryBandwidthGBs} GB/s`, 'Memory bandwidth'],
+              [formatGb(addressableHeadroom), 'Total headroom'],
+              [formatGb(usableVram), hardware.backend === 'cpu' ? 'CPU pool' : 'Usable GPU'],
+              [`${hardware.memoryBandwidthGBs} GB/s`, 'Bandwidth'],
             ].map(([value, label], index) => (
               <div key={label} className={`min-w-0 px-3 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? 'border-l border-[var(--border-hairline)]' : ''}`}>
                 <dd className="m-0 truncate font-mono text-base font-semibold tabular-nums text-[var(--text-primary)] sm:text-xl">{value}</dd>
-                <dt className="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--text-muted)] sm:text-[10px]">{label}</dt>
+                <dt className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-[var(--text-muted)] sm:text-[10px]">{label}</dt>
               </div>
             ))}
           </dl>
         </header>
 
-        {/* Detection Result Banner (when triggered) */}
-        {detectionResult ? (
+        {/* Detection Result Banner (only shown when matching active profile or before manual override) */}
+        {detectionResult && detectionResult.profile.id === hardware.id ? (
           <section className="editorial-card rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex items-start gap-2.5 text-xs">
               <Info size={15} className="mt-0.5 shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
               <div className="space-y-1">
-                <p className="m-0 font-semibold text-[var(--text-primary)]">
-                  Detected: {detectionResult.profile.name}{' '}
-                  <span className="ml-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                <p className="m-0 flex flex-wrap items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                  <span>Detected: {detectionResult.profile.name}</span>
+                  <span className="inline-block whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--text-muted)]">
                     {detectionResult.confidence} confidence
                   </span>
                 </p>

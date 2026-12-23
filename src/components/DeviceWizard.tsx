@@ -12,6 +12,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import type { HostOS } from '../types/hardware';
+import { ALL_MODELS } from '../data/models';
 import { useWiki } from '../context/WikiContext';
 import { getPresetById } from '../lib/hardwarePresets';
 import {
@@ -435,7 +436,7 @@ export function DeviceWizard() {
         ))}
       </dl>
       <p className="m-0 px-3.5 py-2 text-[11px] text-[var(--text-secondary)]">
-        54 models &amp; 5 stacks calibrated to your machine.
+        {ALL_MODELS.length} models &amp; 5 stacks calibrated to your machine.
       </p>
     </div>
   ) : null;
