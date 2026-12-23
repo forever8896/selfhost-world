@@ -81,9 +81,21 @@ async function run() {
       { hash: '#/glossary', name: 'glossary-desktop-light' },
     ];
 
+    const waitForRouteReady = async () => {
+      await page.waitForFunction(
+        () => {
+          const main = document.querySelector('main');
+          const txt = (main?.textContent || '').trim();
+          return txt.length > 40 && txt !== 'Loading…';
+        },
+        { timeout: 10000 }
+      );
+      await page.waitForTimeout(200);
+    };
+
     for (const r of routes) {
       await page.goto(`${BASE_URL}/${r.hash}`, { waitUntil: 'networkidle' });
-      await page.waitForTimeout(300);
+      await waitForRouteReady();
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -102,9 +114,9 @@ async function run() {
 
     // Verify 404 route handles gracefully
     await page.goto(`${BASE_URL}/#/model/does-not-exist-xyz`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(200);
+    await waitForRouteReady();
     const notFoundText = await page.evaluate(() => document.body.innerText.toLowerCase());
-    if (!notFoundText.includes('not found') && !notFoundText.includes('no article')) {
+    if (!notFoundText.includes('not found') && !notFoundText.includes('no entry')) {
       throw new Error('Unknown model route did not display a clean not-found message');
     }
 
@@ -252,6 +264,8 @@ async function run() {
         'Task 01 check failed: shared URL hydration did not open Stack Cart with Qwen3 8B and LM Studio selected'
       );
     }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
 
     // Verify strict 0px mobile overflow after selecting the longest hardware preset (2× RTX 3090 · 48 GB)
     await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });

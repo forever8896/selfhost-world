@@ -11,6 +11,7 @@ import { SearchModal } from './components/SearchModal';
 import { StackCartDrawer } from './components/StackCartDrawer';
 import { ConciergeWidget } from './components/ConciergeWidget';
 import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { ToastBanner } from './components/ToastBanner';
 
 const LibraryPage = lazy(() => import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })));
@@ -22,7 +23,6 @@ const GuidesPage = lazy(() => import('./pages/GuidesPage').then((m) => ({ defaul
 const GuideArticlePage = lazy(() => import('./pages/GuideArticlePage').then((m) => ({ default: m.GuideArticlePage })));
 const GlossaryPage = lazy(() => import('./pages/GlossaryPage').then((m) => ({ default: m.GlossaryPage })));
 const InterfaceBuilderPage = lazy(() => import('./pages/InterfaceBuilderPage').then((m) => ({ default: m.InterfaceBuilderPage })));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 interface ParsedRoute {
   path: string;
