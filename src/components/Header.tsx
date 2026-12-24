@@ -74,6 +74,9 @@ export function Header({ currentPath }: HeaderProps) {
 
   const showCompareInDesktop = compareSlugs.length > 0 || currentPath === '/compare';
   const devicePillLabel = FRIENDLY_HEADER_NAMES[hardware.id] ?? hardware.shortName;
+  const mobileDevicePillLabel =
+    FRIENDLY_HEADER_NAMES[hardware.id] ??
+    hardware.shortName.split('·')[0].trim();
   const cartCount = cartModelSlugs.length;
 
   return (
@@ -185,7 +188,7 @@ export function Header({ currentPath }: HeaderProps) {
             </span>
           </button>
 
-          {/* Active Device Pill — math checked <= 390px across all 22 presets */}
+          {/* Active Device Pill — math checked <= 390px across all presets & exact probes */}
           <button
             type="button"
             onClick={() => setHardwareModalOpen(true)}
@@ -197,7 +200,8 @@ export function Header({ currentPath }: HeaderProps) {
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
               aria-hidden="true"
             />
-            <span className="truncate text-[10.5px] sm:text-xs">{devicePillLabel}</span>
+            <span className="truncate text-[10.5px] sm:hidden">{mobileDevicePillLabel}</span>
+            <span className="hidden truncate text-xs sm:inline">{devicePillLabel}</span>
           </button>
 
           {/* Theme Toggle */}
