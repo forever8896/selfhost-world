@@ -151,7 +151,7 @@ function RouterView() {
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-6xl px-6 py-16 text-xs font-mono text-[var(--text-muted)]">
+            <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 lg:px-8 text-xs font-mono text-[var(--text-muted)]">
               Loading…
             </div>
           }

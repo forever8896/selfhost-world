@@ -82,11 +82,12 @@ async function run() {
     ];
 
     const waitForRouteReady = async () => {
+      await page.waitForTimeout(100);
       await page.waitForFunction(
         () => {
           const main = document.querySelector('main');
           const txt = (main?.textContent || '').trim();
-          return txt.length > 40 && txt !== 'Loading…';
+          return Boolean(main?.querySelector('h1')) && txt.length > 40 && !txt.startsWith('Loading');
         },
         { timeout: 10000 }
       );
