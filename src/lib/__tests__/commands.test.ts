@@ -123,7 +123,12 @@ describe('generateRuntimeRecipes — coverage across every runtime & OS', () => 
     expect(findRecipe(cudaRecipes, 'mlx').badge).toBe('macOS Only');
 
     const rocmRecipes = generateRuntimeRecipes(model, q4, amd7900);
-    expect(findRecipe(rocmRecipes, 'ollama').runCmd).toContain('HSA_OVERRIDE_GFX_VERSION=11.0.0');
+    // HSA_OVERRIDE_GFX_VERSION is only offered as a commented, card-specific hint, never forced
+    const rocmRun = findRecipe(rocmRecipes, 'ollama').runCmd;
+    expect(rocmRun.split('\n')[0]).toBe('ollama run test-llm:8b');
+    for (const line of rocmRun.split('\n').filter((l) => l.includes('HSA_OVERRIDE_GFX_VERSION'))) {
+      expect(line.startsWith('#')).toBe(true);
+    }
     expect(findRecipe(rocmRecipes, 'llamacpp').installCmd).toContain('-DGGML_HIP=ON');
     expect(findRecipe(rocmRecipes, 'vllm').installCmd).toContain('wheels.vllm.ai/rocm');
 
@@ -275,8 +280,11 @@ describe('generateRuntimeRecipes — coverage across every runtime & OS', () => 
     const recipes = generateRuntimeRecipes(embedModel, embedModel.quants[0], rtx4090);
     expect(findRecipe(recipes, 'ollama').runCmd).toContain('/api/embed');
     expect(findRecipe(recipes, 'ollama').runCmd).toContain('bge-m3:latest');
-    expect(findRecipe(recipes, 'openwebui').runCmd).toContain('docker run');
-    expect(findRecipe(recipes, 'openwebui').runCmd).toContain('ghcr.io/open-webui/open-webui:main');
+    expect(findRecipe(recipes, 'openwebui').runCmd).not.toContain('docker run');
+    expect(findRecipe(recipes, 'openwebui').runCmd).toContain(
+      'uvx --python 3.11 open-webui serve --host 127.0.0.1 --port 8080'
+    );
+    expect(findRecipe(recipes, 'openwebui').installCmd).not.toContain('3000');
   });
 
   it('falls back to customCli when runtimes array is empty', () => {
@@ -293,5 +301,94 @@ describe('generateRuntimeRecipes — coverage across every runtime & OS', () => 
     expect(recipes).toHaveLength(1);
     expect(recipes[0].label).toBe('Python / CLI');
     expect(recipes[0].runCmd).toContain('KPipeline');
+  });
+
+  it('never fabricates :latest Ollama tags or unverified mlx-community repos', () => {
+    const noTags = makeModel({
+      slug: 'no-tags-7b',
+      runtimeSpec: { hfRepo: 'Org/No-Tags-7B' },
+      quants: [{ format: 'Q4_K_M', bitsPerWeight: 4.85, vramGb: 5, diskGb: 5, qualityNote: 'x', recommended: true }],
+    });
+    const recipes = generateRuntimeRecipes(noTags, noTags.quants[0], mac16);
+    const all = recipes.map((r) => `${r.installCmd}\n${r.runCmd}`).join('\n');
+    expect(recipes.find((r) => r.runtime === 'ollama')).toBeUndefined();
+    expect(recipes.find((r) => r.runtime === 'mlx')).toBeUndefined();
+    expect(recipes.find((r) => r.runtime === 'llamacpp')).toBeUndefined();
+    expect(all).not.toContain(':latest');
+    expect(all).not.toContain('mlx-community/no-tags-7b');
+    expect(all).not.toContain('ollama pull no-tags-7b');
+  });
+
+  it('emits working llama.cpp, vLLM, SGLang, ComfyUI and LM Studio commands bound to loopback', () => {
+    const cuda = generateRuntimeRecipes(model, q4, rtx4090);
+    const llama = findRecipe(cuda, 'llamacpp');
+    expect(llama.installCmd).toContain('git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp && cmake -B build');
+    expect(llama.runCmd.startsWith('./build/bin/llama-server')).toBe(true);
+    expect(llama.runCmd).toContain('-fa on');
+    expect(llama.runCmd).not.toMatch(/-fa(?! on)/);
+    expect(findRecipe(generateRuntimeRecipes(model, q4, mac16), 'llamacpp').runCmd.startsWith('llama-server')).toBe(true);
+
+    const vllm = findRecipe(cuda, 'vllm');
+    expect(vllm.runCmd.startsWith('.venv/bin/vllm serve')).toBe(true);
+    expect(vllm.runCmd).toContain('--host 127.0.0.1');
+    const sglang = findRecipe(cuda, 'sglang');
+    expect(sglang.runCmd.startsWith('.venv/bin/python3 -m sglang.launch_server')).toBe(true);
+    expect(sglang.runCmd).toContain('--host 127.0.0.1');
+    const comfy = findRecipe(cuda, 'comfyui');
+    expect(comfy.runCmd).toContain('.venv/bin/python main.py --listen 127.0.0.1');
+    expect(comfy.installCmd).toContain('uv pip install --python .venv torch');
+    const lms = findRecipe(cuda, 'lmstudio');
+    expect(lms.runCmd).toContain('lms get TestOrg/Test-LLM-8B-GGUF@q4_k_m -y');
+    expect(lms.runCmd).not.toContain('lms load');
+    expect(lms.installCmd).not.toContain('# Download from');
+
+    for (const hw of [mac16, rtx4090, amd7900, cpu16, windowsCuda]) {
+      for (const r of generateRuntimeRecipes(model, q4, hw)) {
+        expect(`${r.installCmd}\n${r.runCmd}`, `${hw.id}/${r.runtime}`).not.toContain('0.0.0.0');
+      }
+    }
+  });
+
+  it('uses the qwen3 reasoning parser and drops the removed --enable-reasoning flag for Qwen3 on vLLM', () => {
+    const qwen3 = makeModel({
+      slug: 'qwen3-8b',
+      family: 'Qwen3',
+      runtimeSpec: {
+        ollamaTag: 'qwen3:8b',
+        hfRepo: 'Qwen/Qwen3-8B',
+        vllmExtraFlags: '--enable-reasoning --reasoning-parser deepseek_r1',
+      },
+    });
+    const vllm = findRecipe(generateRuntimeRecipes(qwen3, qwen3.quants[4], rtx4090), 'vllm');
+    expect(vllm.runCmd).toContain('--reasoning-parser qwen3');
+    expect(vllm.runCmd).not.toContain('deepseek_r1');
+    expect(vllm.runCmd).not.toContain('--enable-reasoning');
+  });
+
+  it('serves embedding models with --task embed (vLLM) and --embedding (llama-server), skipping non-GGUF llama.cpp', () => {
+    const embedGguf = makeModel({
+      slug: 'nomic-embed',
+      modality: 'embedding',
+      runtimes: ['llamacpp', 'vllm'],
+      runtimeSpec: { hfRepo: 'nomic-ai/nomic-embed-text-v1.5', hfGgufRepo: 'nomic-ai/nomic-embed-text-v1.5-GGUF' },
+    });
+    const recipes = generateRuntimeRecipes(embedGguf, embedGguf.quants[4], rtx4090, {
+      ...DEFAULT_PAIRING_PREFS,
+      kvCacheQuant: 'q8_0',
+    });
+    expect(findRecipe(recipes, 'llamacpp').runCmd).toContain('--embedding');
+    expect(findRecipe(recipes, 'llamacpp').runCmd).not.toContain('-ctk');
+    expect(findRecipe(recipes, 'vllm').runCmd).toContain('--task embed');
+    expect(findRecipe(recipes, 'vllm').runCmd).not.toContain('--kv-cache-dtype');
+
+    const bgeM3 = makeModel({
+      slug: 'bge-m3',
+      modality: 'embedding',
+      runtimes: ['llamacpp', 'vllm'],
+      runtimeSpec: { hfRepo: 'BAAI/bge-m3' },
+    });
+    const bgeRecipes = generateRuntimeRecipes(bgeM3, bgeM3.quants[0], rtx4090);
+    expect(bgeRecipes.find((r) => r.runtime === 'llamacpp')).toBeUndefined();
+    expect(findRecipe(bgeRecipes, 'vllm').runCmd).toContain('--task embed');
   });
 });

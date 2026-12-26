@@ -10,7 +10,10 @@ export interface InterfaceChoice {
   name: string;
   tagline: string;
   bestFor: string;
+  /** Where the user goes once setup finishes: a loopback URL or an honest app step */
   localUrl: string;
+  /** Plain-English instruction shown after the command finishes */
+  openInstruction: string;
   launchNote: string;
   supportsDocuments: boolean;
   supportsCoding: boolean;
@@ -22,8 +25,9 @@ export const INTERFACE_CHOICES: InterfaceChoice[] = [
     name: 'LM Studio',
     tagline: 'Native desktop app (Mac, Windows, Linux)',
     bestFor: 'Point-and-click simplicity with zero background services to manage.',
-    localUrl: 'http://localhost:1234',
-    launchNote: 'Downloads and loads your models visually and exposes a local OpenAI-compatible API.',
+    localUrl: 'LM Studio Desktop → Chat',
+    openInstruction: 'Open the LM Studio app, go to Chat, and pick one of your downloaded models.',
+    launchNote: 'Installs LM Studio plus its lms CLI and downloads every model in your stack with lms get.',
     supportsDocuments: true,
     supportsCoding: true,
   },
@@ -32,8 +36,9 @@ export const INTERFACE_CHOICES: InterfaceChoice[] = [
     name: 'AnythingLLM',
     tagline: 'Private PDF & folder knowledge workspace',
     bestFor: 'Dropping in PDFs, notes, contracts, and folders for cited offline answers.',
-    localUrl: 'http://localhost:3001',
-    launchNote: 'Desktop app with built-in document chunking and vector search wired to Ollama.',
+    localUrl: 'AnythingLLM Desktop',
+    openInstruction: 'Open the AnythingLLM Desktop app, then Settings → LLM Provider → Ollama (http://127.0.0.1:11434).',
+    launchNote: 'Desktop app with built-in document chunking and vector search, using your local Ollama models.',
     supportsDocuments: true,
     supportsCoding: false,
   },
@@ -42,18 +47,20 @@ export const INTERFACE_CHOICES: InterfaceChoice[] = [
     name: 'Open WebUI',
     tagline: 'ChatGPT-style browser workspace for Ollama',
     bestFor: 'Browser chat with sidebar history, model switching, and file uploads.',
-    localUrl: 'http://localhost:8080',
-    launchNote: 'Starts Open WebUI with Calendar/Automation tool bloat and login wall disabled.',
+    localUrl: 'http://127.0.0.1:8080',
+    openInstruction: 'Open http://127.0.0.1:8080 in your browser (bound to this computer only).',
+    launchNote: 'Starts Open WebUI on 127.0.0.1 only, with Calendar/Automation tool bloat and the login wall disabled.',
     supportsDocuments: true,
     supportsCoding: true,
   },
   {
     id: 'opencode',
     name: 'OpenCode / VS Code',
-    tagline: 'Terminal & editor coding agent',
+    tagline: 'Terminal coding agent wired to local Ollama',
     bestFor: 'Multi-file code edits, repository Q&A, and autocomplete on local repos.',
-    localUrl: 'http://localhost:11434/v1',
-    launchNote: 'Connects OpenCode CLI or Continue.dev directly to your local Ollama server.',
+    localUrl: 'Run opencode in your project folder',
+    openInstruction: 'cd into your project folder and run opencode (it is preconfigured for your local Ollama models).',
+    launchNote: 'Writes ~/.config/opencode/opencode.json so the OpenCode CLI uses your local Ollama models.',
     supportsDocuments: false,
     supportsCoding: true,
   },
@@ -61,9 +68,10 @@ export const INTERFACE_CHOICES: InterfaceChoice[] = [
     id: 'custom-web-ui',
     name: 'Build Your Own Web UI',
     tagline: 'Single-file HTML/JS app + local API',
-    bestFor: 'Shipping your own custom web interface talking to http://localhost:11434/v1.',
-    localUrl: 'http://localhost:5500',
-    launchNote: 'Starts Ollama with CORS enabled and writes a working index.html chat interface you own.',
+    bestFor: 'Shipping your own custom web interface talking to http://127.0.0.1:11434/v1.',
+    localUrl: 'http://127.0.0.1:5500/local-ai.html',
+    openInstruction: 'Open http://127.0.0.1:5500/local-ai.html in your browser (served from ~/my-local-ai on this computer only).',
+    launchNote: 'Starts Ollama and writes a working local-ai.html chat interface you own, served on 127.0.0.1 only.',
     supportsDocuments: false,
     supportsCoding: true,
   },

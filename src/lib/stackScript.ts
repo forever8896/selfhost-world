@@ -4,6 +4,7 @@ import type { GeneratedStackBundle, InterfaceChoiceId } from '../types/cart';
 import { INTERFACE_CHOICES } from '../types/cart';
 import { evaluateModelPairing } from './pairing';
 import { DEFAULT_PAIRING_PREFS } from './hardwarePresets';
+import { buildLocalAiHtml } from './localAiHtml';
 
 export interface StackPresetRecommendation {
   id: string;
@@ -53,7 +54,7 @@ export function getRecommendedStacksForHardware(
     : pickBestFitting(['qwen3-30b-a3b', 'qwen3-8b', 'llama-3-2-3b', 'qwen3-4b']);
   const codingModel = pickBestFitting(['qwen3-coder-30b-a3b', 'qwen2-5-coder-32b', 'devstral-small-24b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b', 'qwen3-4b']);
   const reasoningModel = pickBestFitting(['qwq-32b', 'deepseek-r1-distill-qwen-32b', 'gpt-oss-20b', 'phi-4-reasoning-plus', 'deepseek-r1-distill-qwen-14b', 'qwen3-4b']);
-  const visionModel = pickBestFitting(['qwen2-5-vl-72b', 'internvl3-14b', 'pixtral-12b', 'qwen2-5-vl-7b', 'gemma-3-4b']);
+  const visionModel = pickBestFitting(['qwen2-5-vl-72b', 'qwen2-5-vl-7b', 'gemma-3-12b', 'llama-3-2-11b-vision', 'gemma-3-4b']);
   const imageModel = pickBestFitting(['flux-1-schnell', 'sd-3-5-large', 'sdxl-1-0']);
   const embedModel = pickBestFitting(['qwen3-embedding-8b', 'bge-m3', 'nomic-embed-text-v1-5']);
 
@@ -63,7 +64,7 @@ export function getRecommendedStacksForHardware(
     {
       id: 'everyday-complete',
       name: 'Everyday Private Chat',
-      tagline: 'Fast offline writing, Q&A, and screenshot reading inside LM Studio—zero terminal servers to babysit.',
+      tagline: 'Fast offline writing, Q&A, and screenshot reading inside LM Studio, with every model downloaded for you.',
       interfaceId: 'lm-studio',
       modelSlugs: dedupe([chatModel, visionModel]),
       includes: ['Private Chat', 'Vision & Screenshots', 'Desktop App', 'Zero Cloud Cost'],
@@ -157,22 +158,78 @@ export function getModelWorkspaceRole(
   }
 
   if (interfaceId === 'opencode') {
-    if (isEmbed) return { label: 'Repo search embeddings', wiredInUi: true };
+    if (isEmbed) return { label: 'Available on the Ollama API (OpenCode does not use embeddings)', wiredInUi: false };
     return { label: 'Powers coding agent', wiredInUi: true };
   }
 
   return { label: 'Powers local API chat', wiredInUi: true };
 }
 
+export interface StackBundleOptions {
+  /** Loopback port for the Build-Your-Own Web UI static server (default 5500) */
+  customUiPort?: number;
+  /** Pre-built local-ai.html (e.g. Interface Studio customisations); defaults to buildLocalAiHtml */
+  customUiHtml?: string;
+}
+
+/** Small default chat model pulled when an Ollama interface has nothing pullable in the cart. */
+const FALLBACK_OLLAMA_TAG = 'llama3.2:3b';
+/** Small default GGUF fetched when an LM Studio cart has nothing LM Studio can download. */
+const FALLBACK_LMS_REPO = 'bartowski/Llama-3.2-3B-Instruct-GGUF';
+
+/** PowerShell: reload PATH after winget so freshly installed tools resolve in this session. */
+const PS_REFRESH_PATH =
+  '$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User"); $env:Path = "$env:LOCALAPPDATA\\Programs\\Ollama;$env:USERPROFILE\\.local\\bin;$env:Path"';
+const WINGET_FLAGS = '--accept-source-agreements --accept-package-agreements';
+
+function isSttModel(m: ModelEntry): boolean {
+  return m.slug.startsWith('whisper') || m.slug.includes('parakeet') || m.slug.includes('moonshine');
+}
+
+function isLmsGettable(m: ModelEntry): boolean {
+  if (m.modality === 'image' || m.modality === 'video' || m.modality === 'audio') return false;
+  if (!m.runtimes.includes('lmstudio')) return false;
+  return Boolean(m.runtimeSpec.hfGgufRepo || m.runtimeSpec.hfRepo);
+}
+
+function lmsRepoOf(m: ModelEntry): string {
+  return m.runtimeSpec.hfGgufRepo || m.runtimeSpec.hfRepo;
+}
+
+/** ASCII-only, quote-free label safe inside single-quoted shell / PowerShell strings. */
+function shellSafeLabel(s: string): string {
+  return s.replace(/[^A-Za-z0-9 ._()+-]/g, '').trim() || 'Local model';
+}
+
+/** Ollama model name for a context-extended copy of a tag (e.g. qwen3:8b -> qwen3-8b-ctx32k). */
+function ctxVariantName(tag: string, ctx: number): string {
+  return `${tag.replace(/[:/]/g, '-')}-ctx${Math.round(ctx / 1024)}k`;
+}
+
+/** UTF-8 safe base64 that works in browsers and Node without Buffer. */
+function toBase64Utf8(s: string): string {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
 export function generateStackBundle(
   models: ModelEntry[],
   interfaceId: InterfaceChoiceId,
   hw: HardwareProfile,
-  prefs: PairingPreferences = DEFAULT_PAIRING_PREFS
+  prefs: PairingPreferences = DEFAULT_PAIRING_PREFS,
+  opts: StackBundleOptions = {}
 ): GeneratedStackBundle {
   const iface = INTERFACE_CHOICES.find((c) => c.id === interfaceId) ?? INTERFACE_CHOICES[0];
   const isWindows = hw.os === 'windows';
   const isMac = hw.os === 'macos';
+  const port =
+    opts.customUiPort && Number.isInteger(opts.customUiPort) && opts.customUiPort > 0 && opts.customUiPort < 65536
+      ? opts.customUiPort
+      : 5500;
 
   const evals = models.map((m) => ({
     model: m,
@@ -206,41 +263,92 @@ export function generateStackBundle(
       ? 'Fits your computer (run one large model at a time)'
       : 'One or more models exceed your computer memory — swap for a lighter tier';
 
-  // Partition models into Ollama-pullable vs Python/ComfyUI audio/image extras
-  const ollamaModels = evals
-    .map((e) => ({ model: e.model, tag: getOllamaTag(e.model) }))
+  // Partition models into Ollama-pullable vs companion-app extras
+  const ollamaModels = models
+    .map((m) => ({ model: m, tag: getOllamaTag(m) }))
     .filter((x): x is { model: ModelEntry; tag: string } => Boolean(x.tag));
+  const ollamaChatModels = ollamaModels.filter((x) => x.model.modality !== 'embedding');
 
-  const hasWhisper = models.some(
-    (m) => m.slug.startsWith('whisper') || m.slug.includes('parakeet') || m.slug.includes('moonshine')
-  );
-  const hasTts = models.some(
-    (m) => m.modality === 'audio' && !m.slug.startsWith('whisper') && !m.slug.includes('parakeet') && !m.slug.includes('moonshine')
-  );
+  const hasWhisper = models.some(isSttModel);
+  const hasTts = models.some((m) => m.modality === 'audio' && !isSttModel(m));
   const hasDiffusion = models.some((m) => m.modality === 'image' || m.modality === 'video');
 
-  const primaryChatTag =
-    ollamaModels.find((x) => x.model.modality !== 'embedding')?.tag ??
-    ollamaModels[0]?.tag ??
-    'llama3.2:3b';
+  const usesOllama = interfaceId !== 'lm-studio';
+  const pullTags = ollamaModels.map((x) => x.tag);
+  const needsFallbackPull = usesOllama && ollamaChatModels.length === 0;
+  if (needsFallbackPull && !pullTags.includes(FALLBACK_OLLAMA_TAG)) pullTags.push(FALLBACK_OLLAMA_TAG);
 
-  const ollamaInstall = isMac
-    ? '{ command -v ollama >/dev/null || brew install ollama; }'
-    : isWindows
-    ? 'if (!(Get-Command ollama -ErrorAction SilentlyContinue)) { winget install -e --id Ollama.Ollama }'
-    : '{ command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh; }';
+  const primaryChatTag = ollamaChatModels[0]?.tag ?? ollamaModels[0]?.tag ?? FALLBACK_OLLAMA_TAG;
 
-  const ollamaStart = isWindows
-    ? '$env:OLLAMA_CONTEXT_LENGTH="8192"; Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2'
-    : '{ ollama list >/dev/null 2>&1 || { OLLAMA_CONTEXT_LENGTH=8192 ollama serve >/dev/null 2>&1 & sleep 2; }; }';
+  const scriptFilename = isWindows ? 'setup-my-local-ai.ps1' : 'setup-my-local-ai.sh';
+  const customUiUrl = `http://127.0.0.1:${port}/local-ai.html`;
+  const interfaceTarget = interfaceId === 'custom-web-ui' ? customUiUrl : iface.localUrl;
 
-  const pullLines = ollamaModels.map((x) => `ollama pull ${x.tag}`);
+  const customUiStarterHtml =
+    opts.customUiHtml ??
+    buildLocalAiHtml({
+      title: 'My Local AI',
+      models:
+        ollamaChatModels.length > 0
+          ? ollamaChatModels.map((x) => ({ name: x.model.name, tag: x.tag }))
+          : [{ name: 'Llama 3.2 3B', tag: FALLBACK_OLLAMA_TAG }],
+    });
 
-  const needsUv = interfaceId === 'open-webui';
-  const uvBootstrap = isWindows
-    ? 'if (!(Get-Command uv -ErrorAction SilentlyContinue)) { irm https://astral.sh/uv/install.ps1 | iex }; $env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"'
-    : '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; } && export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"';
+  /* -------------------------------------------------------------- */
+  /* Script + one-liner builders                                     */
+  /* -------------------------------------------------------------- */
 
+  const S: string[] = []; // full script body
+  const O: string[] = []; // one-liner parts
+  const both = (...cmds: string[]) => {
+    S.push(...cmds);
+    O.push(...cmds);
+  };
+  const note = (...lines: string[]) => S.push(...lines);
+
+  /** macOS Homebrew guard: clear message instead of a silent `set -e` death. */
+  const brewGuard = (fallbackHint: string) => {
+    const msg = `echo "Homebrew is required for this step. Install it from https://brew.sh or ${fallbackHint}"`;
+    S.push(`command -v brew >/dev/null || { ${msg}; exit 1; }`);
+    // In a pasted one-liner `exit` would close the user's terminal; `false` just stops the && chain.
+    O.push(`{ command -v brew >/dev/null || { ${msg}; false; }; }`);
+  };
+
+  if (isWindows) {
+    both('$ErrorActionPreference = "Stop"');
+  }
+
+  // 1. Ollama engine + model pulls (every interface except LM Studio)
+  if (usesOllama) {
+    note('', '# 1. Ensure the Ollama local engine is installed and running (API on 127.0.0.1:11434)');
+    if (isWindows) {
+      both(
+        `if (!(Get-Command ollama -ErrorAction SilentlyContinue)) { winget install -e --id Ollama.Ollama ${WINGET_FLAGS} }`,
+        PS_REFRESH_PATH,
+        '$env:OLLAMA_CONTEXT_LENGTH = "8192"',
+        'try { Invoke-RestMethod http://127.0.0.1:11434/api/version | Out-Null } catch { Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden }',
+        'for ($i=0; $i -lt 15; $i++) { try { Invoke-RestMethod http://127.0.0.1:11434/api/version | Out-Null; break } catch { Start-Sleep 1 } }'
+      );
+    } else {
+      if (isMac) {
+        const msg = 'echo "Homebrew is required to install Ollama. Install it from https://brew.sh or download Ollama from https://ollama.com/download"';
+        S.push(`command -v ollama >/dev/null || { command -v brew >/dev/null || { ${msg}; exit 1; }; brew install ollama; }`);
+        O.push(`{ command -v ollama >/dev/null || { command -v brew >/dev/null || { ${msg}; false; }; brew install ollama; }; }`);
+      } else {
+        both('{ command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh; }');
+      }
+      both(
+        '{ ollama list >/dev/null 2>&1 || { (OLLAMA_CONTEXT_LENGTH=8192 nohup ollama serve >/dev/null 2>&1 &); for i in $(seq 1 20); do ollama list >/dev/null 2>&1 && break; sleep 1; done; }; }'
+      );
+    }
+    note('', '# 2. Download every model in your stack');
+    if (needsFallbackPull) {
+      note(`# No Ollama-ready chat model in your cart, so a small default (${FALLBACK_OLLAMA_TAG}) is pulled to make the interface usable.`);
+    }
+    both(...pullTags.map((t) => `ollama pull ${t}`));
+  }
+
+  // Companion apps for models the main interface cannot run
   const extraSteps: string[] = [];
   if (hasWhisper) {
     extraSteps.push('# Offline transcription: install Vibe (https://thewh1teagle.github.io/vibe) or Handy for mic dictation');
@@ -251,175 +359,215 @@ export function generateStackBundle(
   if (hasDiffusion) {
     extraSteps.push('# Local image / video generation: install Draw Things (Mac) or ComfyUI (https://www.comfy.org)');
   }
+  if (extraSteps.length > 0) {
+    note('', '# Audio / visual extras in your stack (separate free apps)', ...extraSteps);
+  }
 
-  const scriptFilename = isWindows ? 'setup-my-local-ai.ps1' : 'setup-my-local-ai.sh';
-  let interfaceLaunchOneLine = '';
-  let interfaceLaunchBlock: string[] = [];
+  note('', `# ${usesOllama ? '3' : '1'}. Install and start ${iface.name}`);
 
   if (interfaceId === 'open-webui') {
     const leanTasks = hw.backend === 'cpu' || hw.systemRamGb <= 16;
-    const baseFlags: [string, string][] = [
+    const flags: [string, string][] = [
       ['WEBUI_AUTH', 'false'],
-      ['ENABLE_PERSISTENT_CONFIG', 'false'],
       ['ENABLE_CALENDAR', 'false'],
       ['ENABLE_AUTOMATIONS', 'false'],
       ['ENABLE_NOTES', 'false'],
+      ['OLLAMA_BASE_URL', 'http://127.0.0.1:11434'],
     ];
     if (leanTasks) {
-      baseFlags.push(
+      flags.push(
         ['ENABLE_TITLE_GENERATION', 'false'],
         ['ENABLE_TAGS_GENERATION', 'false'],
         ['ENABLE_FOLLOW_UP_GENERATION', 'false']
       );
     }
-    const openWebUiCmd = isWindows
-      ? `${baseFlags.map(([k, v]) => `$env:${k}="${v}"`).join('; ')}; uvx --python 3.11 open-webui serve --port 8080`
-      : `${baseFlags.map(([k, v]) => `${k}=${v}`).join(' ')} uvx --python 3.11 open-webui serve --port 8080`;
-    interfaceLaunchOneLine = openWebUiCmd;
-    interfaceLaunchBlock = [
-      '# Launch Open WebUI (clean local chat at http://localhost:8080 — no login wall, no injected calendar/automation tools)',
-      openWebUiCmd,
-    ];
+    note('# uv manages Python 3.11 and Open WebUI without touching system pip');
+    if (isWindows) {
+      both(
+        'if (!(Get-Command uv -ErrorAction SilentlyContinue)) { irm https://astral.sh/uv/install.ps1 | iex }',
+        PS_REFRESH_PATH
+      );
+    } else {
+      both(
+        '{ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; }',
+        'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"'
+      );
+    }
+    note(
+      '# First run downloads ~1-2 GB of Python wheels via uvx (later launches start in seconds).',
+      '# Bound to 127.0.0.1 only: login is off because nobody else on your network can reach it.',
+      '# Context length: set it per model in Open WebUI (Workspace > Models > Advanced Params > num_ctx).',
+      `# Then open ${iface.localUrl}`
+    );
+    both(
+      isWindows
+        ? `${flags.map(([k, v]) => `$env:${k}="${v}"`).join('; ')}; uvx --python 3.11 open-webui serve --host 127.0.0.1 --port 8080`
+        : `${flags.map(([k, v]) => `${k}=${v}`).join(' ')} uvx --python 3.11 open-webui serve --host 127.0.0.1 --port 8080`
+    );
   } else if (interfaceId === 'lm-studio') {
-    interfaceLaunchOneLine = isMac
-      ? 'brew install --cask lm-studio && open -a "LM Studio"'
-      : isWindows
-      ? 'winget install -e --id ElementLabs.LMStudio'
-      : 'echo "Download LM Studio from https://lmstudio.ai and load your models visually"';
-    interfaceLaunchBlock = [
-      '# Install and open LM Studio (native desktop app)',
-      isMac
-        ? 'brew install --cask lm-studio && open -a "LM Studio"'
-        : isWindows
-        ? 'winget install -e --id ElementLabs.LMStudio'
-        : '# Download from https://lmstudio.ai',
-      ...ollamaModels.slice(0, 2).map((x) => `# Optional CLI pull: lms get ${x.model.runtimeSpec.hfGgufRepo ?? x.model.runtimeSpec.hfRepo}`),
-    ];
+    const lmsModels = models.filter(isLmsGettable);
+    const repos = Array.from(new Set(lmsModels.map(lmsRepoOf)));
+    if (repos.length === 0) repos.push(FALLBACK_LMS_REPO);
+    if (lmsModels.length === 0) {
+      note(`# No LM Studio-ready model in your cart, so a small default (${FALLBACK_LMS_REPO}) is downloaded.`);
+    }
+    if (isWindows) {
+      both(
+        `if (!(Get-Command lms -ErrorAction SilentlyContinue)) { winget install -e --id ElementLabs.LMStudio ${WINGET_FLAGS} }`,
+        PS_REFRESH_PATH,
+        'if (!(Test-Path "$env:USERPROFILE\\.lmstudio\\bin\\lms.exe")) { irm https://lmstudio.ai/install.ps1 | iex }',
+        'try { & "$env:USERPROFILE\\.lmstudio\\bin\\lms.exe" bootstrap -y | Out-Null } catch { }',
+        '$env:Path = "$env:USERPROFILE\\.lmstudio\\bin;$env:Path"'
+      );
+      note('# Download every model in your stack into LM Studio');
+      both(...repos.map((r) => `lms get ${r} -y`));
+      both(
+        '$lmApp = "$env:LOCALAPPDATA\\Programs\\LM Studio\\LM Studio.exe"; if (Test-Path $lmApp) { Start-Process $lmApp }'
+      );
+    } else {
+      if (isMac) {
+        brewGuard('download LM Studio from https://lmstudio.ai');
+        both('{ [ -d "/Applications/LM Studio.app" ] || brew install --cask lm-studio; }');
+      } else {
+        note('# Official LM Studio CLI + headless engine (lms). Desktop AppImage: https://lmstudio.ai/download/latest/linux/x64');
+      }
+      both(
+        '{ [ -x "$HOME/.lmstudio/bin/lms" ] || curl -fsSL https://lmstudio.ai/install.sh | bash; }',
+        '{ "$HOME/.lmstudio/bin/lms" bootstrap -y >/dev/null 2>&1 || true; }',
+        'export PATH="$HOME/.lmstudio/bin:$PATH"'
+      );
+      note('# Download every model in your stack into LM Studio');
+      both(...repos.map((r) => `lms get ${r} -y`));
+      both(
+        isMac
+          ? 'open -a "LM Studio"'
+          : 'echo "Models ready. Chat in the terminal with: lms chat (or open the LM Studio desktop AppImage from https://lmstudio.ai/download/latest/linux/x64)"'
+      );
+    }
   } else if (interfaceId === 'anythingllm') {
-    interfaceLaunchOneLine = isMac
-      ? 'brew install --cask anythingllm && open -a "AnythingLLM"'
-      : isWindows
-      ? 'winget install -e --id MintplexLabs.AnythingLLM'
-      : 'echo "Download AnythingLLM Desktop from https://anythingllm.com and select Ollama as provider"';
-    interfaceLaunchBlock = [
-      '# Install AnythingLLM Desktop (private PDF & notes workspace)',
-      isMac
-        ? 'brew install --cask anythingllm && open -a "AnythingLLM"'
-        : isWindows
-        ? 'winget install -e --id MintplexLabs.AnythingLLM'
-        : '# Download from https://anythingllm.com',
-      '# In AnythingLLM Settings -> LLM Provider -> choose Ollama (http://localhost:11434)',
-    ];
+    const providerHint = 'In AnythingLLM: Settings > LLM Provider > Ollama (http://127.0.0.1:11434), then pick your model';
+    if (isWindows) {
+      both(`winget install -e --id MintplexLabs.AnythingLLM ${WINGET_FLAGS}`, `Write-Host "${providerHint}"`);
+    } else if (isMac) {
+      brewGuard('download AnythingLLM Desktop from https://anythingllm.com/desktop');
+      both('{ [ -d "/Applications/AnythingLLM.app" ] || brew install --cask anythingllm; }', 'open -a "AnythingLLM"');
+      both(`echo "${providerHint}"`);
+    } else {
+      note('# Official AnythingLLM Desktop installer for Linux (AppImage + app menu entry)');
+      both(
+        '{ [ -f "$HOME/.local/share/applications/anythingllmdesktop.desktop" ] || curl -fsSL https://cdn.anythingllm.com/latest/installer.sh | sh; }',
+        `echo "Open AnythingLLM Desktop from your app menu. ${providerHint}"`
+      );
+    }
   } else if (interfaceId === 'opencode') {
-    interfaceLaunchOneLine = isWindows
-      ? 'if (!(Get-Command opencode -ErrorAction SilentlyContinue)) { npm install -g opencode-ai }; $env:OLLAMA_HOST="http://127.0.0.1:11434"; opencode'
-      : '{ command -v opencode >/dev/null || curl -fsSL https://opencode.ai/install | bash; } && export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH" && OLLAMA_HOST=http://127.0.0.1:11434 opencode';
-    interfaceLaunchBlock = isWindows
-      ? [
-          '# Connect OpenCode terminal coding agent to your local Ollama server',
-          'if (!(Get-Command opencode -ErrorAction SilentlyContinue)) { npm install -g opencode-ai }',
-          '$env:OLLAMA_HOST="http://127.0.0.1:11434"',
-          `# Primary coding model ready: ${primaryChatTag}`,
-          'opencode',
-        ]
-      : [
-          '# Connect OpenCode terminal coding agent to your local Ollama server',
-          '{ command -v opencode >/dev/null || curl -fsSL https://opencode.ai/install | bash; }',
-          'export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"',
-          'export OLLAMA_HOST=http://127.0.0.1:11434',
-          `# Primary coding model ready: ${primaryChatTag}`,
-          'opencode',
-        ];
+    const memGb =
+      hw.unifiedMemory || hw.backend === 'cpu' ? hw.systemRamGb : hw.vramPerGpuGb * Math.max(1, hw.gpuCount);
+    const ctx = memGb >= 24 ? 32768 : 16384;
+    const ocModels = (ollamaChatModels.length > 0
+      ? ollamaChatModels.map((x) => ({ name: x.model.name, tag: x.tag }))
+      : [{ name: 'Llama 3.2 3B', tag: FALLBACK_OLLAMA_TAG }]
+    ).map((m) => ({ ...m, id: ctxVariantName(m.tag, ctx) }));
+    const primaryId = ocModels[0].id;
+    const config = {
+      $schema: 'https://opencode.ai/config.json',
+      provider: {
+        ollama: {
+          npm: '@ai-sdk/openai-compatible',
+          name: 'Ollama (local)',
+          options: { baseURL: 'http://127.0.0.1:11434/v1' },
+          models: Object.fromEntries(
+            ocModels.map((m) => [
+              m.id,
+              { name: `${shellSafeLabel(m.name)} (local, ${Math.round(ctx / 1024)}K)`, limit: { context: ctx, output: 8192 } },
+            ])
+          ),
+        },
+      },
+      model: `ollama/${primaryId}`,
+    };
+    const configJson = JSON.stringify(config);
+
+    if (isWindows) {
+      note('# OpenCode via npm (installs Node.js LTS with winget first if needed)');
+      both(
+        `if (!(Get-Command opencode -ErrorAction SilentlyContinue)) { if (!(Get-Command npm -ErrorAction SilentlyContinue)) { winget install -e --id OpenJS.NodeJS.LTS ${WINGET_FLAGS}; ${PS_REFRESH_PATH} }; npm install -g opencode-ai }`,
+        PS_REFRESH_PATH,
+        '$env:Path = "$env:APPDATA\\npm;$env:Path"',
+        '$oc = "$env:USERPROFILE\\.config\\opencode"; New-Item -ItemType Directory -Force -Path $oc | Out-Null'
+      );
+      note(`# Give each coding model a ${ctx}-token context window (Ollama's default is too small for agents)`);
+      for (const m of ocModels) {
+        both(
+          `[IO.File]::WriteAllText("$oc\\${m.id}.Modelfile", "FROM ${m.tag}\`nPARAMETER num_ctx ${ctx}\`n")`,
+          `ollama create ${m.id} -f "$oc\\${m.id}.Modelfile"`
+        );
+      }
+      note('# Point OpenCode at your local Ollama models (an existing opencode.json is backed up first)');
+      both(
+        'if (Test-Path "$oc\\opencode.json") { Copy-Item "$oc\\opencode.json" "$oc\\opencode.json.bak" -Force }',
+        `[IO.File]::WriteAllText("$oc\\opencode.json", '${configJson}')`,
+        `opencode -m "ollama/${primaryId}"`
+      );
+    } else {
+      both(
+        '{ command -v opencode >/dev/null || curl -fsSL https://opencode.ai/install | bash; }',
+        'export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"',
+        'mkdir -p "$HOME/.config/opencode"'
+      );
+      note(`# Give each coding model a ${ctx}-token context window (Ollama's default is too small for agents)`);
+      for (const m of ocModels) {
+        both(
+          `printf 'FROM %s\\nPARAMETER num_ctx %s\\n' '${m.tag}' '${ctx}' > "$HOME/.config/opencode/${m.id}.Modelfile"`,
+          `ollama create ${m.id} -f "$HOME/.config/opencode/${m.id}.Modelfile"`
+        );
+      }
+      note('# Point OpenCode at your local Ollama models (an existing opencode.json is backed up first)');
+      both(
+        '{ [ ! -f "$HOME/.config/opencode/opencode.json" ] || cp "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/opencode.json.bak"; }',
+        `printf '%s\\n' '${configJson}' > "$HOME/.config/opencode/opencode.json"`,
+        `opencode -m "ollama/${primaryId}"`
+      );
+    }
   } else {
-    interfaceLaunchOneLine = isWindows
-      ? '$env:OLLAMA_ORIGINS="*"; Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden; python -m http.server 5500'
-      : 'OLLAMA_ORIGINS="*" ollama serve >/tmp/ollama.log 2>&1 & python3 -m http.server 5500';
-    interfaceLaunchBlock = isWindows
-      ? [
-          '# Start Ollama with browser CORS enabled + serve your custom local web UI',
-          '$env:OLLAMA_ORIGINS="*"',
-          'Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden',
-          'Start-Sleep -Seconds 2',
-          "@'",
-          buildStarterHtml(primaryChatTag),
-          "'@ | Set-Content -Encoding UTF8 local-ai.html",
-          'Write-Host "Open http://localhost:5500/local-ai.html in your browser"',
-          'python -m http.server 5500',
-        ]
-      : [
-          '# Start Ollama with browser CORS enabled + serve your custom local web UI',
-          'OLLAMA_ORIGINS="*" ollama serve >/tmp/ollama.log 2>&1 &',
-          'sleep 2',
-          'cat <<\'HTML\' > local-ai.html',
-          buildStarterHtml(primaryChatTag),
-          'HTML',
-          'echo "Open http://localhost:5500/local-ai.html in your browser"',
-          'python3 -m http.server 5500',
-        ];
+    // custom-web-ui: write local-ai.html into a dedicated folder and serve ONLY that folder on loopback.
+    const b64 = toBase64Utf8(customUiStarterHtml);
+    if (isWindows) {
+      const dir = '$d = "$HOME\\my-local-ai"; New-Item -ItemType Directory -Force -Path $d | Out-Null';
+      const py = `if (!(Get-Command py -ErrorAction SilentlyContinue)) { winget install -e --id Python.Python.3.12 ${WINGET_FLAGS}; ${PS_REFRESH_PATH} }`;
+      const serve = `py -3 -m http.server ${port} --bind 127.0.0.1 --directory "$d"`;
+      const open = `Write-Host "Open ${customUiUrl} in your browser (Ctrl+C stops the server)"`;
+      S.push(py, dir, "@'", customUiStarterHtml, "'@ | Set-Content -Encoding UTF8 \"$d\\local-ai.html\"", open, serve);
+      O.push(py, dir, `[IO.File]::WriteAllBytes("$d\\local-ai.html", [Convert]::FromBase64String('${b64}'))`, open, serve);
+    } else {
+      const dir = 'mkdir -p "$HOME/my-local-ai"';
+      const serve = `python3 -m http.server ${port} --bind 127.0.0.1 --directory "$HOME/my-local-ai"`;
+      const open = `echo "Open ${customUiUrl} in your browser (Ctrl+C stops the server)"`;
+      S.push(dir, "cat > \"$HOME/my-local-ai/local-ai.html\" <<'HTML'", customUiStarterHtml, 'HTML', open, serve);
+      O.push(dir, `printf '%s' '${b64}' | base64 --decode > "$HOME/my-local-ai/local-ai.html"`, open, serve);
+    }
   }
 
-  const oneLineParts: string[] = [];
-  if (ollamaModels.length > 0 && interfaceId !== 'lm-studio') {
-    oneLineParts.push(ollamaInstall);
-    oneLineParts.push(ollamaStart);
-    oneLineParts.push(...pullLines);
-  }
-  if (needsUv) oneLineParts.push(uvBootstrap);
-  if (interfaceLaunchOneLine) oneLineParts.push(interfaceLaunchOneLine);
-
-  const joiner = isWindows ? '; ' : ' && ';
-  const oneLineCommand =
-    oneLineParts.length > 0
-      ? oneLineParts.join(joiner)
-      : 'ollama run llama3.2:3b';
-
-  const scriptHeader = isWindows
+  const header = isWindows
     ? [
         '# OpenWeights Local AI Stack Installer (Windows PowerShell)',
+        `# Run with: powershell -ExecutionPolicy Bypass -File .\\${scriptFilename}`,
         `# Target Device: ${hw.name}`,
-        `# Interface: ${iface.name} (${iface.localUrl})`,
-        '',
+        `# Interface: ${iface.name} (${interfaceTarget})`,
       ]
     : [
         '#!/usr/bin/env bash',
         'set -euo pipefail',
         '# OpenWeights Local AI Stack Installer',
+        `# Run with: bash ${scriptFilename}`,
         `# Target Device: ${hw.name}`,
-        `# Interface: ${iface.name} (${iface.localUrl})`,
-        '',
+        `# Interface: ${iface.name} (${interfaceTarget})`,
       ];
 
-  const scriptLines = [
-    ...scriptHeader,
-    ...(ollamaModels.length > 0 && interfaceId !== 'lm-studio'
-      ? [
-          '# 1. Ensure Ollama local engine is installed and running',
-          ollamaInstall,
-          ollamaStart,
-          '',
-          '# 2. Download every model in your stack',
-          ...pullLines,
-          '',
-        ]
-      : []),
-    ...(needsUv
-      ? [
-          '# Ensure uv is installed (manages Python 3.11 & packages without system pip)',
-          uvBootstrap,
-          '',
-        ]
-      : []),
-    ...(extraSteps.length > 0
-      ? ['# Audio / Visual extras in your stack', ...extraSteps, '']
-      : []),
-    '# 3. Start your interaction interface',
-    ...interfaceLaunchBlock,
-    '',
-  ];
+  const downloadScript = [...header, ...S, ''].join('\n');
+  const oneLineCommand = isWindows ? O.join('; ') : O.join(' && ');
 
-  const customUiStarterHtml = buildStarterHtml(primaryChatTag);
   const apiSnippet = `// Talk directly to your local stack (OpenAI-compatible, $0, 100% offline)
-const res = await fetch("http://localhost:11434/v1/chat/completions", {
+const res = await fetch("http://127.0.0.1:11434/v1/chat/completions", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
@@ -427,14 +575,16 @@ const res = await fetch("http://localhost:11434/v1/chat/completions", {
     messages: [{ role: "user", content: "Explain quantum tunneling simply." }],
   }),
 });
+if (!res.ok) throw new Error("Ollama returned HTTP " + res.status);
 const data = await res.json();
 console.log(data.choices[0].message.content);`;
 
   return {
     oneLineCommand,
-    downloadScript: scriptLines.join('\n'),
+    downloadScript,
     scriptFilename,
-    openTarget: iface.localUrl,
+    // Callers append "/local-ai.html" for the custom UI, so expose the server root there.
+    openTarget: interfaceId === 'custom-web-ui' ? `http://127.0.0.1:${port}` : iface.localUrl,
     totalDownloadGb,
     peakMemoryGb,
     verdictLabel,
@@ -442,49 +592,6 @@ console.log(data.choices[0].message.content);`;
     customUiStarterHtml,
     apiSnippet,
   };
-}
-
-function buildStarterHtml(defaultModel: string): string {
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>My Local AI</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; background: #fafafa; color: #111; }
-    #log { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-    .msg { padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #e5e5e5; white-space: pre-wrap; }
-    .user { background: #111; color: #fff; align-self: flex-end; }
-    form { display: flex; gap: 8px; }
-    input { flex: 1; padding: 10px 14px; border-radius: 999px; border: 1px solid #d4d4d8; font-size: 15px; }
-    button { padding: 10px 18px; border-radius: 999px; border: 0; background: #111; color: #fff; font-weight: 600; cursor: pointer; }
-  </style>
-</head>
-<body>
-  <h1>My Local AI (${defaultModel})</h1>
-  <div id="log"></div>
-  <form id="f"><input id="q" placeholder="Ask your local model anything..." autocomplete="off" /><button>Send</button></form>
-  <script>
-    const log = document.getElementById("log"), q = document.getElementById("q"), history = [];
-    document.getElementById("f").onsubmit = async (e) => {
-      e.preventDefault();
-      const text = q.value.trim(); if (!text) return; q.value = "";
-      history.push({ role: "user", content: text });
-      log.innerHTML += '<div class="msg user">' + text.replace(/</g, "&lt;") + '</div>';
-      const bot = document.createElement("div"); bot.className = "msg"; bot.textContent = "Thinking locally..."; log.appendChild(bot);
-      const r = await fetch("http://localhost:11434/v1/chat/completions", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "${defaultModel}", messages: history })
-      });
-      const d = await r.json();
-      const reply = d.choices?.[0]?.message?.content || "Check that Ollama is running with OLLAMA_ORIGINS=*";
-      history.push({ role: "assistant", content: reply });
-      bot.textContent = reply;
-    };
-  </script>
-</body>
-</html>`;
 }
 
 export type CompanionAppInfo = { name: string; url: string; actionLabel: string };
