@@ -231,11 +231,11 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
 
   return (
     <div className="editorial-hero-wash">
-      <div className="mx-auto max-w-4xl px-4 py-7 sm:px-6 sm:py-11">
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12 space-y-8 lg:space-y-12">
         {/* Clean Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
-          className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]"
+          className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"
         >
           <a
             href="#/"
@@ -260,27 +260,27 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
         <header className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {playbook.runsOnAlmostAnything ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--forest)]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/10 px-3 py-1 text-[11px] font-medium text-[var(--forest)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" aria-hidden="true" />
                 <span>Runs on almost any laptop</span>
               </span>
             ) : null}
 
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
               <Clock size={11} aria-hidden="true" />
               <span>{playbook.setupMinutes} min setup</span>
             </span>
 
-            <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
               {playbook.difficulty}
             </span>
 
-            <span className="inline-flex items-center rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/[0.08] px-2.5 py-1 text-[11px] font-semibold text-[var(--forest)]">
+            <span className="inline-flex items-center rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/[0.08] px-3 py-1 text-[11px] font-semibold tabular-nums text-[var(--forest)]">
               Saves {playbook.monthlySavings}
             </span>
           </div>
 
-          <div className="flex items-start gap-3.5 sm:gap-4">
+          <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs sm:h-14 sm:w-14">
               <PlaybookMiniGraphic kind={playbook.icon} className="h-10 w-10 sm:h-11 sm:w-11" />
             </div>
@@ -288,7 +288,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
               <h1 className="font-display text-2xl font-bold tracking-[-0.035em] leading-[1.08] text-[var(--text-primary)] sm:text-4xl">
                 {playbook.title}
               </h1>
-              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
                 {playbook.hook}
               </p>
             </div>
@@ -296,17 +296,17 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
 
           {/* Replaces pills */}
           {playbook.replacesTools.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[var(--text-muted)]">
               <span className="mr-1 font-medium">Replaces:</span>
               {playbook.replacesTools.map((tool) => (
                 <span
                   key={tool}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--text-secondary)]"
+                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]"
                 >
                   {tool}
                 </span>
               ))}
-              <span className="ml-auto hidden text-[11.5px] text-[var(--text-muted)] sm:inline">
+              <span className="ml-auto hidden text-xs text-[var(--text-muted)] sm:inline">
                 Minimum: {playbook.hardwareFloorLabel}
               </span>
             </div>
@@ -317,7 +317,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
         {compatibility ? (
           <section
             aria-label="Compatibility for your device"
-            className={`mt-7 flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:px-5 ${compatTone.wrap}`}
+            className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-6 ${compatTone.wrap}`}
           >
             <div className="flex min-w-0 items-start gap-3">
               {compatStatus === 'runs-great' || compatStatus === 'tight-fit' ? (
@@ -334,7 +334,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 />
               )}
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                <p className="m-0 text-sm font-semibold text-[var(--text-primary)]">
                   {compatTone.headline} — uses{' '}
                   <span className="underline decoration-[var(--border-strong)] underline-offset-3">
                     {compatibility.activeModel.name}
@@ -343,7 +343,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                     ({formatSizeClean(compatibility.activeEval.bestQuant.diskGb)})
                   </span>
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p className="m-0 mt-1 text-xs leading-relaxed text-[var(--text-secondary)] tabular-nums">
                   {compatibility.usedFallback
                     ? `Automatically selected the lighter fallback model so this runs comfortably on your ${friendlyDevice}.`
                     : compatStatus === 'wont-fit'
@@ -358,7 +358,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
             <button
               type="button"
               onClick={() => setHardwareModalOpen(true)}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-2xs transition-colors hover:border-[var(--border-strong)] cursor-pointer sm:self-center"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 self-start rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] shadow-2xs transition-colors hover:border-[var(--border-strong)] cursor-pointer sm:self-center"
             >
               <Cpu size={13} aria-hidden="true" />
               <span>Switch device</span>
@@ -367,13 +367,13 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
         ) : null}
 
         {/* Two-Path Setup Switcher */}
-        <section aria-label="Setup walkthrough" className="mt-8">
+        <section aria-label="Setup walkthrough" className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 Choose your setup style
               </p>
-              <h2 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+              <h2 className="m-0 mt-1 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                 Up and running in {playbook.setupMinutes} minutes
               </h2>
             </div>
@@ -388,7 +388,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 role="tab"
                 aria-selected={setupPath === 'gui'}
                 onClick={() => setSetupPath('gui')}
-                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer sm:flex-none ${
+                className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-2 rounded-full px-4 py-1 text-xs font-medium transition-all duration-150 cursor-pointer sm:flex-none ${
                   setupPath === 'gui'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs ring-1 ring-black/[0.05] dark:ring-white/[0.08]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -402,7 +402,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 role="tab"
                 aria-selected={setupPath === 'cli'}
                 onClick={() => setSetupPath('cli')}
-                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer sm:flex-none ${
+                className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-2 rounded-full px-4 py-1 text-xs font-medium transition-all duration-150 cursor-pointer sm:flex-none ${
                   setupPath === 'cli'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs ring-1 ring-black/[0.05] dark:ring-white/[0.08]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -415,23 +415,23 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
           </div>
 
           {setupPath === 'gui' ? (
-            <div className="mt-4 space-y-4">
+            <div className="space-y-4">
               {/* Recommended Free Desktop App Card */}
-              <div className="studio-surface rounded-2xl p-5 sm:p-6">
+              <div className="studio-surface rounded-2xl p-4 sm:p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0 space-y-1.5">
+                  <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[var(--forest)]/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--forest)]">
+                      <span className="rounded-full bg-[var(--forest)]/10 px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--forest)]">
                         No Terminal Needed
                       </span>
                       <span className="text-xs text-[var(--text-muted)]">
                         {playbook.bestGuiApp.platforms}
                       </span>
                     </div>
-                    <h3 className="font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+                    <h3 className="m-0 font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                       {playbook.bestGuiApp.name}
                     </h3>
-                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)]">
                       {playbook.bestGuiApp.note}
                     </p>
                   </div>
@@ -440,7 +440,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                     href={playbook.bestGuiApp.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] shadow-xs transition-opacity hover:opacity-90 no-underline"
+                    className="ow-btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full px-6 py-2 text-xs font-semibold no-underline sm:min-h-[40px]"
                   >
                     <Download size={14} aria-hidden="true" />
                     <span>Get {playbook.bestGuiApp.name}</span>
@@ -454,24 +454,28 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 {playbook.steps.map((step, idx) => (
                   <li
                     key={idx}
-                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xs sm:p-5"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xs sm:p-6"
                   >
-                    <div className="flex items-start gap-3.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] font-mono text-xs font-semibold text-[var(--text-primary)] ring-1 ring-[var(--border-hairline)]">
+                    <div className="flex items-start gap-4">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)] ring-1 ring-[var(--border-hairline)]">
                         {idx + 1}
                       </span>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <h4 className="font-display text-sm font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-[15px]">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <h4 className="m-0 font-display text-sm font-bold tracking-[-0.015em] text-[var(--text-primary)] sm:text-base">
                           {step.title}
                         </h4>
-                        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                        <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)]">
                           {step.detail}
                         </p>
                         {step.command ? (
-                          <div className="mt-2.5 flex items-center justify-between gap-2 overflow-hidden rounded-xl ow-terminal-surface px-3 py-2 text-[#ece8df]">
-                            <div className="min-w-0 flex-1 overflow-x-auto thin-scrollbar">
+                          <div className="mt-3 flex items-center justify-between gap-2 overflow-hidden rounded-xl ow-terminal-surface px-3 py-2 text-[#ece8df]">
+                            <div
+                              className="min-w-0 flex-1 overflow-x-auto thin-scrollbar focus-visible:outline-2 focus-visible:outline-[var(--link-wiki)]"
+                              tabIndex={0}
+                              aria-label={`Command for ${step.title}`}
+                            >
                               <code className="block whitespace-nowrap font-mono text-xs text-[#ece8df]">
-                                <span className="mr-1.5 select-none text-[var(--forest)]">$</span>
+                                <span className="mr-2 select-none text-[var(--forest)]">$</span>
                                 {step.command}
                               </code>
                             </div>
@@ -489,13 +493,13 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
               </ol>
             </div>
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               {/* Sleek Dark macOS-Style Terminal Card */}
               <div className="overflow-hidden rounded-2xl ow-terminal-surface text-[#ece8df] shadow-md">
                 {/* Window bar */}
-                <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.025] px-4 py-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.025] px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex items-center gap-2" aria-hidden="true">
                       <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                       <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                       <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -513,7 +517,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 </div>
 
                 {/* Step 1: Install */}
-                <div className="border-b border-white/[0.07] px-4 py-3.5">
+                <div className="border-b border-white/[0.07] px-4 py-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] text-[#a8a196]">
                       # 1. One-time install
@@ -524,8 +528,12 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                       className="!border-white/15 !bg-white/[0.06] !text-[#e2ddd2] hover:!bg-white/15 shrink-0"
                     />
                   </div>
-                  <div className="overflow-x-auto thin-scrollbar">
-                    <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-[#ece8df]">
+                  <div
+                    className="overflow-x-auto thin-scrollbar focus-visible:outline-2 focus-visible:outline-[var(--link-wiki)]"
+                    tabIndex={0}
+                    aria-label="One-time install command"
+                  >
+                    <code className="block whitespace-nowrap font-mono text-xs leading-snug text-[#ece8df]">
                       <span className="mr-2 select-none text-[var(--forest)]">$</span>
                       {playbook.quickCli.installCmd}
                     </code>
@@ -533,7 +541,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                 </div>
 
                 {/* Step 2: Run */}
-                <div className="px-4 py-3.5">
+                <div className="px-4 py-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] text-[#a8a196]">
                       # 2. Run locally
@@ -544,8 +552,12 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                       className="!border-white/15 !bg-white/[0.06] !text-[#e2ddd2] hover:!bg-white/15 shrink-0"
                     />
                   </div>
-                  <div className="overflow-x-auto thin-scrollbar">
-                    <code className="block whitespace-nowrap font-mono text-[13px] leading-snug text-[#ece8df]">
+                  <div
+                    className="overflow-x-auto thin-scrollbar focus-visible:outline-2 focus-visible:outline-[var(--link-wiki)]"
+                    tabIndex={0}
+                    aria-label="Run locally command"
+                  >
+                    <code className="block whitespace-nowrap font-mono text-xs leading-snug text-[#ece8df]">
                       <span className="mr-2 select-none text-[var(--forest)]">$</span>
                       {playbook.quickCli.runCmd}
                     </code>
@@ -571,24 +583,26 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
 
         {/* 3 Real-World Things to Try Right Away */}
         {playbook.realWorldExamples.length > 0 ? (
-          <section aria-label="Real-world examples" className="mt-12">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
-              Try it right away
-            </p>
-            <h2 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
-              3 practical things to try today
-            </h2>
+          <section aria-label="Real-world examples" className="space-y-4">
+            <div>
+              <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                Try it right away
+              </p>
+              <h2 className="m-0 mt-1 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+                3 practical things to try today
+              </h2>
+            </div>
 
-            <div className="mt-4 grid gap-3.5 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3 lg:gap-6">
               {playbook.realWorldExamples.slice(0, 3).map((example, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xs"
+                  className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-2xs"
                 >
-                  <p className="font-mono text-[11px] font-semibold text-[var(--forest)]">
+                  <p className="m-0 font-mono text-[11px] font-semibold tabular-nums text-[var(--forest)]">
                     0{idx + 1}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
+                  <p className="m-0 mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
                     {example}
                   </p>
                 </div>
@@ -598,17 +612,17 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
         ) : null}
 
         {/* Powered By (Underlying Open-Weights Models) + Related Guide */}
-        <section aria-label="Underlying open-weights models" className="mt-12 space-y-4">
+        <section aria-label="Underlying open-weights models" className="space-y-4">
           <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+            <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               Under the hood
             </p>
-            <h2 className="mt-0.5 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+            <h2 className="m-0 mt-1 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
               Powered by open-weights models
             </h2>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:gap-6">
             {poweredByModels.map(({ model, role, evalResult }) => {
               const statusPill = getStatusPill(evalResult.bestStatus);
               return (
@@ -618,19 +632,19 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                   className="editorial-card editorial-card-interactive group flex items-center justify-between gap-3 rounded-2xl p-4 no-underline"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                         {role}
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)]">
                         {model.publisher}
                       </span>
                     </div>
-                    <p className="truncate font-display text-base font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                    <p className="m-0 truncate font-display text-base font-bold tracking-[-0.02em] text-[var(--text-primary)]">
                       {model.name}
                     </p>
-                    <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
-                      <span className="inline-flex items-center gap-1.5">
+                    <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-2">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${statusPill.dotClass}`}
                           aria-hidden="true"
@@ -655,17 +669,17 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
           {relatedGuide ? (
             <a
               href={`#/guide/${relatedGuide.slug}`}
-              className="editorial-card editorial-card-interactive group flex items-center justify-between gap-4 rounded-2xl p-4 sm:px-5 no-underline"
+              className="editorial-card editorial-card-interactive group flex items-center justify-between gap-4 rounded-2xl p-4 sm:px-6 no-underline"
             >
-              <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex min-w-0 items-center gap-4">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
                   <BookOpen size={17} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                  <p className="m-0 text-[11px] font-medium uppercase tracking-wide tabular-nums text-[var(--text-muted)]">
                     Go deeper · {relatedGuide.readingTimeMin} min read
                   </p>
-                  <p className="truncate font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
+                  <p className="m-0 truncate font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
                     {relatedGuide.title}
                   </p>
                 </div>
@@ -686,10 +700,10 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
         {morePlaybooks.length > 0 ? (
           <section
             aria-label="More practical playbooks"
-            className="mt-14 border-t border-[var(--border-hairline)] pt-10"
+            className="space-y-4 border-t border-[var(--border-hairline)] pt-8"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+              <h2 className="m-0 font-display text-base font-bold tracking-[-0.02em] text-[var(--text-primary)]">
                 More practical playbooks
               </h2>
               <a
@@ -701,7 +715,7 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
             </div>
 
             <div
-              className={`mt-4 grid gap-3.5 ${
+              className={`grid gap-4 lg:gap-6 ${
                 morePlaybooks.length === 1
                   ? 'grid-cols-1'
                   : morePlaybooks.length === 2
@@ -722,19 +736,19 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
                         <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
                           <OtherIcon size={15} aria-hidden="true" />
                         </span>
-                        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-2 py-1 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
                           {other.setupMinutes} min
                         </span>
                       </div>
-                      <h3 className="mt-3 font-display text-sm font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                      <h3 className="m-0 mt-3 font-display text-sm font-bold tracking-[-0.02em] text-[var(--text-primary)]">
                         {other.shortTitle}
                       </h3>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="m-0 mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {other.hook}
                       </p>
                     </div>
-                    <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5 text-[11px]">
-                      <span className="truncate font-medium text-[var(--forest)]">
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[11px]">
+                      <span className="truncate font-medium tabular-nums text-[var(--forest)]">
                         Saves {other.monthlySavings}
                       </span>
                       <ArrowRight

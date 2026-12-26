@@ -27,6 +27,7 @@ import type { InterfaceChoiceId } from '../types/cart';
 import { ALL_GUIDES } from '../data/guides';
 import { GLOSSARY_ENTRIES } from '../data/glossary';
 import { useWiki } from '../context/WikiContext';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 
 type TierId = 'laptop' | 'mid' | 'creator' | 'workstation';
 type JobId = 'chat' | 'coding' | 'voice' | 'transcribe' | 'documents' | 'creative';
@@ -42,6 +43,7 @@ interface BlueprintCell {
 
 interface InterfaceTool {
   name: string;
+  license: string;
   bestFor: string;
   os: string[];
   connects: string;
@@ -260,6 +262,7 @@ const INTERFACE_TRACKS: Array<{
     tools: [
       {
         name: 'LM Studio',
+        license: 'Freeware',
         bestFor: 'Polished point-and-click model downloads and desktop chat.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'GGUF · MLX · OpenAI-compatible API',
@@ -267,6 +270,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Ollama Desktop',
+        license: 'Freeware (CLI: MIT)',
         bestFor: 'Official lightweight runner and clean local chat window.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama models · OpenAI-compatible API',
@@ -274,6 +278,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Jan (FOSS Tauri)',
+        license: 'Apache-2.0',
         bestFor: 'A lightweight, fully open-source desktop assistant.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'llama.cpp · local and remote APIs',
@@ -281,6 +286,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Msty (Split Chat + RAG)',
+        license: 'Freeware',
         bestFor: 'Comparing model answers beside a private knowledge stack.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · local embeddings · OpenAI APIs',
@@ -288,6 +294,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Cherry Studio',
+        license: 'AGPL-3.0',
         bestFor: 'A multi-provider desktop hub with assistants and knowledge bases.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · LM Studio · MCP tools',
@@ -295,6 +302,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Open WebUI (Power)',
+        license: 'Open WebUI (BSD-3 + brand)',
         bestFor: 'Multi-user servers, extensions, and a deep admin surface.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · OpenAI-compatible APIs · RAG',
@@ -309,6 +317,7 @@ const INTERFACE_TRACKS: Array<{
     tools: [
       {
         name: 'OpenCode (Terminal TUI)',
+        license: 'MIT',
         bestFor: 'Fast repository edits and agent sessions from your terminal.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · LM Studio · local OpenAI APIs',
@@ -316,6 +325,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Cline (VS Code / JetBrains)',
+        license: 'Apache-2.0',
         bestFor: 'A visual coding agent with explicit file and command approvals.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · LM Studio · MCP tools',
@@ -323,6 +333,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Aider (Git CLI)',
+        license: 'Apache-2.0',
         bestFor: 'Git-native pair programming with clean, reviewable commits.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · local Git repositories',
@@ -330,6 +341,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Continue 2.0 (Inline IDE)',
+        license: 'Apache-2.0',
         bestFor: 'Inline completion, edit, chat, and codebase context in your IDE.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · LM Studio · codebase indexes',
@@ -337,6 +349,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Zed (Native Rust)',
+        license: 'GPL-3.0 / Apache-2.0',
         bestFor: 'A fast native editor with integrated agentic coding panels.',
         os: ['macOS', 'Linux'],
         connects: 'Ollama · LM Studio · OpenAI-compatible APIs',
@@ -351,6 +364,7 @@ const INTERFACE_TRACKS: Array<{
     tools: [
       {
         name: 'Vibe (Offline Transcripts)',
+        license: 'MIT',
         bestFor: 'Simple offline file transcription with speaker-friendly exports.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Whisper · local audio and video files',
@@ -358,6 +372,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Handy (Global Dictation)',
+        license: 'MIT',
         bestFor: 'Push-to-talk offline dictation into any application.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Whisper · system microphone',
@@ -365,6 +380,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'MacWhisper',
+        license: 'Freeware / Paid Pro',
         bestFor: 'Polished Mac transcription, recording, and batch exports.',
         os: ['macOS'],
         connects: 'Whisper · Core ML · local media',
@@ -372,6 +388,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Audiblez (EPUB -> Audio)',
+        license: 'MIT',
         bestFor: 'Turning ebooks into natural-sounding local audiobooks.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Kokoro · EPUB files',
@@ -379,6 +396,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Speaches (Local Audio API)',
+        license: 'MIT',
         bestFor: 'Serving local speech-to-text and text-to-speech to other apps.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Whisper · Kokoro · OpenAI-compatible audio API',
@@ -393,6 +411,7 @@ const INTERFACE_TRACKS: Array<{
     tools: [
       {
         name: 'AnythingLLM',
+        license: 'MIT',
         bestFor: 'Private PDF and folder workspaces with cited local answers.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · local embeddings · document stores',
@@ -400,6 +419,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Draw Things',
+        license: 'Freeware',
         bestFor: 'Friendly on-device image generation and editing on Apple hardware.',
         os: ['macOS'],
         connects: 'FLUX · SDXL · local image checkpoints',
@@ -407,6 +427,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'ComfyUI',
+        license: 'GPL-3.0',
         bestFor: 'Node-based image, video, and audio pipelines with full control.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'FLUX · Wan · SDXL · local checkpoints',
@@ -414,6 +435,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Krita AI Diffusion',
+        license: 'GPL-3.0',
         bestFor: 'Generative image work directly inside a real painting canvas.',
         os: ['Windows', 'Linux'],
         connects: 'ComfyUI · Krita · local diffusion models',
@@ -421,6 +443,7 @@ const INTERFACE_TRACKS: Array<{
       },
       {
         name: 'Obsidian Copilot',
+        license: 'AGPL-3.0',
         bestFor: 'Chatting with a private Markdown vault inside Obsidian.',
         os: ['macOS', 'Windows', 'Linux'],
         connects: 'Ollama · local embeddings · Obsidian vaults',
@@ -441,52 +464,6 @@ function getHardwareTier(hardware: HardwareProfile): TierId {
   return 'laptop';
 }
 
-function CartographicArtwork() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at 82% 12%, rgba(200,75,40,.16), transparent 43%), radial-gradient(ellipse at 8% 90%, rgba(27,94,75,.2), transparent 46%)',
-        }}
-      />
-      <svg
-        className="absolute inset-0 h-full w-full text-[#d8cbb4] opacity-[0.13]"
-        viewBox="0 0 1200 430"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
-      >
-        <defs>
-          <pattern id="blueprint-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M48 0H0V48" stroke="currentColor" strokeWidth="0.6" />
-          </pattern>
-        </defs>
-        <rect width="1200" height="430" fill="url(#blueprint-grid)" opacity="0.28" />
-        <g stroke="currentColor" strokeWidth="1.15">
-          {Array.from({ length: 11 }, (_, index) => (
-            <path
-              key={index}
-              transform={`translate(${index * 7} ${index * 9})`}
-              d="M-90 308C70 183 167 380 318 256S497 47 655 145 772 363 939 221 1090 42 1288 121"
-            />
-          ))}
-        </g>
-        <g transform="translate(1042 102)" stroke="currentColor">
-          <circle r="68" strokeDasharray="2 7" />
-          <circle r="46" />
-          <path d="M0-86V86M-86 0H86M-54-54L54 54M-54 54L54-54" strokeWidth="0.8" />
-          <path d="M0-46L10-10 0 0-10-10Z" fill="var(--signal)" stroke="none" />
-          <path d="M0 46L10 10 0 0-10 10Z" fill="currentColor" stroke="none" opacity="0.55" />
-          <circle r="5" fill="#161512" />
-        </g>
-        <path d="M54 370H270M54 362V378M162 362V378M270 362V378" stroke="currentColor" />
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#161512] to-transparent" />
-    </div>
-  );
-}
-
 function SectionHeading({
   index,
   eyebrow,
@@ -503,19 +480,21 @@ function SectionHeading({
   return (
     <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-2">
-        <p className="m-0 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--signal)]">
+        <p className="m-0 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--signal)]">
           <span>{index}</span>
           <span className="h-px w-5 bg-[var(--border-strong)]" aria-hidden="true" />
           <span>{eyebrow}</span>
         </p>
-        <h2 className="editorial-headline m-0 max-w-3xl text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
+        <h2 className="m-0 max-w-3xl font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
           {title}
         </h2>
-        <p className="m-0 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-          {description}
-        </p>
+        {description ? (
+          <p className="m-0 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+            {description}
+          </p>
+        ) : null}
       </div>
-      <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+      <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
         <Icon size={13} className="text-[var(--forest)]" aria-hidden="true" />
         Live hardware
       </span>
@@ -592,65 +571,44 @@ export function GuidesPage() {
 
   return (
     <div className="editorial-hero-wash min-w-0">
-      <div className="mx-auto min-w-0 max-w-7xl space-y-12 px-3 py-6 sm:space-y-16 sm:px-6 sm:py-10">
-        <header className="dark relative isolate overflow-hidden rounded-[24px] border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)] sm:rounded-[30px]">
-          <CartographicArtwork />
-          <div className="relative z-10 px-5 pb-6 pt-6 sm:px-9 sm:pb-7 sm:pt-8 lg:px-12 lg:pt-10">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="min-w-0 max-w-3xl">
-                <span className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
-                  <ScanLine size={14} aria-hidden="true" />
-                  Blueprints
-                </span>
-                <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[54px]">
-                  What runs on your machine.
-                </h1>
+      <div className="mx-auto w-full max-w-[1200px] min-w-0 space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:space-y-12 lg:px-8 lg:py-12">
+        <AtlasHeroPlate
+          patternId="blueprint-grid"
+          eyebrow={
+            <span className="inline-flex items-center gap-2">
+              <ScanLine size={14} aria-hidden="true" />
+              Blueprints
+            </span>
+          }
+          title="What runs on your machine."
+          rightSlot={
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="m-0 truncate text-sm font-semibold text-[var(--text-primary)]" title={hardware.name}>
+                  {hardware.shortName}
+                </p>
+                <p className="m-0 mt-1 text-[11px] text-[var(--forest)]">
+                  {detectedTierMeta.shortName}
+                </p>
               </div>
-
-              <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-3.5 backdrop-blur-sm lg:w-[290px]">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="m-0 truncate text-sm font-semibold text-[var(--text-primary)]" title={hardware.name}>
-                      {hardware.shortName}
-                    </p>
-                    <p className="m-0 mt-0.5 text-[11px] text-[var(--forest)]">
-                      {detectedTierMeta.shortName}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setHardwareModalOpen(true)}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
-                  >
-                    Switch
-                    <ArrowRight size={12} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <dl className="relative z-10 m-0 grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[#161512]/70">
-            {[
-              ['24', 'Capability cells'],
-              ['6', 'Subscription switches'],
-              ['21', 'Interface routes'],
-            ].map(([value, label], index) => (
-              <div
-                key={label}
-                className={`min-w-0 px-3 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? 'border-l border-[var(--border-hairline)]' : ''}`}
+              <button
+                type="button"
+                onClick={() => setHardwareModalOpen(true)}
+                className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
               >
-                <dd className="m-0 font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)] sm:text-xl">
-                  {value}
-                </dd>
-                <dt className="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--text-muted)] sm:text-[10px]">
-                  {label}
-                </dt>
-              </div>
-            ))}
-          </dl>
-        </header>
+                Switch
+                <ArrowRight size={12} aria-hidden="true" />
+              </button>
+            </div>
+          }
+          stats={[
+            { value: '24', label: 'Capability cells' },
+            { value: '6', label: 'Subscription switches' },
+            { value: '21', label: 'Interface routes' },
+          ]}
+        />
 
-        <section aria-labelledby="capability-matrix-title" className="min-w-0 space-y-5">
+        <section aria-labelledby="capability-matrix-title" className="min-w-0 space-y-6">
           <div id="capability-matrix-title">
             <SectionHeading
               index="01"
@@ -661,7 +619,7 @@ export function GuidesPage() {
             />
           </div>
 
-          <div className="thin-scrollbar -mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Preview hardware tier">
+          <div className="thin-scrollbar -mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Preview hardware tier">
             {HARDWARE_TIERS.map((tier) => {
               const selected = activeTier === tier.id;
               return (
@@ -674,7 +632,7 @@ export function GuidesPage() {
                       current === tier.id || tier.id === detectedTier ? null : tier.id
                     )
                   }
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer sm:min-h-[32px] ${
                     selected
                       ? 'border-[var(--signal)] bg-[var(--signal)]/10 text-[var(--signal)]'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -682,7 +640,7 @@ export function GuidesPage() {
                 >
                   {tier.name}
                   {tier.id === detectedTier ? (
-                    <span className="rounded-full bg-[var(--forest)]/10 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--forest)]">
+                    <span className="rounded-full bg-[var(--forest)]/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--forest)]">
                       Your tier
                     </span>
                   ) : null}
@@ -692,7 +650,11 @@ export function GuidesPage() {
           </div>
 
           <div className="editorial-card min-w-0 overflow-hidden rounded-2xl">
-            <div className="thin-scrollbar min-w-0 overflow-x-auto">
+            <div
+              className="thin-scrollbar min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--link-wiki)]"
+              tabIndex={0}
+              aria-label="Hardware capability matrix table"
+            >
               <table className="w-full min-w-[920px] table-fixed border-collapse text-left">
                 <caption className="sr-only">
                   Hardware capability matrix. Select a model cell to load its stack into your cart.
@@ -700,7 +662,7 @@ export function GuidesPage() {
                 <thead>
                   <tr>
                     <th scope="col" className="w-[164px] border-b border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 align-bottom">
-                      <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                         Practical job
                       </span>
                     </th>
@@ -719,7 +681,7 @@ export function GuidesPage() {
                               </span>
                             </div>
                             {tier.id === detectedTier ? (
-                              <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-[var(--signal)] shadow-[0_0_0_4px_var(--signal)]/10" title="Your detected tier" />
+                              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--signal)] shadow-[0_0_0_4px_var(--signal)]/10" title="Your detected tier" />
                             ) : null}
                           </div>
                         </th>
@@ -731,7 +693,7 @@ export function GuidesPage() {
                   {MATRIX_JOBS.map(({ id: jobId, label, Icon }) => (
                     <tr key={jobId}>
                       <th scope="row" className="border-b border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 align-middle last:border-b-0">
-                        <span className="flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)]">
+                        <span className="flex items-center gap-3 text-xs font-semibold text-[var(--text-primary)]">
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--forest)]">
                             <Icon size={14} aria-hidden="true" />
                           </span>
@@ -746,22 +708,22 @@ export function GuidesPage() {
                         return (
                           <td
                             key={tier.id}
-                            className={`border-b border-r border-[var(--border-hairline)] p-1.5 last:border-r-0 ${active ? 'bg-[var(--signal)]/[0.035]' : 'bg-[var(--bg-surface)]'}`}
+                            className={`border-b border-r border-[var(--border-hairline)] p-2 last:border-r-0 ${active ? 'bg-[var(--signal)]/[0.035]' : 'bg-[var(--bg-surface)]'}`}
                           >
                             <button
                               type="button"
                               onClick={() => loadCell(jobId, tier.id)}
-                              className="group flex min-h-[116px] w-full flex-col items-start justify-between rounded-lg border border-transparent p-2.5 text-left transition-colors hover:border-[var(--signal)]/40 hover:bg-[var(--signal)]/[0.055]"
+                              className="group flex min-h-[116px] w-full flex-col items-start justify-between rounded-lg border border-transparent p-3 text-left transition-colors hover:border-[var(--signal)]/40 hover:bg-[var(--signal)]/[0.055] cursor-pointer"
                               aria-label={`Load ${cell.model} for ${label} on ${tier.name}`}
                             >
-                              <span className="block text-[11.5px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--signal)]">
+                              <span className="block text-xs font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--signal)]">
                                 {cell.model}
                               </span>
-                              <span className="mt-1.5 block text-[10px] leading-snug text-[var(--text-muted)]">
+                              <span className="mt-2 block text-[11px] leading-snug tabular-nums text-[var(--text-muted)]">
                                 {cell.speed}
                               </span>
                               <span
-                                className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider transition-colors ${
+                                className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] transition-colors ${
                                   loaded
                                     ? 'border-[var(--forest)]/40 bg-[var(--forest)]/10 text-[var(--forest)]'
                                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] group-hover:border-[var(--signal)]/50 group-hover:text-[var(--signal)]'
@@ -782,7 +744,7 @@ export function GuidesPage() {
           </div>
         </section>
 
-        <section aria-labelledby="subscription-switcher-title" className="min-w-0 space-y-5">
+        <section aria-labelledby="subscription-switcher-title" className="min-w-0 space-y-6">
           <div id="subscription-switcher-title">
             <SectionHeading
               index="02"
@@ -793,23 +755,23 @@ export function GuidesPage() {
             />
           </div>
 
-          <div className="dark relative overflow-hidden rounded-2xl border border-[#35322c] bg-[#161512] p-5 sm:p-6">
-            <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="dark relative overflow-hidden rounded-2xl border border-[#35322c] bg-[#161512] p-4 sm:p-6">
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="grid min-w-0 flex-1 grid-cols-3 gap-3">
                 <div className="min-w-0 border-r border-[var(--border-hairline)] pr-3">
-                  <p className="m-0 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--text-muted)]">Monthly saved</p>
+                  <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Monthly saved</p>
                   <p className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)] sm:text-3xl" aria-live="polite">
                     ${monthlySavings}
                   </p>
                 </div>
                 <div className="min-w-0 border-r border-[var(--border-hairline)] px-1 sm:px-3">
-                  <p className="m-0 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--text-muted)]">Yearly saved</p>
+                  <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Yearly saved</p>
                   <p className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--ochre)] sm:text-3xl">
                     ${monthlySavings * 12}
                   </p>
                 </div>
                 <div className="min-w-0 pl-1 sm:pl-3">
-                  <p className="m-0 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--text-muted)]">Local stack</p>
+                  <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Local stack</p>
                   <p className="m-0 mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--forest)] sm:text-3xl">$0</p>
                 </div>
               </div>
@@ -817,12 +779,12 @@ export function GuidesPage() {
                 type="button"
                 disabled={selectedStack.length === 0}
                 onClick={loadSubscriptionStack}
-                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--signal)] px-5 py-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 lg:w-auto"
+                className="ow-btn-primary inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-full px-6 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer lg:w-auto sm:min-h-[40px]"
               >
                 <Layers size={14} aria-hidden="true" />
                 Load My $0 Local Stack
                 {selectedStack.length > 0 ? (
-                  <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-[10px] tabular-nums">
+                  <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-[11px] tabular-nums">
                     {selectedStack.length}
                   </span>
                 ) : null}
@@ -830,7 +792,7 @@ export function GuidesPage() {
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-6">
             {SUBSCRIPTIONS.map(({ id, name, monthly, job, Icon }) => {
               const selected = selectedSubscriptions.includes(id);
               const replacement = CAPABILITY_MATRIX[job][activeTier];
@@ -840,7 +802,7 @@ export function GuidesPage() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggleSubscription(id)}
-                  className={`group flex min-w-0 flex-col rounded-2xl border p-4 text-left transition-all sm:p-5 ${
+                  className={`group flex min-w-0 flex-col rounded-2xl border p-4 text-left transition-all cursor-pointer sm:p-6 ${
                     selected
                       ? 'border-[var(--signal)] bg-[var(--signal)]/[0.045] shadow-[inset_0_0_0_1px_var(--signal)]'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
@@ -853,46 +815,46 @@ export function GuidesPage() {
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-[var(--text-primary)]">{name}</span>
-                        <span className="mt-0.5 block font-mono text-[10px] text-[var(--text-muted)]">${monthly}/mo</span>
+                        <span className="mt-1 block font-mono text-[11px] tabular-nums text-[var(--text-muted)]">${monthly}/mo</span>
                       </span>
                     </span>
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${selected ? 'border-[var(--signal)] bg-[var(--signal)] text-white' : 'border-[var(--border-strong)] text-transparent'}`}>
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${selected ? 'ow-btn-primary border-transparent' : 'border-[var(--border-strong)] text-transparent'}`}>
                       <Check size={12} strokeWidth={3} aria-hidden="true" />
                     </span>
                   </span>
                   <span className="my-4 block h-px w-full bg-[var(--border-hairline)]" />
-                  <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--forest)]">
+                  <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--forest)]">
                     $0 local replacement
                   </span>
-                  <span className="mt-1.5 block text-xs font-semibold leading-relaxed text-[var(--text-primary)]">
+                  <span className="mt-1 block text-xs font-semibold leading-relaxed text-[var(--text-primary)]">
                     {replacement.model}
                   </span>
-                  <span className="mt-2 block text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                  <span className="mt-2 block text-xs leading-relaxed tabular-nums text-[var(--text-secondary)]">
                     {INTERFACE_LABELS[replacement.interfaceId]} · {replacement.speed}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="m-0 text-center font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]" role="status">
+          <p className="m-0 text-center font-mono text-[11px] uppercase tracking-[0.08em] tabular-nums text-[var(--text-muted)]" role="status">
             {selectedSubscriptions.length === 0
               ? 'Select a subscription to build your replacement stack'
               : `${selectedSubscriptions.length} replacements · ${selectedStack.length} unique models · ${activeTierMeta.shortName}`}
           </p>
         </section>
 
-        <section aria-labelledby="interface-picker-title" className="min-w-0 space-y-5">
+        <section aria-labelledby="interface-picker-title" className="min-w-0 space-y-6">
           <div id="interface-picker-title">
             <SectionHeading
               index="03"
               eyebrow="Local interfaces and agents"
               title="Choose the Tool Around the Model"
-              description="Four focused tracks. Compare fit, operating systems, and local connections without reading a manual first."
+              description="Four focused tracks. Compare fit, operating systems, license, and local connections without reading a manual first."
               Icon={Monitor}
             />
           </div>
 
-          <div className="thin-scrollbar -mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Interface tracks">
+          <div className="thin-scrollbar -mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Interface tracks">
             {INTERFACE_TRACKS.map(({ id, label, Icon, tools }) => {
               const active = activeTrack === id;
               return (
@@ -904,7 +866,7 @@ export function GuidesPage() {
                   aria-selected={active}
                   aria-controls={`interface-panel-${id}`}
                   onClick={() => setActiveTrack(id)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-full border px-4 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -912,7 +874,7 @@ export function GuidesPage() {
                 >
                   <Icon size={13} aria-hidden="true" />
                   {label}
-                  <span className={`font-mono text-[9px] ${active ? 'opacity-70' : 'text-[var(--text-muted)]'}`}>{tools.length}</span>
+                  <span className={`font-mono text-[11px] tabular-nums ${active ? 'opacity-70' : 'text-[var(--text-muted)]'}`}>{tools.length}</span>
                 </button>
               );
             })}
@@ -925,24 +887,24 @@ export function GuidesPage() {
             className="min-w-0 space-y-4"
           >
             {activeTrack === 'code' ? (
-              <div className="flex items-start gap-2.5 rounded-xl border border-[var(--ochre)]/30 bg-[var(--ochre)]/[0.07] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]" role="note">
+              <div className="flex items-start gap-3 rounded-xl border border-[var(--ochre)]/30 bg-[var(--ochre)]/[0.07] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]" role="note">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0 text-[var(--ochre)]" aria-hidden="true" />
                 <span><strong className="font-semibold text-[var(--text-primary)]">Roo Code</strong> shut down mid-2026. Choose a maintained agent below.</span>
               </div>
             ) : null}
 
-            <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-6">
               {activeTools.tools.map((tool) => {
                 const selected = tool.cartInterface !== undefined && cartInterface === tool.cartInterface;
                 return (
-                  <article key={tool.name} className="editorial-card editorial-card-interactive flex min-w-0 flex-col rounded-2xl p-4 sm:p-5">
+                  <article key={tool.name} className="editorial-card editorial-card-interactive flex min-w-0 flex-col rounded-2xl p-4 sm:p-6">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="m-0 text-base font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
+                        <h3 className="m-0 font-display text-base font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)]">
                           {tool.name}
                         </h3>
                         {selected ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--forest)]/10 px-2 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-wider text-[var(--forest)]">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--forest)]/10 px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--forest)]">
                             <Check size={10} aria-hidden="true" /> Active
                           </span>
                         ) : null}
@@ -950,19 +912,28 @@ export function GuidesPage() {
                       <p className="m-0 mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <strong className="font-semibold text-[var(--text-primary)]">Best for:</strong> {tool.bestFor}
                       </p>
-                      <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Supported operating systems">
+                      <div className="mt-4 flex flex-wrap gap-2" aria-label="License and supported operating systems">
+                        <span
+                          className={`rounded-lg border px-2 py-1 font-mono text-[11px] font-medium ${
+                            tool.license.startsWith('Freeware')
+                              ? 'border-[var(--ochre)]/30 bg-[var(--ochre)]/10 text-[var(--ochre)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {tool.license}
+                        </span>
                         {tool.os.map((os) => (
                           <span
                             key={os}
-                            className={`rounded-md border px-2 py-0.5 font-mono text-[9px] ${hardware.os === os ? 'border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]' : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'}`}
+                            className={`rounded-lg border px-2 py-1 font-mono text-[11px] ${hardware.os === os ? 'border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]' : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'}`}
                           >
                             {os}
                           </span>
                         ))}
                       </div>
-                      <div className="mt-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 px-3 py-2.5">
-                        <span className="block font-mono text-[8px] font-semibold uppercase tracking-[0.15em] text-[var(--text-muted)]">Connects to</span>
-                        <span className="mt-1 block text-[11px] leading-relaxed text-[var(--text-primary)]">{tool.connects}</span>
+                      <div className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 px-3 py-3">
+                        <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Connects to</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-[var(--text-primary)]">{tool.connects}</span>
                       </div>
                     </div>
                     <div className="mt-4 border-t border-[var(--border-hairline)] pt-3">
@@ -974,7 +945,7 @@ export function GuidesPage() {
                             setCartInterface(tool.cartInterface as InterfaceChoiceId);
                             setCartDrawerOpen(true);
                           }}
-                          className={`inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                          className={`inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                             selected
                               ? 'border-[var(--forest)]/35 bg-[var(--forest)]/10 text-[var(--forest)]'
                               : 'border-[var(--border-strong)] bg-[var(--bg-page)] text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]'
@@ -988,7 +959,7 @@ export function GuidesPage() {
                           href={tool.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)]"
+                          className="inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)]"
                         >
                           Official site
                           <ArrowUpRight size={13} aria-hidden="true" />
@@ -1003,20 +974,20 @@ export function GuidesPage() {
         </section>
 
         <details className="group editorial-card overflow-hidden rounded-2xl">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left [&::-webkit-details-marker]:hidden sm:px-6">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 text-left [&::-webkit-details-marker]:hidden sm:px-6">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--forest)]">
                 <BookOpen size={16} aria-hidden="true" />
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-[var(--text-primary)]">Deep Technical Handbooks &amp; Glossary</span>
-                <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">{ALL_GUIDES.length} technical references · {GLOSSARY_ENTRIES.length} glossary terms</span>
+                <span className="mt-1 block text-xs tabular-nums text-[var(--text-muted)]">{ALL_GUIDES.length} technical references · {GLOSSARY_ENTRIES.length} glossary terms</span>
               </span>
             </span>
             <ChevronDown size={16} className="shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4 sm:p-5">
-            <div className="grid gap-2 md:grid-cols-2">
+          <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4 sm:p-6">
+            <div className="grid gap-3 md:grid-cols-2">
               {ALL_GUIDES.map((guide) => (
                 <a
                   key={guide.slug}
@@ -1025,15 +996,15 @@ export function GuidesPage() {
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-[var(--text-primary)] group-hover/link:text-[var(--signal)]">{guide.title}</span>
-                    <span className="mt-1 block truncate font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)]">{guide.category} · {guide.readingTimeMin} min</span>
+                    <span className="mt-1 block truncate font-mono text-[11px] uppercase tracking-[0.08em] tabular-nums text-[var(--text-muted)]">{guide.category} · {guide.readingTimeMin} min</span>
                   </span>
                   <ArrowRight size={13} className="shrink-0 text-[var(--text-muted)] group-hover/link:text-[var(--signal)]" aria-hidden="true" />
                 </a>
               ))}
             </div>
-            <a href="#/glossary" className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--forest)]/45 hover:text-[var(--forest)]">
+            <a href="#/glossary" className="mt-3 flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--forest)]/45 hover:text-[var(--forest)]">
               <span className="inline-flex items-center gap-2"><BookA size={14} aria-hidden="true" />Open the Glossary</span>
-              <span className="font-mono text-[10px] font-normal text-[var(--text-muted)]">{GLOSSARY_ENTRIES.length} terms</span>
+              <span className="font-mono text-[11px] font-normal tabular-nums text-[var(--text-muted)]">{GLOSSARY_ENTRIES.length} terms</span>
             </a>
           </div>
         </details>

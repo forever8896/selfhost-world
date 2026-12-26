@@ -64,7 +64,7 @@ export function GlossaryPage() {
 
   return (
     <div className="editorial-hero-wash">
-      <div className="mx-auto max-w-5xl px-3 py-6 sm:px-6 sm:py-10 space-y-6">
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12 space-y-8 lg:space-y-12">
         <AtlasHeroPlate
           patternId="glossary-hero-grid"
           eyebrow={
@@ -82,22 +82,22 @@ export function GlossaryPage() {
             >
               <a
                 href="#/guides"
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--ochre)] sm:px-3.5"
+                className="inline-flex min-h-[36px] items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--ochre)] sm:px-4"
               >
                 <BookOpen size={13} aria-hidden="true" />
                 <span>Blueprints</span>
-                <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                   {ALL_GUIDES.length}
                 </span>
               </a>
               <a
                 href="#/glossary"
                 aria-current="page"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] no-underline shadow-xs sm:px-3.5"
+                className="inline-flex min-h-[36px] items-center gap-2 rounded-full bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] no-underline shadow-xs sm:px-4"
               >
                 <BookA size={13} className="text-[var(--ochre)]" aria-hidden="true" />
                 <span>Glossary</span>
-                <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                   {GLOSSARY_ENTRIES.length}
                 </span>
               </a>
@@ -111,8 +111,8 @@ export function GlossaryPage() {
         />
 
         {/* Search + Category Pills */}
-        <section className="editorial-card rounded-xl p-3.5 sm:p-4 space-y-3">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <section className="editorial-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <Search
                 size={15}
@@ -125,14 +125,14 @@ export function GlossaryPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter terms (e.g., GGUF, KV cache, MoE, FP8)…"
                 aria-label="Filter glossary terms"
-                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] py-2 pl-9 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--link-wiki)] focus:outline-none"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] py-2 pl-9 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--link-wiki)] focus:outline-none sm:min-h-[40px]"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Clear glossary filter"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -145,7 +145,7 @@ export function GlossaryPage() {
                   setQuery('');
                   setSelectedCategory('all');
                 }}
-                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 Reset filters
               </button>
@@ -153,7 +153,7 @@ export function GlossaryPage() {
           </div>
 
           <div
-            className="thin-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+            className="thin-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
             role="group"
             aria-label="Glossary categories"
           >
@@ -161,7 +161,7 @@ export function GlossaryPage() {
               type="button"
               onClick={() => setSelectedCategory('all')}
               aria-pressed={selectedCategory === 'all'}
-              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              className={`min-h-[36px] shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer sm:min-h-[32px] ${
                 selectedCategory === 'all'
                   ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -178,7 +178,7 @@ export function GlossaryPage() {
                   type="button"
                   onClick={() => setSelectedCategory(active ? 'all' : cat)}
                   aria-pressed={active}
-                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`min-h-[36px] shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer sm:min-h-[32px] ${
                     active
                       ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -194,9 +194,9 @@ export function GlossaryPage() {
           {groupedByLetter.length > 1 ? (
             <nav
               aria-label="Jump to letter"
-              className="flex flex-wrap items-center gap-1 border-t border-[var(--border-hairline)] pt-2.5"
+              className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3"
             >
-              <span className="mr-1 font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="mr-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 Index:
               </span>
               {groupedByLetter.map(([letter]) => (
@@ -207,7 +207,7 @@ export function GlossaryPage() {
                     const target = document.getElementById(`glossary-letter-${letter}`);
                     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] px-1.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
+                  className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
                 >
                   {letter}
                 </button>
@@ -229,8 +229,8 @@ export function GlossaryPage() {
 
         {/* A–Z Encyclopedia Entries */}
         {groupedByLetter.length === 0 ? (
-          <div className="editorial-card rounded-xl px-5 py-12 text-center space-y-2">
-            <p className="m-0 font-serif text-lg font-semibold text-[var(--text-primary)]">
+          <div className="editorial-card rounded-2xl px-6 py-12 text-center space-y-2">
+            <p className="m-0 font-display text-lg font-bold tracking-[-0.02em] text-[var(--text-primary)]">
               No matching glossary entries
             </p>
             <p className="m-0 text-xs text-[var(--text-secondary)]">
@@ -244,10 +244,10 @@ export function GlossaryPage() {
               <section
                 key={letter}
                 id={`glossary-letter-${letter}`}
-                className="scroll-mt-20 space-y-3"
+                className="scroll-mt-20 space-y-4"
               >
-                <div className="flex items-center gap-3 border-b border-[var(--border-strong)] pb-1.5">
-                  <h2 className="m-0 font-serif text-2xl font-semibold text-[var(--text-primary)]">
+                <div className="flex items-center gap-3 border-b border-[var(--border-strong)] pb-2">
+                  <h2 className="m-0 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                     {letter}
                   </h2>
                   <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
@@ -255,7 +255,7 @@ export function GlossaryPage() {
                   </span>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {entries.map((entry) => {
                     const relatedGuide = entry.relatedGuideSlug
                       ? getGuideBySlug(entry.relatedGuideSlug)
@@ -268,13 +268,13 @@ export function GlossaryPage() {
                       <article
                         key={entry.slug}
                         id={`term-${entry.slug}`}
-                        className="editorial-card editorial-card-interactive scroll-mt-20 rounded-xl p-4 sm:p-5 space-y-2.5"
+                        className="editorial-card editorial-card-interactive scroll-mt-20 rounded-2xl p-4 sm:p-6 space-y-3"
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h3 className="m-0 font-serif text-xl font-semibold text-[var(--text-primary)]">
+                          <h3 className="m-0 font-display text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
                             {entry.term}
                           </h3>
-                          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                             {entry.category}
                           </span>
                         </div>
@@ -291,7 +291,7 @@ export function GlossaryPage() {
                             {relatedGuide ? (
                               <a
                                 href={`#/guide/${relatedGuide.slug}`}
-                                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 font-medium text-[var(--link-wiki)] no-underline transition-colors hover:border-[var(--link-wiki)]"
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 font-medium text-[var(--link-wiki)] no-underline transition-colors hover:border-[var(--link-wiki)]"
                               >
                                 <FileText size={12} aria-hidden="true" />
                                 <span>Guide: {relatedGuide.title}</span>
@@ -300,7 +300,7 @@ export function GlossaryPage() {
                             ) : null}
 
                             {relatedModels.length > 0 ? (
-                              <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                                   <BookOpen size={11} aria-hidden="true" />
                                   Examples:
@@ -309,7 +309,7 @@ export function GlossaryPage() {
                                   <a
                                     key={model.slug}
                                     href={`#/model/${model.slug}`}
-                                    className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-0.5 font-mono text-[11px] wiki-link hover:border-[var(--border-strong)]"
+                                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-1 font-mono text-[11px] wiki-link hover:border-[var(--border-strong)]"
                                   >
                                     {model.name}
                                   </a>
