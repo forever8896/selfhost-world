@@ -39,7 +39,7 @@ const REQUIRED_PLAYBOOKS: Record<
     difficulty: 'Beginner',
     primaryModelSlug: 'kokoro-82m',
     fallbackModelSlug: 'kokoro-82m',
-    supportingModelSlugs: ['chatterbox-tts'],
+    supportingModelSlugs: ['qwen3-tts-1-7b'],
     relatedGuideSlug: 'choosing-a-runtime',
     replacesTools: ['ElevenLabs', 'Speechify'],
   },
