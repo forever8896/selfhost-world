@@ -137,12 +137,18 @@ function RouterView() {
     <div className="flex min-h-screen flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
       <a
         href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          const el = document.getElementById('main-content');
+          el?.focus();
+          el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[var(--signal)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
       >
         Skip to content
       </a>
       <Header currentPath={route.path} />
-      <main id="main-content" className="min-w-0 flex-1">
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
         <Suspense
           fallback={
             <div className="mx-auto max-w-6xl px-6 py-16 text-xs font-mono text-[var(--text-muted)]">

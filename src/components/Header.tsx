@@ -168,7 +168,7 @@ export function Header({ currentPath }: HeaderProps) {
             type="button"
             onClick={() => setSearchModalOpen(true)}
             aria-label="Open instant search"
-            className="inline-flex h-7.5 w-7.5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
           >
             <Search size={13} aria-hidden="true" />
           </button>
@@ -179,7 +179,7 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setCartDrawerOpen(true)}
             aria-label="Open Stack Cart"
             title={`Stack Cart (${cartCount})`}
-            className="relative inline-flex h-7.5 w-7.5 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
+            className="relative inline-flex h-9 w-9 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
           >
             <Layers size={13} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
             <span className="hidden xl:inline">Stack</span>
@@ -194,7 +194,7 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setHardwareModalOpen(true)}
             aria-label={`Change active device (${hardware.name})`}
             title={`Matched to ${hardware.name} — Click to switch device`}
-            className="inline-flex h-7.5 sm:h-8 min-w-0 max-w-[104px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
+            className="inline-flex h-9 sm:h-8 min-w-0 max-w-[104px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
           >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
@@ -210,7 +210,7 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-7.5 w-7.5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             {theme === 'light' ? (
               <Moon size={13} aria-hidden="true" />
@@ -225,7 +225,7 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-7.5 w-7.5 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
           >
             {mobileMenuOpen ? (
               <X size={13} aria-hidden="true" />

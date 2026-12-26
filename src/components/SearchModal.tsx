@@ -18,6 +18,7 @@ interface SearchResultItem {
   slug: string;
   fitStatus?: FitStatus;
   downloadLabel?: string;
+  retired?: boolean;
 }
 
 const FIT_DOT_CLASS: Record<FitStatus, string> = {
@@ -39,14 +40,54 @@ export function SearchModal() {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (searchModalOpen) {
-      setQuery('');
-      setActiveIndex(0);
-      window.setTimeout(() => inputRef.current?.focus(), 20);
-    }
-  }, [searchModalOpen]);
+    if (!searchModalOpen) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const selector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      dialog
+        ? Array.from(dialog.querySelectorAll<HTMLElement>(selector)).filter(
+            (el) => el.getClientRects().length > 0
+          )
+        : [];
+    setQuery('');
+    setActiveIndex(0);
+    const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSearchModalOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog || !dialog?.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || active === dialog || !dialog?.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [searchModalOpen, setSearchModalOpen]);
 
   const { modelItems, guideItems, glossaryItems, flatResults } = useMemo(() => {
     const q = query.trim();
@@ -68,6 +109,7 @@ export function SearchModal() {
           slug: m.slug,
           fitStatus: pair?.bestStatus,
           downloadLabel: pair ? getFriendlyDownloadSize(pair.bestQuant.diskGb).replace(' download', '') : undefined,
+          retired: Boolean(m.deprecatedNote),
         };
       });
 
@@ -120,9 +162,7 @@ export function SearchModal() {
   useEffect(() => {
     if (!searchModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSearchModalOpen(false);
-      } else if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         setActiveIndex((i) => (flatResults.length > 0 ? (i + 1) % flatResults.length : 0));
       } else if (e.key === 'ArrowUp') {
@@ -183,6 +223,11 @@ export function SearchModal() {
                       <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
                         {item.title}
                       </span>
+                      {item.retired ? (
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--plum)]/45 bg-[color-mix(in_srgb,var(--plum)_10%,transparent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--plum)]">
+                          Retired
+                        </span>
+                      ) : null}
                       {item.fitStatus ? (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                           <span
@@ -217,6 +262,8 @@ export function SearchModal() {
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-start justify-center bg-[#131210]/45 backdrop-blur-xs px-3 pt-12 sm:px-4 sm:pt-20"
       role="dialog"
       aria-modal="true"
@@ -235,7 +282,7 @@ export function SearchModal() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search models, guides, or terms…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {query ? (
             <button

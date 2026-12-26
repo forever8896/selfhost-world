@@ -39,9 +39,13 @@
       (function () {
         try {
           var saved = localStorage.getItem('oww_theme');
-          if (saved === 'dark') {
-            document.documentElement.classList.add('dark');
-          }
+          var theme =
+            saved === 'dark' || saved === 'light'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
         } catch (e) {}
       })();
     </script>

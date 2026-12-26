@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -155,13 +155,17 @@ export function StackCartDrawer() {
     loadStackIntoCart,
     clearCart,
     hardware,
-    setHardware,
+    sharedHardwareHint,
+    applySharedHardwareHint,
+    dismissSharedHardwareHint,
     prefs,
     pairingMap,
     setHardwareModalOpen,
     showToast,
   } = useWiki();
   const [linkCopied, setLinkCopied] = useState(false);
+  const [previewOs, setPreviewOs] = useState<HostOS>(hardware.os);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!linkCopied) return;
@@ -179,13 +183,53 @@ export function StackCartDrawer() {
     }
   };
 
+  useEffect(() => setPreviewOs(hardware.os), [hardware.os]);
+
   useEffect(() => {
     if (!cartDrawerOpen) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const selector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      dialog
+        ? Array.from(dialog.querySelectorAll<HTMLElement>(selector)).filter(
+            (el) => el.getClientRects().length > 0
+          )
+        : [];
+    const frame = window.requestAnimationFrame(() => {
+      (getFocusable()[0] ?? dialog)?.focus();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCartDrawerOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCartDrawerOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog || !dialog?.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || active === dialog || !dialog?.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
   }, [cartDrawerOpen, setCartDrawerOpen]);
 
   const cartModels = useMemo(
@@ -202,8 +246,8 @@ export function StackCartDrawer() {
   );
 
   const bundle = useMemo(
-    () => generateStackBundle(cartModels, cartInterface, hardware, prefs),
-    [cartModels, cartInterface, hardware, prefs]
+    () => generateStackBundle(cartModels, cartInterface, { ...hardware, os: previewOs }, prefs),
+    [cartModels, cartInterface, hardware, previewOs, prefs]
   );
 
   if (!cartDrawerOpen) return null;
@@ -224,6 +268,8 @@ export function StackCartDrawer() {
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
@@ -274,6 +320,28 @@ export function StackCartDrawer() {
             <X size={15} aria-hidden="true" />
           </button>
         </div>
+
+        {sharedHardwareHint ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--signal)]/30 bg-[color-mix(in_srgb,var(--signal)_8%,var(--bg-surface))] px-4 py-2.5 text-xs sm:px-5" aria-label="Shared hardware profile">
+            <span className="min-w-0 flex-1 text-[var(--text-secondary)]">
+              Shared for <strong className="font-semibold text-[var(--text-primary)]">{sharedHardwareHint.name}</strong><span aria-hidden="true"> ·</span>
+            </span>
+            <button
+              type="button"
+              onClick={applySharedHardwareHint}
+              className="min-h-9 rounded-full bg-[var(--signal)] px-3 font-semibold text-[var(--accent-primary-fg)] cursor-pointer"
+            >
+              Use theirs
+            </button>
+            <button
+              type="button"
+              onClick={dismissSharedHardwareHint}
+              className="min-h-9 rounded-full border border-[var(--border-strong)] px-3 font-semibold text-[var(--text-primary)] cursor-pointer"
+            >
+              Keep mine
+            </button>
+          </div>
+        ) : null}
 
         {/* Scrollable Content */}
         <div className="thin-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
@@ -476,13 +544,13 @@ export function StackCartDrawer() {
                     className="inline-flex rounded-full border border-white/10 bg-black/35 p-0.5"
                   >
                     {OS_OPTIONS.map((opt) => {
-                      const activeOs = hardware.os === opt.id;
+                      const activeOs = previewOs === opt.id;
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           aria-pressed={activeOs}
-                          onClick={() => setHardware({ ...hardware, os: opt.id })}
+                          onClick={() => setPreviewOs(opt.id)}
                           className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-all cursor-pointer ${
                             activeOs
                               ? 'bg-[var(--signal)] text-white shadow-2xs'
@@ -501,7 +569,7 @@ export function StackCartDrawer() {
                   />
                 </div>
               </div>
-              <pre className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-[#ece8df]">
+              <pre tabIndex={0} aria-label="Setup command" className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-[#ece8df]">
                 <code className="whitespace-pre-wrap break-words">
                   <span className="mr-1.5 select-none font-bold text-[#3db893]">$</span>
                   {renderHighlightedCommand(bundle.oneLineCommand)}

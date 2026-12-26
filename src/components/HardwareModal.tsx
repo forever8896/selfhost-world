@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -35,14 +35,53 @@ export function HardwareModal() {
 
   const [selectedGroup, setSelectedGroup] = useState<string>('all');
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!hardwareModalOpen) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const selector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      dialog
+        ? Array.from(dialog.querySelectorAll<HTMLElement>(selector)).filter(
+            (el) => el.getClientRects().length > 0
+          )
+        : [];
+    const frame = window.requestAnimationFrame(() => {
+      (getFocusable()[0] ?? dialog)?.focus();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setHardwareModalOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setHardwareModalOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog || !dialog?.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || active === dialog || !dialog?.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
   }, [hardwareModalOpen, setHardwareModalOpen]);
 
   if (!hardwareModalOpen) return null;
@@ -57,6 +96,8 @@ export function HardwareModal() {
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#131210]/45 backdrop-blur-xs p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"

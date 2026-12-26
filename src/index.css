@@ -19,19 +19,19 @@
   --border-strong: #ccc5b8;
   --text-primary: #141311;
   --text-secondary: #504e47;
-  --text-muted: #6b675e;
-  --link-wiki: #c84b28;
+  --text-muted: #5c584f;
+  --link-wiki: #a83b1c;
   --link-wiki-hover: #1b5e4b;
 
   /* Curated Architectural Mineral Pigments */
-  --signal: #c84b28;
+  --signal: #a83b1c;
   --forest: #1b5e4b;
   --ochre: #a9711b;
   --ultra: #1e3f8a;
   --plum: #7f2f4c;
 
   /* Semantic Aliases */
-  --accent-primary: #c84b28;
+  --accent-primary: #a83b1c;
   --accent-primary-fg: #ffffff;
   --accent-cobalt: #1e3f8a;
   --accent-sapphire: #1e3f8a;
@@ -76,7 +76,7 @@
   --border-strong: #534f47;
   --text-primary: #f4f1ea;
   --text-secondary: #cec9be;
-  --text-muted: #aca69a;
+  --text-muted: #b0aaa0;
   --link-wiki: #e86a42;
   --link-wiki-hover: #3db893;
 
@@ -87,7 +87,7 @@
   --plum: #d66b8e;
 
   --accent-primary: #e86a42;
-  --accent-primary-fg: #ffffff;
+  --accent-primary-fg: #141311;
   --accent-cobalt: #648df5;
   --accent-sapphire: #648df5;
   --accent-emerald: #3db893;
@@ -420,8 +420,15 @@ input[type="range"].wiki-range {
 
 .dark .ow-btn-primary {
   background: var(--signal);
+  color: var(--accent-primary-fg);
   border-color: color-mix(in srgb, var(--signal) 70%, #fff);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Tailwind accent buttons use the same AA-safe ink as the shared primary button. */
+.dark .bg-\[var\(--signal\)\].text-white,
+.dark .bg-\[var\(--link-wiki\)\].text-white {
+  color: var(--accent-primary-fg);
 }
 
 /* Subtle warm surface elevation */
@@ -499,8 +506,8 @@ html:has(.atlas) {
   --border-strong: #ccc5b8;
   --text-primary: #141311;
   --text-secondary: #504e47;
-  --text-muted: #6b675e;
-  --signal: #c84b28;
+  --text-muted: #5c584f;
+  --signal: #a83b1c;
   --forest: #1b5e4b;
   --ochre: #a9711b;
   --ultra: #1e3f8a;
@@ -523,7 +530,7 @@ html.dark:has(.atlas) {
   --border-strong: #534f47;
   --text-primary: #f4f1ea;
   --text-secondary: #cec9be;
-  --text-muted: #aca69a;
+  --text-muted: #b0aaa0;
   --signal: #e86a42;
   --forest: #3db893;
   --ochre: #e0a84b;
@@ -1201,6 +1208,7 @@ footer svg { color: var(--text-muted); }
   .atlas-panel { padding: 14px; }
   .atlas-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .atlas-search { padding-inline: 9px; gap: 6px; }
+  .atlas-search input { min-height: 36px; }
   .atlas-results { grid-template-columns: minmax(0, 1fr); }
   .atlas-terminal { padding: 10px; }
   .atlas-help { margin-top: 24px; }

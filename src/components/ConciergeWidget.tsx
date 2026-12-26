@@ -208,7 +208,7 @@ function HybridStudio() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Describe your goal (e.g. code + transcribe)"
-            className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="min-h-9 min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
         </label>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -247,7 +247,7 @@ function HybridStudio() {
                 aria-pressed={picked}
                 onClick={() => toggleGoal(chip.id)}
                 title={chip.description}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   picked
                     ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] text-[var(--text-primary)]'
                     : fromText
@@ -272,7 +272,7 @@ function HybridStudio() {
             aria-label="Preferred interface"
             value={selectedInterface}
             onChange={(e) => setSelectedInterface(e.target.value as HybridInterfacePref)}
-            className="cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
+            className="min-h-9 cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
           >
             {HYBRID_INTERFACE_CHIPS.map((chip) => (
               <option key={chip.id} value={chip.id}>
@@ -312,17 +312,22 @@ function HybridStudio() {
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-muted)]">
             <span>~{totalLabel}</span>
             <span aria-hidden="true">·</span>
-            <span>{evalHardware.shortName}</span>
             {showSwitchDevice && result.detectedHardware ? (
-              <button
-                type="button"
-                onClick={() => setHardware(result.detectedHardware!)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold text-[var(--signal)] hover:underline"
-              >
-                <Cpu size={11} aria-hidden="true" />
-                Switch to {result.detectedHardware.shortName}
-              </button>
-            ) : null}
+              <>
+                <span>Evaluated for <strong className="font-semibold text-[var(--text-primary)]">{result.detectedHardware.shortName}</strong></span>
+                <button
+                  type="button"
+                  onClick={() => setHardware(result.detectedHardware!)}
+                  aria-label={`Switch to ${result.detectedHardware.shortName}`}
+                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold text-[var(--signal)] hover:underline"
+                >
+                  <Cpu size={11} aria-hidden="true" />
+                  Switch
+                </button>
+              </>
+            ) : (
+              <span>{hardware.shortName}</span>
+            )}
           </div>
         </div>
 
@@ -431,7 +436,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask anything, e.g. 'Transcribe my lectures offline'"
           aria-label="Ask the OpenWeights AI guide"
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+          className="min-h-9 min-w-0 flex-1 bg-transparent py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
         />
         <button
           type="submit"
@@ -511,15 +516,16 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
           {showSwitchDevice && result.detectedHardware ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--signal)_35%,transparent)] bg-[color-mix(in_srgb,var(--signal)_7%,transparent)] px-3 py-2 text-xs">
               <span className="min-w-0 text-[var(--text-primary)]">
-                Showing fit for <strong className="font-mono">{result.detectedHardware.shortName}</strong>.
+                Evaluated for <strong className="font-mono">{result.detectedHardware.shortName}</strong>
               </span>
               <button
                 type="button"
                 onClick={() => setHardware(result.detectedHardware!)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--signal)] px-3 py-1 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+                aria-label={`Switch to ${result.detectedHardware.shortName}`}
+                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--signal)] px-3 py-1 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
               >
                 <Cpu size={12} aria-hidden="true" />
-                <span>Switch to {result.detectedHardware.shortName}</span>
+                <span>Switch</span>
               </button>
             </div>
           ) : null}
