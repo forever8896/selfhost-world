@@ -338,7 +338,7 @@ describe('generateRuntimeRecipes — coverage across every runtime & OS', () => 
     expect(comfy.runCmd).toContain('.venv/bin/python main.py --listen 127.0.0.1');
     expect(comfy.installCmd).toContain('uv pip install --python .venv torch');
     const lms = findRecipe(cuda, 'lmstudio');
-    expect(lms.runCmd).toContain('lms get TestOrg/Test-LLM-8B-GGUF@q4_k_m -y');
+    expect(lms.runCmd).toContain('lms get https://huggingface.co/TestOrg/Test-LLM-8B-GGUF@q4_k_m -y');
     expect(lms.runCmd).not.toContain('lms load');
     expect(lms.installCmd).not.toContain('# Download from');
 

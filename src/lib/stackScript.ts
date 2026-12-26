@@ -419,8 +419,8 @@ export function generateStackBundle(
         'try { & "$env:USERPROFILE\\.lmstudio\\bin\\lms.exe" bootstrap -y | Out-Null } catch { }',
         '$env:Path = "$env:USERPROFILE\\.lmstudio\\bin;$env:Path"'
       );
-      note('# Download every model in your stack into LM Studio');
-      both(...repos.map((r) => `lms get ${r} -y`));
+      note('# Download every model in your stack into LM Studio (full HF URL required by lms get)');
+      both(...repos.map((r) => `lms get https://huggingface.co/${r} -y`));
       both(
         '$lmApp = "$env:LOCALAPPDATA\\Programs\\LM Studio\\LM Studio.exe"; if (Test-Path $lmApp) { Start-Process $lmApp }'
       );
@@ -436,8 +436,8 @@ export function generateStackBundle(
         '{ "$HOME/.lmstudio/bin/lms" bootstrap -y >/dev/null 2>&1 || true; }',
         'export PATH="$HOME/.lmstudio/bin:$PATH"'
       );
-      note('# Download every model in your stack into LM Studio');
-      both(...repos.map((r) => `lms get ${r} -y`));
+      note('# Download every model in your stack into LM Studio (full HF URL required by lms get)');
+      both(...repos.map((r) => `lms get https://huggingface.co/${r} -y`));
       both(
         isMac
           ? 'open -a "LM Studio"'

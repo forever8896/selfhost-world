@@ -244,7 +244,7 @@ export function generateRuntimeRecipes(
           : hw.os === 'macos'
           ? 'brew install --cask lm-studio && curl -fsSL https://lmstudio.ai/install.sh | bash  # app + lms CLI'
           : 'curl -fsSL https://lmstudio.ai/install.sh | bash  # lms CLI; desktop AppImage: https://lmstudio.ai/download/latest/linux/x64',
-        runCmd: `lms get ${ggufRepo}@${quantTag.toLowerCase()} -y\nlms server start --port 1234`,
+        runCmd: `lms get https://huggingface.co/${ggufRepo}@${quantTag.toLowerCase()} -y\nlms server start --port 1234`,
         notes: 'Polished GUI with built-in model search and GPU offload slider; lms server exposes an OpenAI-compatible API on 127.0.0.1:1234 and loads the model on first request.',
       });
     } else if (runtime === 'comfyui') {

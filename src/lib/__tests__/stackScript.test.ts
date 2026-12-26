@@ -128,8 +128,8 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
       for (const s of getRecommendedStacksForHardware(hw, ALL_MODELS)) {
         const models = s.modelSlugs.map((slug) => MODEL_BY_SLUG[slug]);
         const bundle = generateStackBundle(models, 'lm-studio', hw);
-        expect(bundle.downloadScript, `${os}/${s.id}`).toMatch(/^lms get \S+ -y$/m);
-        expect(bundle.oneLineCommand, `${os}/${s.id}`).toContain('lms get ');
+        expect(bundle.downloadScript, `${os}/${s.id}`).toMatch(/^lms get https:\/\/huggingface\.co\/\S+ -y$/m);
+        expect(bundle.oneLineCommand, `${os}/${s.id}`).toContain('lms get https://huggingface.co/');
         expect(bundle.downloadScript).not.toContain('# Optional CLI pull');
         expect(bundle.downloadScript).not.toContain('astral.sh/uv');
       }
@@ -139,8 +139,8 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
       'lm-studio',
       linuxCpu
     );
-    expect(everyday.downloadScript).toContain('lms get ggml-org/gemma-3-12b-it-GGUF -y');
-    expect(everyday.downloadScript).toContain('lms get unsloth/Qwen2.5-VL-7B-Instruct-GGUF -y');
+    expect(everyday.downloadScript).toContain('lms get https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF -y');
+    expect(everyday.downloadScript).toContain('lms get https://huggingface.co/unsloth/Qwen2.5-VL-7B-Instruct-GGUF -y');
     expect(everyday.downloadScript).toContain('https://lmstudio.ai/install.sh');
     expect(everyday.openTarget).toBe('LM Studio Desktop → Chat');
 
@@ -152,7 +152,7 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
 
     const win = generateStackBundle([MODEL_BY_SLUG['qwen3-8b']], 'lm-studio', { ...rtx4090, os: 'windows' });
     expect(win.downloadScript).toContain('winget install -e --id ElementLabs.LMStudio');
-    expect(win.downloadScript).toContain('lms get Qwen/Qwen3-8B-GGUF -y');
+    expect(win.downloadScript).toContain('lms get https://huggingface.co/Qwen/Qwen3-8B-GGUF -y');
   });
 
   it('generates de-bloated, loopback-only Open WebUI launch with persistent settings', () => {
