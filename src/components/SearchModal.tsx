@@ -189,11 +189,11 @@ export function SearchModal() {
   ) => {
     if (items.length === 0) return null;
     return (
-      <div className="py-1.5">
-        <div className="px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+      <div className="space-y-2">
+        <div className="py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
           {heading}
         </div>
-        <div className="space-y-0.5 px-2">
+        <div className="space-y-1">
           {items.map((item, localIdx) => {
             const idx = startOffset + localIdx;
             const isActive = idx === activeIndex;
@@ -203,11 +203,11 @@ export function SearchModal() {
                 href={item.href}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onClick={() => setSearchModalOpen(false)}
-                className={`flex min-w-0 items-center justify-between gap-3 rounded-xl px-2.5 py-2 no-underline transition-colors ${
+                className={`flex min-w-0 items-center justify-between gap-3 rounded-xl px-3 py-2 no-underline transition-colors ${
                   isActive ? 'bg-[var(--bg-subtle)]' : 'hover:bg-[var(--bg-subtle)]/65'
                 }`}
               >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-muted)]">
                     {item.kind === 'model' ? (
                       <BookOpen size={13} aria-hidden="true" />
@@ -224,21 +224,21 @@ export function SearchModal() {
                         {item.title}
                       </span>
                       {item.retired ? (
-                        <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--plum)]/45 bg-[color-mix(in_srgb,var(--plum)_10%,transparent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--plum)]">
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--plum)]/45 bg-[color-mix(in_srgb,var(--plum)_10%,transparent)] px-2 py-1 text-xs font-semibold text-[var(--plum)]">
                           Retired
                         </span>
                       ) : null}
                       {item.fitStatus ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)]">
                           <span
-                            className={`h-1.5 w-1.5 rounded-full ${FIT_DOT_CLASS[item.fitStatus]}`}
+                            className={`h-2 w-2 rounded-full ${FIT_DOT_CLASS[item.fitStatus]}`}
                             aria-hidden="true"
                           />
                           <span className="hidden sm:inline">{FIT_LABEL_SHORT[item.fitStatus]}</span>
                         </span>
                       ) : null}
                     </div>
-                    <p className="m-0 truncate text-[11.5px] text-[var(--text-muted)]">
+                    <p className="m-0 truncate text-xs tabular-nums text-[var(--text-muted)]">
                       {item.meta}
                       {item.downloadLabel ? ` · ${item.downloadLabel}` : ''}
                     </p>
@@ -264,7 +264,7 @@ export function SearchModal() {
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#131210]/45 backdrop-blur-xs px-3 pt-12 sm:px-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#131210]/45 px-4 pt-12 backdrop-blur-xs sm:pt-20"
       role="dialog"
       aria-modal="true"
       aria-label="Instant encyclopedia search"
@@ -274,7 +274,7 @@ export function SearchModal() {
     >
       <div className="flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
         {/* Input Bar */}
-        <div className="flex items-center gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3.5">
+        <div className="flex items-center gap-3 border-b border-[var(--border-hairline)] px-4 py-4 sm:px-6">
           <Search size={16} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -282,14 +282,14 @@ export function SearchModal() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search models, guides, or terms…"
-            className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:min-h-10"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search query"
-              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -298,14 +298,14 @@ export function SearchModal() {
             type="button"
             onClick={() => setSearchModalOpen(false)}
             aria-label="Close search"
-            className="shrink-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            esc
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
 
         {/* Grouped Minimal Results */}
-        <div className="thin-scrollbar flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]/70">
+        <div className="thin-scrollbar flex-1 space-y-6 divide-y divide-[var(--border-hairline)]/70 overflow-y-auto p-4 sm:p-6">
           {flatResults.length === 0 ? (
             <div className="px-4 py-12 text-center space-y-1">
               <p className="m-0 text-sm font-medium text-[var(--text-primary)]">
@@ -325,14 +325,14 @@ export function SearchModal() {
         </div>
 
         {/* Minimal Command Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 text-[11px] text-[var(--text-muted)] sm:px-6 sm:py-4">
           <span className="truncate">
             Paired to{' '}
             <strong className="font-mono font-medium text-[var(--text-primary)]">
               {hardware.shortName}
             </strong>
           </span>
-          <span className="hidden sm:inline font-mono text-[10.5px]">
+          <span className="hidden sm:inline font-mono text-xs">
             ↑↓ navigate · ↵ open · esc close
           </span>
         </div>

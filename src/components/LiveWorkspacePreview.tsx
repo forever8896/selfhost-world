@@ -227,8 +227,8 @@ function PreviewSidebar({
 
   if (interfaceId === 'lm-studio') {
     return (
-      <aside className="hidden w-[36%] max-w-[136px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2.5 sm:block">
-        <p className="m-0 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+      <aside className="hidden w-[36%] max-w-[136px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 sm:block">
+        <p className="m-0 mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
           <Layers size={11} aria-hidden="true" /> My models
         </p>
         <div className="space-y-1">
@@ -238,7 +238,7 @@ function PreviewSidebar({
               type="button"
               aria-pressed={model.slug === activeSlug}
               onClick={() => onSelectModel(model.slug)}
-              className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[10px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] aria-pressed:bg-[var(--bg-surface)] aria-pressed:text-[var(--text-primary)]"
+              className="flex min-h-[36px] w-full min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] aria-pressed:bg-[var(--bg-surface)] aria-pressed:text-[var(--text-primary)]"
             >
               <span className="min-w-0 flex-1 truncate">{model.name}</span>
               {model.slug === activeSlug && (
@@ -246,9 +246,9 @@ function PreviewSidebar({
               )}
             </button>
           ))}
-          {models.length === 0 && <p className="m-0 text-[10px] text-[var(--text-muted)]">No local models yet</p>}
+          {models.length === 0 && <p className="m-0 text-xs text-[var(--text-muted)]">No local models yet</p>}
         </div>
-        <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--border-hairline)] pt-2 text-[10px] text-[var(--text-muted)]">
+        <div className="mt-3 flex items-center gap-2 border-t border-[var(--border-hairline)] pt-2 text-xs text-[var(--text-muted)]">
           <Search size={11} aria-hidden="true" /> Discover
         </div>
       </aside>
@@ -257,14 +257,14 @@ function PreviewSidebar({
 
   if (interfaceId === 'anythingllm') {
     return (
-      <aside className="hidden w-[36%] max-w-[136px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2.5 sm:block">
-        <p className="m-0 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+      <aside className="hidden w-[36%] max-w-[136px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 sm:block">
+        <p className="m-0 mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
           <FileText size={11} aria-hidden="true" /> Documents
         </p>
         {['meeting-notes.md', 'launch-plan.pdf', 'research/'].map((item, index) => (
           <div
             key={item}
-            className={`mb-1 truncate rounded-md px-2 py-1.5 text-[10px] ${
+            className={`mb-1 truncate rounded-lg px-2 py-2 text-xs ${
               index === 0
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-secondary)]'
@@ -273,7 +273,7 @@ function PreviewSidebar({
             {item}
           </div>
         ))}
-        <p className="m-0 mt-3 border-t border-[var(--border-hairline)] pt-2 text-[9px] leading-relaxed text-[var(--text-muted)]">
+        <p className="m-0 mt-3 border-t border-[var(--border-hairline)] pt-2 text-xs leading-relaxed text-[var(--text-muted)]">
           Embedded locally · 128 passages
         </p>
       </aside>
@@ -281,15 +281,15 @@ function PreviewSidebar({
   }
 
   return (
-    <aside className="hidden w-[32%] max-w-[124px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2.5 sm:block">
-      <div className="mb-3 flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-2 py-1.5 text-[10px] font-medium text-[var(--bg-surface)]">
+    <aside className="hidden w-[32%] max-w-[124px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 sm:block">
+      <div className="mb-3 flex items-center gap-2 rounded-lg bg-[var(--text-primary)] px-2 py-2 text-xs font-medium text-[var(--bg-surface)]">
         <Plus size={11} aria-hidden="true" /> New chat
       </div>
-      <p className="m-0 mb-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Recent</p>
+      <p className="m-0 mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Recent</p>
       {['Weekend outdoors', 'Receipt analysis', 'Launch notes'].map((item, index) => (
         <div
           key={item}
-          className={`mb-1 truncate rounded-md px-2 py-1.5 text-[10px] ${
+          className={`mb-1 truncate rounded-lg px-2 py-2 text-xs ${
             index === 0
               ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)]'
@@ -416,64 +416,66 @@ export function LiveWorkspacePreview({
   };
 
   return (
-    <section className="atlas-preview-workspace mt-5 min-w-0 max-w-full border-t border-[var(--border-strong)] pt-5" aria-labelledby="atlas-live-preview-title">
-      <div className="mb-3 flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
+    <section className="atlas-preview-workspace mt-6 min-w-0 max-w-full space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6" aria-labelledby="atlas-live-preview-title">
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <p className="m-0 mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--signal)]">Simulated Preview</p>
-          <h3 id="atlas-live-preview-title" className="m-0">Your result, before you install</h3>
+          <p className="m-0 mb-1 font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--signal)]">Simulated Preview</p>
+          <h3 id="atlas-live-preview-title" className="m-0 font-display">Your result, before you install</h3>
         </div>
-        <a href="#/interface" className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-semibold text-[var(--signal)] hover:underline hover:underline-offset-4">
+        <a href="#/interface" className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold text-[var(--signal)] hover:underline hover:underline-offset-4">
           Customize in Interface Studio <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
         </a>
       </div>
-      <p className="m-0 mb-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+      <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
         Simulated preview — paced to your hardware estimate.
       </p>
 
       <div className={`min-w-0 max-w-full overflow-hidden rounded-xl border shadow-sm ${isDarkWorkspace ? 'border-[#383631] bg-[#111110]' : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'}`}>
         <div className={`flex min-w-0 items-center gap-2 border-b px-3 py-2 ${isDarkWorkspace ? 'border-[#383631] bg-[#1a1917]' : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]'}`}>
           <span className="flex shrink-0 gap-1" aria-hidden="true">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#c84b28]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#a9711b]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1b5e4b]" />
+            <span className="h-2 w-2 rounded-full bg-[#c84b28]" />
+            <span className="h-2 w-2 rounded-full bg-[#a9711b]" />
+            <span className="h-2 w-2 rounded-full bg-[#1b5e4b]" />
           </span>
           <InterfaceIcon size={12} className={`shrink-0 ${isDarkWorkspace ? 'text-[#e0a84b]' : 'text-[var(--signal)]'}`} aria-hidden="true" />
-          <span className={`shrink-0 text-[10px] font-semibold ${isDarkWorkspace ? 'text-[#f4f1ea]' : 'text-[var(--text-primary)]'}`}>{interfaceMeta.name}</span>
-          <span className={`min-w-0 flex-1 truncate text-right font-mono text-[9px] ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`}>{interfaceMeta.location}</span>
+          <span className={`shrink-0 text-xs font-semibold ${isDarkWorkspace ? 'text-[#f4f1ea]' : 'text-[var(--text-primary)]'}`}>{interfaceMeta.name}</span>
+          <span className={`min-w-0 flex-1 truncate text-right font-mono text-xs ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`}>{interfaceMeta.location}</span>
         </div>
 
         <div className="flex min-w-0">
           <PreviewSidebar interfaceId={interfaceId} models={models} activeSlug={activeModel?.slug ?? ''} onSelectModel={setSelectedSlug} />
           <div className="min-w-0 flex-1">
-            <div className={`flex min-w-0 items-center gap-2 border-b px-2.5 py-2 ${isDarkWorkspace ? 'border-[#383631]' : 'border-[var(--border-hairline)]'}`}>
-              <span className={`shrink-0 text-[10px] font-medium ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`}>Model</span>
+            <div className={`flex min-w-0 items-center gap-2 border-b px-3 py-2 ${isDarkWorkspace ? 'border-[#383631]' : 'border-[var(--border-hairline)]'}`}>
+              <span className={`shrink-0 text-xs font-medium ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`}>Model</span>
               <div className="relative min-w-0 flex-1">
                 <select
                   aria-label="Model used in the interactive preview"
                   value={activeModel?.slug ?? ''}
                   disabled={models.length === 0}
                   onChange={(event) => setSelectedSlug(event.target.value)}
-                  className={`w-full min-w-0 appearance-none truncate rounded-md border py-1.5 pl-2 pr-6 text-[10px] font-medium outline-none focus:border-[var(--signal)] ${isDarkWorkspace ? 'border-[#383631] bg-[#1a1917] text-[#f4f1ea]' : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-primary)]'}`}
+                  className={`min-h-[44px] w-full min-w-0 appearance-none truncate rounded-lg border py-2 pl-2 pr-6 text-xs font-medium outline-none focus:border-[var(--signal)] sm:min-h-10 ${isDarkWorkspace ? 'border-[#383631] bg-[#1a1917] text-[#f4f1ea]' : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-primary)]'}`}
                 >
                   {models.length === 0 ? <option value="">No models in Stack Cart</option> : null}
                   {models.map((model) => (
                     <option key={model.slug} value={model.slug}>{model.name}</option>
                   ))}
                 </select>
-                <ChevronDown size={11} className={`pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`} aria-hidden="true" />
+                <ChevronDown size={11} className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`} aria-hidden="true" />
               </div>
-              <span className="flex shrink-0 items-center gap-1 text-[9px] font-medium text-[var(--forest)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" aria-hidden="true" /> Local
+              <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--forest)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--forest)]" aria-hidden="true" /> Local
               </span>
             </div>
 
-            <div className={`p-2.5 ${isDarkWorkspace ? 'bg-[#111110]' : 'bg-[var(--bg-surface)]'}`}>
-              <div className={`mb-2 ml-auto max-w-[94%] rounded-lg rounded-br-sm px-2.5 py-2 text-[10px] leading-relaxed [overflow-wrap:anywhere] ${interfaceId === 'opencode' ? 'font-mono text-[#e0a84b]' : isDarkWorkspace ? 'bg-[#f4f1ea] text-[#1a1917]' : 'bg-[var(--text-primary)] text-[var(--bg-surface)]'}`}>
+            <div className={`p-3 ${isDarkWorkspace ? 'bg-[#111110]' : 'bg-[var(--bg-surface)]'}`}>
+              <div className={`mb-2 ml-auto max-w-[94%] rounded-lg rounded-br px-3 py-2 text-xs leading-relaxed [overflow-wrap:anywhere] ${interfaceId === 'opencode' ? 'font-mono text-[#e0a84b]' : isDarkWorkspace ? 'bg-[#f4f1ea] text-[#1a1917]' : 'bg-[var(--text-primary)] text-[var(--bg-surface)]'}`}>
                 {interfaceId === 'opencode' ? '› ' : ''}{activePrompt.prompt}
               </div>
               <div
                 ref={outputRef}
-                className={`atlas-preview-output h-[220px] overflow-y-auto whitespace-pre-wrap rounded-lg px-2.5 py-2 text-[10px] leading-relaxed [overflow-wrap:anywhere] ${interfaceId === 'opencode' ? 'border border-[#383631] bg-[#111110] font-mono text-[#d8d3c9]' : isDarkWorkspace ? 'bg-[#1a1917] text-[#e8e3d9]' : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'}`}
+                tabIndex={0}
+                aria-label="Simulated model output"
+                className={`atlas-preview-output h-[220px] overflow-y-auto whitespace-pre-wrap rounded-lg px-3 py-2 text-xs leading-relaxed [overflow-wrap:anywhere] ${interfaceId === 'opencode' ? 'border border-[#383631] bg-[#111110] font-mono text-[#d8d3c9]' : isDarkWorkspace ? 'bg-[#1a1917] text-[#e8e3d9]' : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'}`}
               >
                 {!activeModel ? (
                   <span className={isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}>
@@ -490,30 +492,30 @@ export function LiveWorkspacePreview({
                 ) : (
                   <>
                     {output}
-                    {isStreaming && <span className="ml-0.5 inline-block h-3 w-1 animate-pulse bg-[var(--signal)] align-text-bottom" aria-hidden="true" />}
+                    {isStreaming && <span className="ml-1 inline-block h-3 w-1 animate-pulse bg-[var(--signal)] align-text-bottom" aria-hidden="true" />}
                   </>
                 )}
               </div>
-              <div className={`mt-2 flex items-center justify-between gap-2 text-[9px] ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`}>
-                <span className="flex min-w-0 items-center gap-1.5 truncate">
+              <div className={`mt-2 flex items-center justify-between gap-2 text-xs ${isDarkWorkspace ? 'text-[#aaa59b]' : 'text-[var(--text-muted)]'}`}>
+                <span className="flex min-w-0 items-center gap-2 truncate">
                   {interfaceId === 'anythingllm' ? <BookOpen size={10} className="shrink-0" aria-hidden="true" /> : interfaceId === 'opencode' ? <Terminal size={10} className="shrink-0" aria-hidden="true" /> : <MessageSquare size={10} className="shrink-0" aria-hidden="true" />}
                   <span className="truncate">{interfaceId === 'anythingllm' ? 'Cited workspace answers' : interfaceId === 'opencode' ? 'Ollama · repository-aware agent' : 'Private by design · ready for your files'}</span>
                 </span>
-                <span className="shrink-0 font-mono">{models.length} model{models.length === 1 ? '' : 's'}</span>
+                <span className="shrink-0 font-mono tabular-nums">{models.length} model{models.length === 1 ? '' : 's'}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="mt-3 flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Starter prompts for this preview">
+      <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="Starter prompts for this preview">
         {starterPrompts.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
             aria-pressed={activePrompt.id === id}
             onClick={() => selectPrompt(id)}
-            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--signal)] hover:text-[var(--signal)] aria-pressed:border-[var(--forest)] aria-pressed:bg-[color-mix(in_srgb,var(--forest)_8%,transparent)] aria-pressed:text-[var(--forest)]"
+            className="inline-flex min-h-[36px] min-w-0 max-w-full items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--signal)] hover:text-[var(--signal)] aria-pressed:border-[var(--forest)] aria-pressed:bg-[color-mix(in_srgb,var(--forest)_8%,transparent)] aria-pressed:text-[var(--forest)]"
           >
             <Icon size={11} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{label}</span>
@@ -525,13 +527,13 @@ export function LiveWorkspacePreview({
         type="button"
         disabled={!activeModel || isTooLarge}
         onClick={isStreaming ? stopStream : runPreview}
-        className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-2 text-xs font-semibold text-[var(--bg-surface)] hover:bg-[var(--forest)] hover:border-[var(--forest)] disabled:border-[var(--border-hairline)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-muted)]"
+        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-2 text-xs font-semibold text-[var(--bg-surface)] hover:border-[var(--forest)] hover:bg-[var(--forest)] disabled:border-[var(--border-hairline)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-muted)] sm:min-h-10"
       >
         {isStreaming ? <Square size={13} fill="currentColor" aria-hidden="true" /> : hasRun ? <RotateCcw size={13} aria-hidden="true" /> : <Play size={13} fill="currentColor" aria-hidden="true" />}
         {isStreaming ? 'Stop Preview' : isTooLarge ? 'Choose a Model That Fits' : hasRun ? 'Run Preview Again' : 'Run Preview'}
       </button>
-      <p className="m-0 mt-2 text-[10px] leading-relaxed text-[var(--text-muted)] [overflow-wrap:anywhere]" title="Illustrative sample output; generation speed is estimated from your selected model and hardware.">
-        {speedLabel}{speedDetail ? <span className="ml-1 text-[9px] opacity-70">({speedDetail})</span> : null} · Sample result
+      <p className="m-0 text-xs leading-relaxed text-[var(--text-muted)] [overflow-wrap:anywhere]" title="Illustrative sample output; generation speed is estimated from your selected model and hardware.">
+        {speedLabel}{speedDetail ? <span className="ml-1 font-mono text-xs tabular-nums opacity-70">({speedDetail})</span> : null} · Sample result
       </p>
       <span className="sr-only" role="status">
         {isStreaming ? 'Streaming illustrative preview output.' : hasRun ? 'Illustrative preview output is ready.' : ''}

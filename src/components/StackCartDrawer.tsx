@@ -270,7 +270,7 @@ export function StackCartDrawer() {
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="stack-cart-title"
@@ -278,10 +278,10 @@ export function StackCartDrawer() {
         if (e.target === e.currentTarget) setCartDrawerOpen(false);
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
+      <div className="flex h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[color-mix(in_srgb,var(--signal)_5%,var(--bg-surface))] px-4 py-3.5 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--signal)] text-white">
               <Layers size={16} aria-hidden="true" />
             </span>
@@ -293,7 +293,7 @@ export function StackCartDrawer() {
                 >
                   Stack Cart
                 </h2>
-                <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--signal)]/30 bg-[color-mix(in_srgb,var(--signal)_10%,transparent)] px-1.5 font-mono text-[11px] font-semibold text-[var(--signal)] tabular-nums">
+                <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--signal)]/30 bg-[color-mix(in_srgb,var(--signal)_10%,transparent)] px-2 font-mono text-[11px] font-semibold text-[var(--signal)] tabular-nums">
                   {cartModels.length}
                 </span>
               </div>
@@ -303,7 +303,7 @@ export function StackCartDrawer() {
                   setCartDrawerOpen(false);
                   setHardwareModalOpen(true);
                 }}
-                className="inline-flex max-w-full items-center gap-1 border-0 bg-transparent p-0 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--signal)] cursor-pointer"
+                className="inline-flex max-w-full items-center gap-1 border-0 bg-transparent p-0 text-xs text-[var(--text-muted)] hover:text-[var(--signal)] cursor-pointer"
               >
                 <Cpu size={11} className="shrink-0 text-[var(--forest)]" aria-hidden="true" />
                 <span className="truncate font-mono">{hardware.shortName}</span>
@@ -315,21 +315,21 @@ export function StackCartDrawer() {
             type="button"
             onClick={() => setCartDrawerOpen(false)}
             aria-label="Close Stack Cart"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             <X size={15} aria-hidden="true" />
           </button>
         </div>
 
         {sharedHardwareHint ? (
-          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--signal)]/30 bg-[color-mix(in_srgb,var(--signal)_8%,var(--bg-surface))] px-4 py-2.5 text-xs sm:px-5" aria-label="Shared hardware profile">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--signal)]/30 bg-[color-mix(in_srgb,var(--signal)_8%,var(--bg-surface))] px-4 py-2 text-xs sm:px-6" aria-label="Shared hardware profile">
             <span className="min-w-0 flex-1 text-[var(--text-secondary)]">
               Shared for <strong className="font-semibold text-[var(--text-primary)]">{sharedHardwareHint.name}</strong><span aria-hidden="true"> ·</span>
             </span>
             <button
               type="button"
               onClick={applySharedHardwareHint}
-              className="min-h-9 rounded-full bg-[var(--signal)] px-3 font-semibold text-[var(--accent-primary-fg)] cursor-pointer"
+              className="ow-btn-primary min-h-[36px] cursor-pointer rounded-full px-3 font-semibold"
             >
               Use theirs
             </button>
@@ -344,18 +344,18 @@ export function StackCartDrawer() {
         ) : null}
 
         {/* Scrollable Content */}
-        <div className="thin-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className="thin-scrollbar flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
           {/* Verdict + Summary Strip */}
           {cartModels.length > 0 ? (
-            <div className={`rounded-xl border px-3.5 py-2.5 text-xs space-y-1.5 ${verdictToneClasses}`}>
+            <div className={`rounded-xl border px-4 py-2 text-xs space-y-2 ${verdictToneClasses}`}>
               <div className="flex items-start gap-2">
                 <span
-                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${verdictDotClass}`}
+                  className={`mt-2 h-2 w-2 shrink-0 rounded-full ${verdictDotClass}`}
                   aria-hidden="true"
                 />
                 <p className="m-0 font-medium leading-snug">{bundle.verdictLabel}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pl-4 font-mono text-[11px] opacity-85 tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-4 font-mono text-[11px] opacity-85 tabular-nums">
                 <span>Total download: ~{bundle.totalDownloadGb} GB</span>
                 <span>Peak memory: ~{bundle.peakMemoryGb} GB</span>
               </div>
@@ -363,16 +363,16 @@ export function StackCartDrawer() {
           ) : null}
 
           {/* Models List or Empty Quick-Load Recommendations */}
-          <section className="space-y-2.5">
+          <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+              <h3 className="m-0 font-mono text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
                 Models in Your Stack
               </h3>
               {cartModels.length > 0 ? (
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="inline-flex items-center gap-1 rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border-0 bg-transparent px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <Trash2 size={11} aria-hidden="true" />
                   <span>Clear all</span>
@@ -393,17 +393,17 @@ export function StackCartDrawer() {
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <p className="m-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="space-y-2">
+                  <p className="m-0 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Load a Recommended Stack
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {recommendedStacks.map((rec) => (
                       <button
                         key={rec.id}
                         type="button"
                         onClick={() => loadStackIntoCart(rec.modelSlugs, rec.interfaceId)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-cobalt)] hover:text-[var(--accent-cobalt)] cursor-pointer"
+                        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-cobalt)] hover:text-[var(--accent-cobalt)]"
                       >
                         <Layers size={11} aria-hidden="true" />
                         <span>{rec.name}</span>
@@ -421,10 +421,10 @@ export function StackCartDrawer() {
                   return (
                     <div
                       key={model.slug}
-                      className="flex items-start justify-between gap-2.5 px-3 py-2.5"
+                      className="flex items-start justify-between gap-3 px-3 py-2"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <a
                             href={`#/model/${model.slug}`}
                             onClick={() => setCartDrawerOpen(false)}
@@ -434,7 +434,7 @@ export function StackCartDrawer() {
                           </a>
                           {pair ? <FitBadge status={pair.bestStatus} size="xs" /> : null}
                         </div>
-                        <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                        <p className="m-0 text-[11px] tabular-nums text-[var(--text-muted)]">
                           <span className={role.wiredInUi ? 'font-medium text-[var(--forest)]' : ''}>{role.label}</span>
                           {pair ? ` · ${getFriendlyDownloadSize(pair.bestQuant.diskGb)}` : ''}
                         </p>
@@ -443,7 +443,7 @@ export function StackCartDrawer() {
                             href={companion.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-[var(--ochre)]/45 bg-[color-mix(in_srgb,var(--ochre)_10%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ochre)] no-underline hover:bg-[color-mix(in_srgb,var(--ochre)_18%,transparent)]"
+                            className="inline-flex items-center gap-1 rounded-full border border-[var(--ochre)]/45 bg-[color-mix(in_srgb,var(--ochre)_10%,transparent)] px-2 py-1 text-[11px] font-semibold text-[var(--ochre)] no-underline hover:bg-[color-mix(in_srgb,var(--ochre)_18%,transparent)]"
                           >
                             <span>{companion.actionLabel}</span>
                             <ExternalLink size={10} aria-hidden="true" />
@@ -454,7 +454,7 @@ export function StackCartDrawer() {
                         type="button"
                         onClick={() => removeFromCart(model.slug)}
                         aria-label={`Remove ${model.name} from Stack Cart`}
-                        className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                       >
                         <X size={13} aria-hidden="true" />
                       </button>
@@ -466,11 +466,11 @@ export function StackCartDrawer() {
           </section>
 
           {/* Choose Your Interface */}
-          <section className="space-y-2.5">
-            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--forest)]">
+          <section className="space-y-3">
+            <h3 className="m-0 font-mono text-xs font-semibold uppercase tracking-widest text-[var(--forest)]">
               Choose Your Interface
             </h3>
-            <div className="space-y-1.5" role="radiogroup" aria-label="Interaction interface">
+            <div className="space-y-2" role="radiogroup" aria-label="Interaction interface">
               {INTERFACE_CHOICES.map((choice) => {
                 const selected = cartInterface === choice.id;
                 return (
@@ -480,14 +480,14 @@ export function StackCartDrawer() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setCartInterface(choice.id)}
-                    className={`flex w-full items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
+                    className={`flex w-full items-start justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
                       selected
                         ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_8%,var(--bg-surface))] shadow-2xs'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--signal)]/45 hover:bg-[var(--bg-surface)]'
                     }`}
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`text-xs font-semibold ${
                             selected
@@ -497,7 +497,7 @@ export function StackCartDrawer() {
                         >
                           {choice.name}
                         </span>
-                        <span className="rounded bg-[color-mix(in_srgb,var(--forest)_12%,transparent)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--forest)]">
+                        <span className="rounded bg-[color-mix(in_srgb,var(--forest)_12%,transparent)] px-2 py-1 font-mono text-xs text-[var(--forest)]">
                           {choice.localUrl}
                         </span>
                       </div>
@@ -506,7 +506,7 @@ export function StackCartDrawer() {
                       </p>
                     </div>
                     <span
-                      className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                         selected
                           ? 'border-[var(--forest)] bg-[var(--forest)] text-white shadow-2xs'
                           : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
@@ -522,26 +522,26 @@ export function StackCartDrawer() {
           </section>
 
           {/* Live 1-Command Setup & Interface Launcher */}
-          <section className="space-y-2.5">
-            <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--signal)]">
+          <section className="space-y-3">
+            <h3 className="m-0 font-mono text-xs font-semibold uppercase tracking-widest text-[var(--signal)]">
               1-Command Setup &amp; Launcher
             </h3>
 
             <div className="overflow-hidden rounded-xl border border-[#2b2926] bg-[#14130f] text-[#ece8df]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2">
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-2">
                   <Terminal size={12} className="shrink-0 text-[#e86a42]" aria-hidden="true" />
-                  <span className="truncate font-mono text-[10.5px] text-[#c9c4b8]">
+                  <span className="truncate font-mono text-xs text-[#c9c4b8]">
                     {bundle.scriptFilename}
                   </span>
                 </div>
 
                 {/* Live macOS | Linux | Windows OS Switcher */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <div
                     role="group"
                     aria-label="Target operating system"
-                    className="inline-flex rounded-full border border-white/10 bg-black/35 p-0.5"
+                    className="inline-flex rounded-full border border-white/10 bg-black/35 p-1"
                   >
                     {OS_OPTIONS.map((opt) => {
                       const activeOs = previewOs === opt.id;
@@ -551,7 +551,7 @@ export function StackCartDrawer() {
                           type="button"
                           aria-pressed={activeOs}
                           onClick={() => setPreviewOs(opt.id)}
-                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-all cursor-pointer ${
+                          className={`min-h-[36px] cursor-pointer rounded-full px-2 py-1 text-xs font-medium transition-all ${
                             activeOs
                               ? 'bg-[var(--signal)] text-white shadow-2xs'
                               : 'text-[#a8a296] hover:text-[#ece8df]'
@@ -569,9 +569,9 @@ export function StackCartDrawer() {
                   />
                 </div>
               </div>
-              <pre tabIndex={0} aria-label="Setup command" className="thin-scrollbar m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-[#ece8df]">
+              <pre tabIndex={0} aria-label="Setup command" className="thin-scrollbar m-0 overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed text-[#ece8df]">
                 <code className="whitespace-pre-wrap break-words">
-                  <span className="mr-1.5 select-none font-bold text-[#3db893]">$</span>
+                  <span className="mr-2 select-none font-bold text-[#3db893]">$</span>
                   {renderHighlightedCommand(bundle.oneLineCommand)}
                 </code>
               </pre>
@@ -587,7 +587,7 @@ export function StackCartDrawer() {
                     'text/plain;charset=utf-8'
                   );
                 }}
-                className="ow-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                className="ow-btn-primary inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold sm:min-h-10"
               >
                 <Download size={13} aria-hidden="true" />
                 <span>Download Script</span>
@@ -603,7 +603,7 @@ export function StackCartDrawer() {
                       'text/html;charset=utf-8'
                     )
                   }
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--forest)]/45 bg-[color-mix(in_srgb,var(--forest)_12%,transparent)] px-3.5 py-2 text-xs font-semibold text-[var(--forest)] transition-colors hover:bg-[color-mix(in_srgb,var(--forest)_20%,transparent)] cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[var(--forest)]/45 bg-[color-mix(in_srgb,var(--forest)_12%,transparent)] px-4 py-2 text-xs font-semibold text-[var(--forest)] transition-colors hover:bg-[color-mix(in_srgb,var(--forest)_20%,transparent)] cursor-pointer"
                 >
                   <Code2 size={13} aria-hidden="true" />
                   <span>Download local-ai.html</span>
@@ -612,11 +612,11 @@ export function StackCartDrawer() {
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--forest)]/30 bg-[color-mix(in_srgb,var(--forest)_8%,transparent)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-              <span className="inline-flex shrink-0 items-center gap-1.5">
+              <span className="inline-flex shrink-0 items-center gap-2">
                 <ExternalLink size={12} className="shrink-0 text-[var(--forest)]" aria-hidden="true" />
                 <span>Next:</span>
               </span>
-              <strong className="truncate rounded-md border border-[var(--forest)]/35 bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--forest)]">
+              <strong className="truncate rounded-lg border border-[var(--forest)]/35 bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--forest)]">
                 {bundle.openTarget}{cartInterface === 'custom-web-ui' ? '/local-ai.html' : ''}
               </strong>
             </div>
@@ -624,7 +624,7 @@ export function StackCartDrawer() {
         </div>
 
         {/* Drawer Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 sm:px-6 sm:py-4">
           <a
             href="#/hardware"
             onClick={() => setCartDrawerOpen(false)}
@@ -637,7 +637,7 @@ export function StackCartDrawer() {
             type="button"
             onClick={() => void handleShareLink()}
             disabled={cartModelSlugs.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {linkCopied ? (
               <Check size={12} className="text-[var(--forest)]" aria-hidden="true" />
@@ -649,7 +649,7 @@ export function StackCartDrawer() {
           <button
             type="button"
             onClick={() => setCartDrawerOpen(false)}
-            className="ow-btn-primary rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+            className="ow-btn-primary min-h-[44px] cursor-pointer rounded-full px-4 py-2 text-xs font-semibold sm:min-h-10"
           >
             Done
           </button>

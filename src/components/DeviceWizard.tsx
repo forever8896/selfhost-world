@@ -268,7 +268,7 @@ export function DeviceWizard() {
     <button
       type="button"
       onClick={() => handleConfirmPreset('cpu-laptop-16gb')}
-      className="text-left text-xs font-medium text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:decoration-[var(--signal)] cursor-pointer"
+      className="inline-flex min-h-[40px] cursor-pointer items-center text-left text-xs font-medium text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:decoration-[var(--signal)]"
     >
       Not sure? Use Basic Laptop — we&apos;ll show models that run anywhere
     </button>
@@ -283,9 +283,9 @@ export function DeviceWizard() {
           setProbeError('');
         }}
         aria-expanded={probeOpen}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--text-primary)] cursor-pointer"
+        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--text-primary)] sm:min-h-10"
       >
-        <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="inline-flex min-w-0 items-center gap-2">
           <Terminal size={12} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
           <span className="truncate">Option B: Exact hardware auto-sync (copy, run, paste)</span>
         </span>
@@ -298,10 +298,10 @@ export function DeviceWizard() {
 
       {probeOpen ? (
         <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="m-0 text-[11px] font-semibold text-[var(--text-primary)]">1. Copy and run</p>
-              <div role="tablist" aria-label="Operating system" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
+              <div role="tablist" aria-label="Operating system" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1">
                 {(['macos', 'linux', 'windows'] as HostOS[]).map((os) => (
                   <button
                     key={os}
@@ -312,7 +312,7 @@ export function DeviceWizard() {
                       setProbeTab(os);
                       setProbeCopied(false);
                     }}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`min-h-[36px] cursor-pointer rounded-lg px-3 py-1 text-[11px] font-medium transition-colors ${
                       activeProbeOs === os
                         ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -323,8 +323,8 @@ export function DeviceWizard() {
                 ))}
               </div>
             </div>
-            <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[#2b2926] bg-[#14130f] px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-              <span className="mr-1.5 select-none font-mono text-[11px] font-bold text-[#e86a42]" aria-hidden="true">$</span>
+            <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[#2b2926] bg-[#14130f] px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <span className="mr-2 select-none font-mono text-[11px] font-bold text-[#e86a42]" aria-hidden="true">$</span>
               <code className="thin-scrollbar min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-[#ece8df]">
                 {probeInfo.command}
               </code>
@@ -332,13 +332,13 @@ export function DeviceWizard() {
             <button
               type="button"
               onClick={handleCopyProbe}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 cursor-pointer"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 sm:min-h-10"
             >
               {probeCopied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
               {probeCopied ? 'Copied!' : 'Copy Probe Command'}
             </button>
             {probeCopied ? (
-              <p className="m-0 text-[11.5px] font-semibold text-[var(--forest)]" role="status">
+              <p className="m-0 text-xs font-semibold text-[var(--forest)]" role="status">
                 Copied! Run in terminal, then press Ctrl+V below
               </p>
             ) : null}
@@ -347,7 +347,7 @@ export function DeviceWizard() {
             </p>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor="exact-probe-input"
               className="block text-[11px] font-semibold text-[var(--text-primary)]"
@@ -370,13 +370,13 @@ export function DeviceWizard() {
                 applyProbeText(text);
               }}
               placeholder="Press Ctrl+V (or Cmd+V) here, or type e.g. M4 Pro 48GB or RTX 4080 16GB"
-              className="block w-full min-w-0 resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--signal)] focus:outline-none"
+              className="block w-full min-w-0 resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--signal)] focus:outline-none"
             />
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handlePasteFromClipboard}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] sm:min-h-10"
               >
                 <ClipboardPaste size={12} aria-hidden="true" />
                 Paste from Clipboard
@@ -385,7 +385,7 @@ export function DeviceWizard() {
                 type="button"
                 onClick={handleApplyProbe}
                 disabled={!probeInput.trim()}
-                className="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 sm:min-h-10"
               >
                 Apply typed text
               </button>
@@ -407,14 +407,14 @@ export function DeviceWizard() {
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--forest)]/40 bg-[color-mix(in_srgb,var(--forest)_14%,var(--bg-surface))] px-3.5 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--forest)]/40 bg-[color-mix(in_srgb,var(--forest)_14%,var(--bg-surface))] px-4 py-2">
         <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--forest)] text-white" aria-hidden="true">
             <Check size={12} strokeWidth={3} />
           </span>
           <span className="truncate">Verified Exact Hardware Receipt</span>
         </span>
-        <div className="flex shrink-0 items-center gap-2.5 text-xs">
+        <div className="flex shrink-0 items-center gap-3 text-xs">
           <button
             type="button"
             onClick={handleChangeDevice}
@@ -455,15 +455,15 @@ export function DeviceWizard() {
           ['Engine Backend', receipt.summary.backendLabel],
           ...(receipt.summary.cpuLabel ? [['CPU Cores', receipt.summary.cpuLabel]] : []),
         ].map(([k, v]) => (
-          <div key={k} className="min-w-0 bg-[var(--bg-surface)] px-3.5 py-2">
-            <dt className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{k}</dt>
-            <dd className="m-0 truncate font-mono text-xs font-semibold text-[var(--forest)]" title={v}>
+          <div key={k} className="min-w-0 bg-[var(--bg-surface)] px-4 py-2">
+            <dt className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{k}</dt>
+            <dd className="m-0 truncate font-mono text-xs font-semibold tabular-nums text-[var(--forest)]" title={v}>
               {v}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="m-0 px-3.5 py-2 text-[11px] text-[var(--text-secondary)]">
+      <p className="m-0 px-4 py-2 text-[11px] tabular-nums text-[var(--text-secondary)]">
         {ALL_MODELS.length} models &amp; 5 stacks calibrated to your machine.
       </p>
     </div>
@@ -499,7 +499,7 @@ export function DeviceWizard() {
         </strong>
       </span>
       {detectionResult.certaintyMode !== 'confirmed' ? (
-        <span className="w-full text-[10.5px] text-[var(--text-muted)]">
+        <span className="w-full text-xs text-[var(--text-muted)]">
           Browser privacy hides exact total RAM/VRAM — tap your tier or run the 1-second check below.
         </span>
       ) : null}
@@ -521,7 +521,7 @@ export function DeviceWizard() {
     return (
       <div className="ow-animate-in w-full max-w-full space-y-2">
         <div
-          className="flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-[var(--forest)]/50 bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full sm:py-1.5 sm:pl-2.5 sm:pr-3.5"
+          className="flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-[var(--forest)]/50 bg-[var(--bg-surface)] px-4 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full sm:py-2 sm:pl-3 sm:pr-4"
           role="status"
           aria-live="polite"
         >
@@ -533,15 +533,15 @@ export function DeviceWizard() {
               <Check size={12} strokeWidth={2.8} />
             </span>
             <span className="truncate text-xs text-[var(--text-secondary)]">
-              <strong className="font-semibold text-[var(--text-primary)]">{friendlyLabel}</strong>
-              <span className="ml-1.5 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+              <strong className="font-semibold tabular-nums text-[var(--text-primary)]">{friendlyLabel}</strong>
+              <span className="ml-2 rounded bg-[var(--bg-subtle)] px-2 py-1 font-mono text-xs text-[var(--text-muted)]">
                 {OS_LABELS[hardware.os]}
               </span>
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5 text-xs">
-            <span className="hidden h-3.5 w-px bg-[var(--border-hairline)] sm:block" aria-hidden="true" />
+          <div className="flex shrink-0 items-center gap-3 text-xs">
+            <span className="hidden h-4 w-px bg-[var(--border-hairline)] sm:block" aria-hidden="true" />
             <button
               type="button"
               onClick={handleChangeDevice}
@@ -597,17 +597,17 @@ export function DeviceWizard() {
   return (
     <section
       aria-label="Choose your computer"
-      className="studio-surface ow-animate-in relative w-full max-w-full overflow-hidden rounded-2xl p-4 sm:p-5"
+      className="studio-surface ow-animate-in relative w-full max-w-full overflow-hidden rounded-2xl p-4 sm:p-6"
     >
       <div
         className="ow-dot-grid ow-dot-grid-fade pointer-events-none absolute inset-0"
         aria-hidden="true"
       />
 
-      <div className="relative z-10 min-w-0 space-y-3.5">
+      <div className="relative z-10 min-w-0 space-y-4">
         {/* Top micro status row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
             {isDetecting ? (
               <>
                 <Loader2 size={11} className="animate-spin text-[var(--signal)]" aria-hidden="true" />
@@ -615,12 +615,12 @@ export function DeviceWizard() {
               </>
             ) : isDetectedMac ? (
               <>
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-[var(--forest)]" aria-hidden="true" />
                 <span>macOS Apple Silicon detected</span>
               </>
             ) : isDetectedGaming ? (
               <>
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--signal)]" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-[var(--signal)]" aria-hidden="true" />
                 <span>Graphics card detected ({OS_LABELS[detectedOs]})</span>
               </>
             ) : isMobileVisitor && !forceChooser ? (
@@ -630,7 +630,7 @@ export function DeviceWizard() {
               </>
             ) : (
               <>
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-muted)]" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-[var(--text-muted)]" aria-hidden="true" />
                 <span>Takes 1 tap · {OS_LABELS[detectedOs]}</span>
               </>
             )}
@@ -645,7 +645,7 @@ export function DeviceWizard() {
               setForceChooser(false);
               void runAutoDetect();
             }}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
           >
             <Radar size={11} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
             <span>Re-detect</span>
@@ -657,10 +657,10 @@ export function DeviceWizard() {
 
         {/* SUB-VIEW 1: Modern Mac auto-detected */}
         {isDetectedMac && (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
+                <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-lg">
                   Pick your Mac memory
                 </h2>
               </div>
@@ -672,7 +672,7 @@ export function DeviceWizard() {
 
             <div
               className={
-                showExactPicker ? 'flex flex-wrap gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
+                showExactPicker ? 'flex flex-wrap gap-2' : 'grid grid-cols-1 gap-4 sm:grid-cols-3'
               }
               role="group"
               aria-label="Select your Mac size"
@@ -684,7 +684,7 @@ export function DeviceWizard() {
                     key={opt.presetId}
                     type="button"
                     onClick={() => handleConfirmPreset(opt.presetId)}
-                    className={`ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left cursor-pointer ${
+                    className={`ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-4 py-2 text-left cursor-pointer ${
                       isSuggested
                         ? 'border-2 border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_8%,var(--bg-surface))] text-[var(--text-primary)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--ultra)] hover:bg-[color-mix(in_srgb,var(--ultra)_7%,var(--bg-surface))]'
@@ -694,7 +694,7 @@ export function DeviceWizard() {
                       {opt.label}
                     </span>
                     {opt.sub ? (
-                      <span className="mt-0.5 text-[11px] leading-tight text-[var(--text-muted)]">
+                      <span className="mt-1 text-[11px] leading-tight text-[var(--text-muted)]">
                         {opt.sub}
                       </span>
                     ) : null}
@@ -703,7 +703,7 @@ export function DeviceWizard() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -743,7 +743,7 @@ export function DeviceWizard() {
             </div>
 
             {showHelp && (
-              <div className="ow-animate-in rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <div className="ow-animate-in rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 Click the <strong className="font-semibold text-[var(--text-primary)]">Apple icon</strong>{' '}
                 (top-left corner) ›{' '}
                 <strong className="font-semibold text-[var(--text-primary)]">About This Mac</strong> › look at{' '}
@@ -753,7 +753,7 @@ export function DeviceWizard() {
 
             {exactProbePanel}
 
-            <div className="border-t border-[var(--border-hairline)] pt-2.5">
+            <div className="border-t border-[var(--border-hairline)] pt-3">
               {escapeHatchButton}
             </div>
           </div>
@@ -761,10 +761,10 @@ export function DeviceWizard() {
 
         {/* SUB-VIEW 2: Graphics card detected */}
         {isDetectedGaming && (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
+                <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-lg">
                   We spotted a graphics card — confirm your tier
                 </h2>
                 <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -779,7 +779,7 @@ export function DeviceWizard() {
 
             <div
               className={
-                showExactPicker ? 'flex flex-wrap gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
+                showExactPicker ? 'flex flex-wrap gap-2' : 'grid grid-cols-1 gap-4 sm:grid-cols-3'
               }
               role="group"
               aria-label="Select your graphics card tier"
@@ -789,13 +789,13 @@ export function DeviceWizard() {
                   key={opt.presetId}
                   type="button"
                   onClick={() => handleConfirmPreset(opt.presetId)}
-                  className="ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left hover:border-[var(--forest)] hover:bg-[color-mix(in_srgb,var(--forest)_7%,var(--bg-surface))] cursor-pointer"
+                  className="ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-left hover:border-[var(--forest)] hover:bg-[color-mix(in_srgb,var(--forest)_7%,var(--bg-surface))] cursor-pointer"
                 >
-                  <span className="text-sm font-semibold leading-tight text-[var(--text-primary)]">
+                  <span className="text-sm font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
                     {opt.label}
                   </span>
                   {opt.sub ? (
-                    <span className="mt-0.5 text-[11px] leading-tight text-[var(--text-muted)]">
+                    <span className="mt-1 text-[11px] leading-tight text-[var(--text-muted)]">
                       {opt.sub}
                     </span>
                   ) : null}
@@ -803,7 +803,7 @@ export function DeviceWizard() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -843,7 +843,7 @@ export function DeviceWizard() {
             </div>
 
             {showHelp && (
-              <div className="ow-animate-in rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <div className="ow-animate-in rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 {detectionResult?.quickHelpHint ||
                   'Check your graphics card memory in System Settings or run nvidia-smi.'}
               </div>
@@ -851,7 +851,7 @@ export function DeviceWizard() {
 
             {exactProbePanel}
 
-            <div className="border-t border-[var(--border-hairline)] pt-2.5">
+            <div className="border-t border-[var(--border-hairline)] pt-3">
               {escapeHatchButton}
             </div>
           </div>
@@ -859,16 +859,16 @@ export function DeviceWizard() {
 
         {/* SUB-VIEW 3: Main friendly chooser with tasteful color accents */}
         {!isDetectedMac && !isDetectedGaming && (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             <div className="min-w-0">
-              <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-[19px]">
+              <h2 className="m-0 font-display text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-lg">
                 {isMobileVisitor && !forceChooser
                   ? 'Which computer will you run on?'
                   : 'Your computer'}
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {FAMILY_CARDS.map((card) => {
                 const isSelected = selectedFamily === card.id;
                 return (
@@ -877,14 +877,14 @@ export function DeviceWizard() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleFamilyTap(card)}
-                    className={`ow-card-hover group relative flex min-w-0 flex-col items-center justify-between gap-2 rounded-xl border px-3 py-3 text-center transition-colors cursor-pointer ${
+                    className={`ow-card-hover group relative flex min-h-[44px] min-w-0 cursor-pointer flex-col items-center justify-between gap-2 rounded-xl border px-3 py-3 text-center transition-colors ${
                       isSelected
                         ? 'border-2 border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_9%,var(--bg-surface))]'
                         : `border-[var(--border-hairline)] bg-[var(--bg-surface)] ${card.accentClass}`
                     }`}
                   >
                     {isSelected ? (
-                      <span className="absolute right-1.5 top-1.5 rounded-full bg-[var(--signal)] px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider text-white">
+                      <span className="absolute right-2 top-2 rounded-full bg-[var(--signal)] px-2 py-px font-mono text-xs font-bold uppercase tracking-wider text-white">
                         Active
                       </span>
                     ) : null}
@@ -892,8 +892,8 @@ export function DeviceWizard() {
                       family={card.id}
                       className="h-11 w-16 text-[var(--text-primary)] transition-transform duration-200 group-hover:scale-[1.03]"
                     />
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="text-xs font-semibold leading-snug text-[var(--text-primary)] sm:text-[13px]">
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-xs font-semibold leading-snug text-[var(--text-primary)] sm:text-sm">
                         {card.title}
                       </div>
                       <div className="text-[11px] leading-tight text-[var(--text-muted)]">
@@ -906,7 +906,7 @@ export function DeviceWizard() {
             </div>
 
             {activeOptions && selectedFamily && (
-              <div className="ow-animate-in space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5">
+              <div className="ow-animate-in space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-primary)]">
                     {selectedFamily === 'apple'
@@ -935,7 +935,7 @@ export function DeviceWizard() {
                 <div
                   className={
                     selectedFamily !== 'amd' && !showExactPicker
-                      ? 'grid grid-cols-1 gap-2 sm:grid-cols-3'
+                      ? 'grid grid-cols-1 gap-4 sm:grid-cols-3'
                       : 'flex flex-wrap gap-2'
                   }
                 >
@@ -944,13 +944,13 @@ export function DeviceWizard() {
                       key={opt.presetId}
                       type="button"
                       onClick={() => handleConfirmPreset(opt.presetId)}
-                      className="ow-card-hover flex min-h-[42px] flex-col items-start justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-left hover:border-[var(--border-strong)] cursor-pointer"
+                      className="ow-card-hover flex min-h-[44px] flex-col items-start justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-left hover:border-[var(--border-strong)] cursor-pointer"
                     >
-                      <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums sm:text-[13px]">
+                      <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums sm:text-sm">
                         {opt.label}
                       </span>
                       {opt.sub ? (
-                        <span className="mt-0.5 text-[10.5px] leading-tight text-[var(--text-muted)]">
+                        <span className="mt-1 text-xs leading-tight text-[var(--text-muted)]">
                           {opt.sub}
                         </span>
                       ) : null}
@@ -960,14 +960,14 @@ export function DeviceWizard() {
                   {selectedFamily === 'amd' && (
                     <a
                       href="#/hardware"
-                      className="ow-card-hover inline-flex min-h-[42px] items-center rounded-xl border border-dashed border-[var(--border-strong)] bg-transparent px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline hover:bg-[var(--bg-surface)]"
+                      className="ow-card-hover inline-flex min-h-[44px] items-center rounded-xl border border-dashed border-[var(--border-strong)] bg-transparent px-4 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline hover:bg-[var(--bg-surface)]"
                     >
                       Custom Setup →
                     </a>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   {selectedFamily === 'apple' ? (
                     <button
                       type="button"
@@ -997,7 +997,7 @@ export function DeviceWizard() {
 
             {exactProbePanel}
 
-            <div className="border-t border-[var(--border-hairline)] pt-2.5">
+            <div className="border-t border-[var(--border-hairline)] pt-3">
               {escapeHatchButton}
             </div>
           </div>
