@@ -35,10 +35,10 @@ const FRIENDLY_HEADER_NAMES: Record<string, string> = {
 function BrandMark() {
   return (
     <span
-      className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--text-primary)] transition-transform duration-300 group-hover:rotate-12"
+      className="flex h-6 w-6 shrink-0 items-center justify-center text-[var(--text-primary)] transition-transform duration-300 group-hover:rotate-12 sm:h-7 sm:w-7"
       aria-hidden="true"
     >
-      <CompassLogo size={28} />
+      <CompassLogo size={24} className="sm:h-7 sm:w-7" />
     </span>
   );
 }
@@ -81,7 +81,7 @@ export function Header({ currentPath }: HeaderProps) {
 
   return (
     <header className="ow-site-header sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-1 px-4 sm:gap-2 sm:px-6 lg:px-8">
         {/* Left: Minimal geometric mark + 1-word wordmark */}
         <a
           href="#/"
@@ -89,7 +89,7 @@ export function Header({ currentPath }: HeaderProps) {
           className="group flex shrink-0 items-center gap-1 sm:gap-2 text-[var(--text-primary)] no-underline"
         >
           <BrandMark />
-          <span className="font-display text-[13.5px] font-bold tracking-[-0.03em] sm:text-[16px]">
+          <span className="font-display text-[13px] font-bold tracking-[-0.03em] sm:text-base">
             OpenWeights
           </span>
         </a>
@@ -105,7 +105,7 @@ export function Header({ currentPath }: HeaderProps) {
               <a
                 key={item.href}
                 href={item.href}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[14px] transition-colors duration-150 no-underline ${
+                className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors duration-150 no-underline ${
                   active
                     ? 'font-semibold text-[var(--text-primary)]'
                     : 'font-medium text-[var(--text-secondary)] hover:text-[var(--signal)]'
@@ -125,7 +125,7 @@ export function Header({ currentPath }: HeaderProps) {
           {showCompareInDesktop ? (
             <a
               href="#/compare"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[14px] transition-colors duration-150 no-underline ${
+              className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors duration-150 no-underline ${
                 currentPath === '/compare'
                   ? 'font-semibold text-[var(--text-primary)]'
                   : 'font-medium text-[var(--text-secondary)] hover:text-[var(--signal)]'
@@ -139,7 +139,7 @@ export function Header({ currentPath }: HeaderProps) {
               ) : null}
               <span>Compare</span>
               {compareSlugs.length > 0 ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--signal)] px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-1 font-mono text-[11px] font-semibold text-white tabular-nums">
                   {compareSlugs.length}
                 </span>
               ) : null}
@@ -148,17 +148,17 @@ export function Header({ currentPath }: HeaderProps) {
         </nav>
 
         {/* Right: Search + Stack Cart + Active Device Pill + Theme Toggle + Mobile Menu */}
-        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           {/* Desktop Search pill */}
           <button
             type="button"
             onClick={() => setSearchModalOpen(true)}
             aria-label="Open instant search"
-            className="hidden md:inline-flex h-8 items-center gap-2 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="hidden md:inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <Search size={13} aria-hidden="true" />
+            <Search size={14} aria-hidden="true" />
             <span>Search</span>
-            <kbd className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--text-muted)]">
+            <kbd className="rounded bg-[var(--bg-subtle)] px-1 py-0.5 font-mono text-[11px] leading-none text-[var(--text-muted)]">
               ⌘K
             </kbd>
           </button>
@@ -168,9 +168,9 @@ export function Header({ currentPath }: HeaderProps) {
             type="button"
             onClick={() => setSearchModalOpen(true)}
             aria-label="Open instant search"
-            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
           >
-            <Search size={13} aria-hidden="true" />
+            <Search size={14} aria-hidden="true" />
           </button>
 
           {/* Stack Cart trigger — compact icon+corner badge on mobile, warm pill on sm+ */}
@@ -179,11 +179,11 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setCartDrawerOpen(true)}
             aria-label="Open Stack Cart"
             title={`Stack Cart (${cartCount})`}
-            className="relative inline-flex h-9 w-9 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
+            className="relative inline-flex h-9 w-9 sm:w-auto shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:px-3 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
           >
-            <Layers size={13} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
+            <Layers size={14} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
             <span className="hidden xl:inline">Stack</span>
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--signal)] px-1 font-mono text-[9.5px] font-semibold leading-none text-white tabular-nums absolute -top-1 -right-1 sm:static">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--signal)] px-1 font-mono text-[11px] font-semibold leading-none text-white tabular-nums absolute -top-1 -right-1 sm:static">
               {cartCount}
             </span>
           </button>
@@ -194,13 +194,13 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setHardwareModalOpen(true)}
             aria-label={`Change active device (${hardware.name})`}
             title={`Matched to ${hardware.name} — Click to switch device`}
-            className="inline-flex h-9 sm:h-8 min-w-0 max-w-[104px] sm:max-w-[190px] items-center gap-1 sm:gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
+            className="inline-flex h-9 min-w-0 max-w-[112px] sm:max-w-[192px] items-center gap-1 sm:gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 sm:px-3 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] cursor-pointer"
           >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
               aria-hidden="true"
             />
-            <span className="truncate text-[10.5px] sm:hidden">{mobileDevicePillLabel}</span>
+            <span className="truncate text-[11px] sm:hidden">{mobileDevicePillLabel}</span>
             <span className="hidden truncate text-xs sm:inline">{devicePillLabel}</span>
           </button>
 
@@ -210,12 +210,12 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             {theme === 'light' ? (
-              <Moon size={13} aria-hidden="true" />
+              <Moon size={14} aria-hidden="true" />
             ) : (
-              <Sun size={13} aria-hidden="true" />
+              <Sun size={14} aria-hidden="true" />
             )}
           </button>
 
@@ -225,12 +225,12 @@ export function Header({ currentPath }: HeaderProps) {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden cursor-pointer"
           >
             {mobileMenuOpen ? (
-              <X size={13} aria-hidden="true" />
+              <X size={14} aria-hidden="true" />
             ) : (
-              <Menu size={13} aria-hidden="true" />
+              <Menu size={14} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -265,7 +265,7 @@ export function Header({ currentPath }: HeaderProps) {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium no-underline transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-sm font-medium no-underline transition-colors ${
                     active
                       ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
@@ -273,7 +273,7 @@ export function Header({ currentPath }: HeaderProps) {
                 >
                   <span>{item.label}</span>
                   {badge && badge > 0 ? (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-2 font-mono text-[11px] font-semibold text-white tabular-nums">
                       {badge}
                     </span>
                   ) : null}
@@ -286,10 +286,10 @@ export function Header({ currentPath }: HeaderProps) {
                 setMobileMenuOpen(false);
                 setCartDrawerOpen(true);
               }}
-              className="flex items-center justify-between rounded-xl border-0 bg-transparent px-3.5 py-2.5 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="flex min-h-[44px] items-center justify-between rounded-xl border-0 bg-transparent px-3 py-2 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <span>Stack Cart</span>
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--signal)] px-2 font-mono text-[11px] font-semibold text-white tabular-nums">
                 {cartCount}
               </span>
             </button>
