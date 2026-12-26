@@ -125,7 +125,7 @@ function InlineDarkCopyButton({ text }: { text: string }) {
       type="button"
       onClick={handleCopy}
       aria-label={copied ? 'Copied to clipboard' : 'Copy run command'}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all duration-150 cursor-pointer ${
+      className={`inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all duration-150 cursor-pointer ${
         copied
           ? 'border-[#3db893]/35 bg-[#3db893]/15 text-[#3db893]'
           : 'border-white/10 bg-white/[0.06] text-[#d8d3c9] hover:border-white/20 hover:bg-white/[0.12] hover:text-[#f4f1ea]'
@@ -286,42 +286,42 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
   const infoboxContent = (
     <div className="wiki-surface rounded-2xl text-xs">
-      <div className="rounded-t-2xl border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 py-3.5">
-        <p className="m-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+      <div className="rounded-t-2xl border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 py-4">
+        <p className="m-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
           Specifications
         </p>
-        <h2 className="mt-0.5 font-serif text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+        <h2 className="mt-1 font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
           {model.name}
         </h2>
       </div>
 
       <dl className="divide-y divide-[var(--border-hairline)]">
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Publisher</dt>
           <dd className="font-medium text-[var(--text-primary)]">{model.publisher}</dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Family</dt>
           <dd className="text-[var(--text-primary)]">{model.family}</dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Released</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">{model.releaseDate}</dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Modality</dt>
           <dd className="text-[var(--text-primary)]">
             <a href={`#/library?modality=${model.modality}`} className="wiki-link font-medium">
               {modMeta.label}
             </a>
             {model.secondaryModalities && model.secondaryModalities.length > 0 ? (
-              <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
                 Also: {model.secondaryModalities.map((m) => getModalityMeta(m).shortLabel).join(', ')}
               </div>
             ) : null}
           </dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">
             <TermHint
               termSlug={model.architecture === 'moe' ? 'moe' : 'architecture'}
@@ -330,13 +330,13 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           </dt>
           <dd className="text-[var(--text-primary)]">{model.architectureDetail}</dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Total Params</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
             {formatParams(model.totalParamsB)}
           </dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">
             {model.architecture === 'moe' ? (
               <TermHint termSlug="moe" label="Active Params" />
@@ -349,7 +349,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             {model.architecture === 'moe' ? ' (MoE)' : ' (Dense)'}
           </dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">
             <TermHint termSlug="context-length" label="Max Context" />
           </dt>
@@ -360,7 +360,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           </dd>
         </div>
         {model.kvCacheGbPer8k > 0 ? (
-          <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+          <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
             <dt className="font-medium text-[var(--text-muted)]">
               <TermHint termSlug="kv-cache" label="KV Cache / 8K" />
             </dt>
@@ -369,15 +369,15 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             </dd>
           </div>
         ) : null}
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">License</dt>
           <dd className="font-mono text-[var(--text-primary)]">{model.license}</dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Commercial</dt>
           <dd className="leading-relaxed text-[var(--text-secondary)]">{model.commercialUse}</dd>
         </div>
-        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2.5">
+        <div className="grid grid-cols-[108px_1fr] gap-2 px-4 py-2">
           <dt className="font-medium text-[var(--text-muted)]">Weights</dt>
           <dd className="min-w-0">
             <a
@@ -391,13 +391,13 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             </a>
           </dd>
         </div>
-        <div className="space-y-1.5 px-4 py-3">
+        <div className="space-y-2 px-4 py-3">
           <dt className="font-medium text-[var(--text-muted)]">Runtimes</dt>
-          <dd className="flex flex-wrap gap-1.5">
+          <dd className="flex flex-wrap gap-2">
             {model.runtimes.map((rt) => (
               <span
                 key={rt}
-                className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]"
+                className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)]"
               >
                 {RUNTIME_LABELS[rt]}
               </span>
@@ -405,17 +405,17 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           </dd>
         </div>
         {model.tags.length > 0 ? (
-          <div className="space-y-1.5 px-4 py-3">
+          <div className="space-y-2 px-4 py-3">
             <dt className="flex items-center gap-1 font-medium text-[var(--text-muted)]">
               <Tag size={11} aria-hidden="true" />
               <span>Tags</span>
             </dt>
-            <dd className="flex flex-wrap gap-1.5">
+            <dd className="flex flex-wrap gap-2">
               {model.tags.map((tag) => (
                 <a
                   key={tag}
                   href={`#/library?tag=${encodeURIComponent(tag)}`}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--link-wiki)] no-underline transition-colors hover:border-[var(--link-wiki)]"
+                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-1 font-mono text-[11px] text-[var(--link-wiki)] no-underline transition-colors hover:border-[var(--link-wiki)]"
                 >
                   #{tag}
                 </a>
@@ -425,12 +425,12 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         ) : null}
       </dl>
 
-      <div className="flex flex-col gap-2 rounded-b-2xl border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5">
+      <div className="flex flex-col gap-2 rounded-b-2xl border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-4">
         <button
           type="button"
           onClick={() => toggleCart(model.slug)}
           aria-pressed={isInStack}
-          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+          className={`inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
             isInStack
               ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-2xs'
               : 'border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]'
@@ -461,9 +461,9 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         <button
           type="button"
           onClick={() => toggleCompare(model.slug)}
-          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+          className={`inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
             isComparing
-              ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)] text-white shadow-2xs'
+              ? 'ow-btn-primary'
               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--text-primary)]/40 hover:bg-[var(--bg-page)]'
           }`}
         >
@@ -489,11 +489,11 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
       {/* Crisp 2026 Breadcrumb: Library › Modality › Model */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]"
+        className="mb-6 flex min-w-0 flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"
       >
         <a href="#/library" className="wiki-link shrink-0 font-medium">
           Library
@@ -510,7 +510,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
       </nav>
 
       {/* Main 2-Column Product-Doc Layout */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:items-start">
         {/* Left: Editorial Article */}
         <article className="min-w-0 space-y-8">
           {/* Article Title Header */}
@@ -524,12 +524,12 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               <span aria-hidden="true" className="opacity-40">
                 ·
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                 {friendlyLicense.label}
               </span>
             </div>
 
-            <h1 className="editorial-headline m-0 font-serif text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.65rem]">
+            <h1 className="editorial-headline m-0 font-display text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.65rem]">
               {model.name}
             </h1>
 
@@ -543,10 +543,10 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 type="button"
                 onClick={() => toggleCart(model.slug)}
                 aria-pressed={isInStack}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   isInStack
                     ? 'border-[var(--forest)]/40 bg-[var(--forest)]/10 text-[var(--forest)]'
-                    : 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90'
+                    : 'ow-btn-primary'
                 }`}
               >
                 {isInStack ? (
@@ -566,7 +566,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 <button
                   type="button"
                   onClick={() => setCartDrawerOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
                 >
                   <span>Open Stack Cart</span>
                   <ArrowRight size={12} aria-hidden="true" />
@@ -577,7 +577,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 type="button"
                 onClick={() => toggleCompare(model.slug)}
                 aria-pressed={isComparing}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   isComparing
                     ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -600,7 +600,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 type="button"
                 onClick={handleShare}
                 aria-label="Copy link to this model"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {shareCopied ? (
                   <>
@@ -619,14 +619,14 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             {/* Clean jump-to pill bar */}
             <nav
               aria-label="Article contents"
-              className="thin-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pt-2"
+              className="thin-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pt-2"
             >
               {tocItems.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => scrollToSection(item.id)}
-                  className="shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="min-h-[36px] sm:min-h-[32px] shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   {item.label}
                 </button>
@@ -639,11 +639,11 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             id="what-this-gives-you"
             className="wiki-surface rounded-2xl p-4 sm:p-6 space-y-4 scroll-mt-20"
           >
-            <div className="space-y-1.5">
-              <p className="m-0 font-mono text-[11px] uppercase tracking-widest text-[var(--ultra)]">
+            <div className="space-y-2">
+              <p className="m-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ultra)]">
                 What this gives you
               </p>
-              <p className="m-0 max-w-2xl font-serif text-xl font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl">
+              <p className="m-0 max-w-2xl font-display text-xl font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl">
                 {model.summary}
               </p>
             </div>
@@ -656,7 +656,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   {model.goodFor.slice(0, 4).map((item, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2.5 text-[13px] leading-relaxed text-[var(--text-primary)]"
+                      className="flex items-start gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-3 text-[13px] leading-relaxed text-[var(--text-primary)]"
                     >
                       <CheckCircle2
                         size={14}
@@ -684,15 +684,15 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               />
             </div>
 
-            <div className="space-y-5 p-4 sm:p-6">
+            <div className="space-y-6 p-4 sm:p-6">
               {/* Device header bar */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--link-wiki)]">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--link-wiki)]">
                     <Cpu size={14} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="m-0 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <p className="m-0 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
                       Hardware fit
                     </p>
                     <p className="m-0 truncate text-xs font-semibold text-[var(--text-primary)]">
@@ -704,7 +704,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 <button
                   type="button"
                   onClick={() => setHardwareModalOpen(true)}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-page)] cursor-pointer"
+                  className="min-h-[36px] rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-page)] cursor-pointer"
                 >
                   Change device
                 </button>
@@ -719,14 +719,14 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                     detail={selectedQuant.format}
                   />
                   {selectedQuant.format === pairing?.bestQuant.format ? (
-                    <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                    <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                       Best match
                     </span>
                   ) : null}
                 </div>
 
-                <div className="space-y-1.5">
-                  <h2 className="m-0 font-serif text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)] sm:text-[1.65rem]">
+                <div className="space-y-2">
+                  <h2 className="m-0 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)] sm:text-[1.65rem]">
                     {humanVerdict}
                   </h2>
                   <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -734,8 +734,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-3 py-1.5 font-medium text-[var(--text-primary)]">
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/75 px-3 py-1.5 font-medium tabular-nums text-[var(--text-primary)]">
                     <Download size={13} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
                     <span>{friendlyDownload}</span>
                   </span>
@@ -747,7 +747,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                         href={`https://huggingface.co/${model.runtimeSpec.hfRepo}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/[0.06] px-3 py-1.5 font-mono text-[11px] font-medium text-[var(--forest)] no-underline hover:underline"
+                        className="inline-flex items-center gap-2 rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/[0.06] px-3 py-1.5 font-mono text-[11px] font-medium tabular-nums text-[var(--forest)] no-underline hover:underline"
                       >
                         <span>{formatCompactDownloads(sig.downloads)} HF pulls</span>
                         {sig.likes > 0 ? <span>· {formatCompactDownloads(sig.likes)} likes</span> : null}
@@ -766,10 +766,10 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                     type="button"
                     onClick={() => toggleCart(model.slug)}
                     aria-pressed={isInStack}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       isInStack
                         ? 'border-[var(--forest)]/40 bg-[var(--forest)]/10 text-[var(--forest)]'
-                        : 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90'
+                        : 'ow-btn-primary'
                     }`}
                   >
                     {isInStack ? (
@@ -787,7 +787,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   <button
                     type="button"
                     onClick={() => scrollToSection('install-and-run')}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)] cursor-pointer"
                   >
                     <Terminal size={13} aria-hidden="true" />
                     <span>Run Locally</span>
@@ -805,21 +805,21 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                       Better fits for your {hardware.shortName}
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     {fittingAlternatives.map(({ model: alt, pairing: altPairing }) => (
                       <a
                         key={alt.slug}
                         href={`#/model/${alt.slug}`}
-                        className="group flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 no-underline transition-all duration-150 hover:border-[var(--link-wiki)]/50 hover:shadow-xs"
+                        className="group flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 no-underline transition-all duration-150 hover:border-[var(--link-wiki)]/50 hover:shadow-xs"
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex items-start justify-between gap-1.5">
-                            <span className="font-serif text-sm font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--link-wiki)]">
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-display text-sm font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--link-wiki)]">
                               {alt.name}
                             </span>
                             <FitBadge status={altPairing.bestStatus} size="xs" />
                           </div>
-                          <p className="m-0 font-mono text-[10.5px] text-[var(--text-muted)]">
+                          <p className="m-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                             {formatParams(alt.totalParamsB, alt.activeParamsB, alt.architecture)} ·{' '}
                             {getFriendlyDownloadSize(altPairing.bestQuant.diskGb)}
                           </p>
@@ -836,7 +836,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
               {/* Power-user facts, collapsed by default */}
               <details className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-xs font-semibold text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2">
                     <Gauge size={13} className="text-[var(--text-muted)]" aria-hidden="true" />
                     <span>See exact memory math &amp; technical specs</span>
@@ -847,7 +847,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                     aria-hidden="true"
                   />
                 </summary>
-                <div className="space-y-5 border-t border-[var(--border-hairline)] p-3.5 sm:p-4">
+                <div className="space-y-6 border-t border-[var(--border-hairline)] p-4">
                   <div className="space-y-1">
                     <p className="m-0 text-sm font-semibold text-[var(--text-primary)]">{friendlyFit.headline}</p>
                     <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">{friendlyFit.subtext}</p>
@@ -857,13 +857,13 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   </div>
                 {/* Instant 1-line dark run bar when model fits */}
                 {selectedEval.status === 'runs-great' || selectedEval.status === 'tight-fit' ? (
-                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111110] px-3 py-2.5 text-[#f4f1ea] shadow-xs">
+                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111110] px-3 py-2 text-[#f4f1ea] shadow-xs">
                     <div className="flex min-w-0 items-center gap-2">
                       <Terminal size={13} className="shrink-0 text-[#3db893]" aria-hidden="true" />
                       <span className="hidden shrink-0 font-mono text-[11px] text-[#8f8a81] sm:inline">
                         {oneLineCmd.runtimeLabel}
                       </span>
-                      <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-[#f4f1ea]">
+                      <code className="thin-scrollbar min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-[#f4f1ea]">
                         {oneLineCmd.command}
                       </code>
                     </div>
@@ -887,14 +887,14 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   onClick={() => setTuningOpen((prev) => !prev)}
                   aria-expanded={tuningOpen}
                   aria-controls={tuningPanelId}
-                  className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-[var(--bg-subtle)]/70 cursor-pointer bg-transparent border-0"
+                  className="flex min-h-[36px] w-full flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[var(--bg-subtle)]/70 cursor-pointer bg-transparent border-0"
                 >
                   <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                     <SlidersHorizontal size={13} className="text-[var(--text-muted)]" aria-hidden="true" />
                     <span>Tune quantization &amp; context</span>
                   </span>
                   <span className="inline-flex items-center gap-2">
-                    <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                    <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
                       {tuningSummary}
                     </span>
                     <ChevronDown
@@ -910,14 +910,14 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 {tuningOpen ? (
                   <div
                     id={tuningPanelId}
-                    className="mt-3 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3.5 sm:p-4"
+                    className="mt-3 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-4"
                   >
                     {/* Quantization Tier Pill Selector */}
                     <div className="space-y-2">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                         <TermHint termSlug="quantization" label="Quantization tier" />
                       </span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {allQuantEvals.map((qe) => {
                           const active = qe.format === selectedQuant.format;
                           return (
@@ -925,7 +925,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                               key={qe.format}
                               type="button"
                               onClick={() => setSelectedFormat(qe.format)}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs transition-all duration-150 cursor-pointer ${
+                              className={`inline-flex min-h-[32px] items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-xs transition-all duration-150 cursor-pointer ${
                                 active
                                   ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-2xs'
                                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -937,7 +937,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                               />
                               <span>{qe.format}</span>
                               <span
-                                className={`text-[10.5px] tabular-nums ${
+                                className={`text-[11px] tabular-nums ${
                                   active ? 'opacity-75' : 'text-[var(--text-muted)]'
                                 }`}
                               >
@@ -959,7 +959,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                               label={`Context window (max ${formatContext(model.contextLength)})`}
                             />
                           </span>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-2">
                             {availableContexts.map((opt) => {
                               const active = selectedEval.memory.effectiveContext === opt.value;
                               return (
@@ -967,7 +967,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                                   key={opt.value}
                                   type="button"
                                   onClick={() => updatePrefs({ contextLength: opt.value })}
-                                  className={`rounded-full border px-2.5 py-1 font-mono text-xs transition-all duration-150 cursor-pointer ${
+                                  className={`min-h-[32px] rounded-full border px-3 py-1 font-mono text-xs tabular-nums transition-all duration-150 cursor-pointer ${
                                     active
                                       ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                                       : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -984,7 +984,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                           <span className="flex items-center gap-1 text-xs font-semibold text-[var(--text-primary)]">
                             <TermHint termSlug="kv-cache" label="KV cache precision" />
                           </span>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-2">
                             {KV_OPTIONS.map((opt) => {
                               const active = prefs.kvCacheQuant === opt.value;
                               return (
@@ -993,7 +993,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                                   type="button"
                                   onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
                                   title={opt.hint}
-                                  className={`rounded-full border px-3 py-1 font-mono text-xs transition-all duration-150 cursor-pointer ${
+                                  className={`min-h-[32px] rounded-full border px-3 py-1 font-mono text-xs transition-all duration-150 cursor-pointer ${
                                     active
                                       ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                                       : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -1021,7 +1021,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
               type="button"
               onClick={() => setMobileInfoboxOpen((v) => !v)}
               aria-expanded={mobileInfoboxOpen}
-              className="wiki-surface flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left text-sm font-semibold text-[var(--text-primary)] cursor-pointer"
+              className="wiki-surface flex min-h-[44px] w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-semibold text-[var(--text-primary)] cursor-pointer"
             >
               <span>Model Specifications</span>
               <ChevronDown
@@ -1032,7 +1032,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 aria-hidden="true"
               />
             </button>
-            {mobileInfoboxOpen ? <div className="mt-2.5">{infoboxContent}</div> : null}
+            {mobileInfoboxOpen ? <div className="mt-3">{infoboxContent}</div> : null}
           </div>
 
           {/* Dynamic macOS-Style Terminal Install & Run Recipes */}
@@ -1045,10 +1045,10 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
           {/* Overview & Architecture */}
           <section id="overview" className="space-y-3 scroll-mt-20">
-            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Overview &amp; Architecture
             </h2>
-            <div className="max-w-[68ch] space-y-3.5 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
+            <div className="max-w-[68ch] space-y-4 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
               {model.article.overview.map((paragraph, idx) => (
                 <p
                   key={idx}
@@ -1062,24 +1062,24 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
           {/* What It's Actually Good For vs Trade-Offs */}
           <section id="what-its-good-for" className="space-y-3 scroll-mt-20">
-            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               What It&apos;s Actually Good For
             </h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="wiki-surface space-y-3 rounded-2xl p-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--forest)]/10 text-[var(--forest)]">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
+              <div className="wiki-surface space-y-3 rounded-2xl p-6">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--forest)]/10 text-[var(--forest)]">
                     <CheckCircle2 size={15} aria-hidden="true" />
                   </span>
-                  <h3 className="m-0 text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                  <h3 className="m-0 font-display text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                     Real-World Strengths
                   </h3>
                 </div>
-                <ul className="m-0 space-y-2.5 pl-0 text-[13px] leading-relaxed text-[var(--text-secondary)] list-none">
+                <ul className="m-0 space-y-2 pl-0 text-[13px] leading-relaxed text-[var(--text-secondary)] list-none">
                   {model.goodFor.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
+                    <li key={idx} className="flex items-start gap-2">
                       <span
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--forest)]"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -1088,20 +1088,20 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 </ul>
               </div>
 
-              <div className="wiki-surface space-y-3 rounded-2xl p-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--ochre)]/10 text-[var(--ochre)]">
+              <div className="wiki-surface space-y-3 rounded-2xl p-6">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ochre)]/10 text-[var(--ochre)]">
                     <AlertCircle size={15} aria-hidden="true" />
                   </span>
-                  <h3 className="m-0 text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                  <h3 className="m-0 font-display text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                     Honest Trade-Offs
                   </h3>
                 </div>
-                <ul className="m-0 space-y-2.5 pl-0 text-[13px] leading-relaxed text-[var(--text-secondary)] list-none">
+                <ul className="m-0 space-y-2 pl-0 text-[13px] leading-relaxed text-[var(--text-secondary)] list-none">
                   {model.tradeOffs.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
+                    <li key={idx} className="flex items-start gap-2">
                       <span
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ochre)]"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ochre)]"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -1115,7 +1115,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           {/* Quantization & Memory Matrix */}
           <section id="quantization-matrix" className="space-y-3 scroll-mt-20">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
-              <h2 className="flex flex-wrap items-center gap-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              <h2 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 <span>Quantization Matrix</span>
                 <TermHint termSlug="quantization" className="font-sans text-xs font-normal" />
               </h2>
@@ -1125,10 +1125,14 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
             </div>
 
             <div className="wiki-surface overflow-hidden rounded-2xl">
-              <div className="thin-scrollbar overflow-x-auto">
+              <div
+                tabIndex={0}
+                aria-label="Quantization and memory matrix"
+                className="thin-scrollbar overflow-x-auto"
+              >
                 <table className="w-full min-w-[680px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       <th className="px-4 py-3">Format</th>
                       <th className="px-3 py-3">Bits</th>
                       <th className="px-3 py-3">Disk</th>
@@ -1162,7 +1166,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                               />
                               <span>{quant.format}</span>
                               {quant.recommended ? (
-                                <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.25 font-sans text-[9.5px] font-medium text-[var(--text-secondary)]">
+                                <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-sans text-[11px] font-medium text-[var(--text-secondary)]">
                                   Rec
                                 </span>
                               ) : null}
@@ -1197,7 +1201,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
           {/* Benchmarks & Positioning */}
           <section id="benchmarks" className="space-y-3 scroll-mt-20">
-            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Benchmarks &amp; Positioning
             </h2>
             {(() => {
@@ -1211,12 +1215,12 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 { label: 'Efficiency', value: bench.scores.efficiency, color: 'var(--signal)' },
               ].filter((d): d is { label: string; value: number; color: string } => d.value !== null);
               return (
-                <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+                <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
                   <h3 className="m-0 font-display text-base font-semibold text-[var(--text-primary)]">
                     How capable is it?
                   </h3>
                   <p className="m-0 text-sm text-[var(--text-secondary)]">{bench.verdict}</p>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     {model.goodFor[0] ? (
                       <div className="rounded-xl border border-[var(--forest)]/30 bg-[var(--forest)]/[0.06] p-3">
                         <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--forest)]">
@@ -1238,7 +1242,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                       </div>
                     ) : null}
                   </div>
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {dims.map((d) => (
                       <div key={d.label}>
                         <div className="mb-1 flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
@@ -1261,7 +1265,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                       </div>
                     ))}
                   </div>
-                  <div className="grid gap-2.5 sm:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-3">
                     {bench.highlights.map((h) => (
                       <div
                         key={h.metric}
@@ -1270,7 +1274,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                         <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
                           {h.metric}
                         </div>
-                        <div className="mt-0.5 font-mono text-base font-semibold text-[var(--text-primary)]">
+                        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-[var(--text-primary)]">
                           {h.value}
                         </div>
                         <div className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">{h.note}</div>
@@ -1288,10 +1292,10 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                           href={cite.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-medium text-[var(--text-primary)] no-underline hover:border-[var(--ultra)] hover:text-[var(--ultra)]"
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 font-medium text-[var(--text-primary)] no-underline hover:border-[var(--ultra)] hover:text-[var(--ultra)]"
                         >
                           <span>{cite.label}</span>
-                          <span className="font-mono text-[10px] text-[var(--text-muted)]">· {cite.metric}</span>
+                          <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">· {cite.metric}</span>
                         </a>
                       ))}
                     </div>
@@ -1299,7 +1303,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 </div>
               );
             })()}
-            <div className="max-w-[68ch] space-y-3.5 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
+            <div className="max-w-[68ch] space-y-4 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
               {model.article.benchmarksAndPositioning.map((paragraph, idx) => (
                 <p key={idx} className="m-0">
                   {paragraph}
@@ -1310,17 +1314,17 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
 
           {/* Deployment & Licensing Notes */}
           <section id="deployment" className="space-y-4 scroll-mt-20">
-            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h2 className="border-b border-[var(--border-hairline)] pb-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Deployment &amp; Licensing
             </h2>
-            <div className="max-w-[68ch] space-y-3.5 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
+            <div className="max-w-[68ch] space-y-4 text-[15px] leading-[1.7] text-[var(--text-secondary)]">
               {model.article.deploymentNotes.map((paragraph, idx) => (
                 <p key={idx} className="m-0">
                   {paragraph}
                 </p>
               ))}
             </div>
-            <div className="wiki-surface flex items-start gap-3 rounded-2xl p-4 sm:p-5 text-xs">
+            <div className="wiki-surface flex items-start gap-3 rounded-2xl p-4 sm:p-6 text-xs">
               <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]">
                 <Scale size={15} aria-hidden="true" />
               </span>
@@ -1329,7 +1333,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                   <p className="m-0 text-sm font-semibold text-[var(--text-primary)]">
                     {friendlyLicense.label}
                   </p>
-                  <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
+                  <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)]">
                     {model.license}
                   </span>
                 </div>
@@ -1346,10 +1350,10 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           {/* Related Models */}
           {relatedModels.length > 0 ? (
             <section id="related-models" className="space-y-3 scroll-mt-20">
-              <h2 className="border-b border-[var(--border-hairline)] pb-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              <h2 className="border-b border-[var(--border-hairline)] pb-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 Related Models
               </h2>
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6">
                 {relatedModels.map((rel) => {
                   const relPair = pairingMap[rel.slug];
                   return (
@@ -1360,12 +1364,12 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                     >
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-serif text-[17px] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--link-wiki)]">
+                          <span className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--link-wiki)]">
                             {rel.name}
                           </span>
                           {relPair ? <FitBadge status={relPair.bestStatus} size="xs" /> : null}
                         </div>
-                        <p className="m-0 font-mono text-[11px] text-[var(--text-muted)]">
+                        <p className="m-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                           {rel.publisher} ·{' '}
                           {formatParams(rel.totalParamsB, rel.activeParamsB, rel.architecture)}
                         </p>

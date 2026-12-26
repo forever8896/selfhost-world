@@ -137,28 +137,28 @@ export function TermHint({ termSlug, label, className = '' }: TermHintProps) {
           id={popoverId}
           role="dialog"
           aria-label={resolved.term}
-          className="fixed inset-x-3 bottom-4 z-50 block rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 text-left text-xs shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-72 sm:max-w-[calc(100vw-2rem)]"
+          className="fixed inset-x-4 bottom-4 z-50 block rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 text-left text-xs shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-72 sm:max-w-[calc(100vw-2rem)]"
         >
           <span className="flex items-start justify-between gap-2">
-            <span className="font-serif text-sm font-semibold text-[var(--text-primary)]">
+            <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
               {resolved.term}
             </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close definition"
-              className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0"
             >
               <X size={13} aria-hidden="true" />
             </button>
           </span>
-          <span className="mt-1.5 block font-sans text-xs font-normal leading-relaxed text-[var(--text-secondary)]">
+          <span className="mt-2 block font-sans text-xs font-normal leading-relaxed text-[var(--text-secondary)]">
             {resolved.shortDef}
           </span>
           <a
             href="#/glossary"
             onClick={() => setOpen(false)}
-            className="mt-2.5 inline-flex items-center gap-1 font-sans text-[11.5px] font-semibold wiki-link"
+            className="mt-3 inline-flex items-center gap-1 font-sans text-xs font-semibold wiki-link"
           >
             <span>Read in Glossary</span>
             <ArrowRight size={11} aria-hidden="true" />

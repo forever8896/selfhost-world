@@ -40,16 +40,16 @@ export function HardwareBar() {
   return (
     <section
       aria-label="Active device selector"
-      className="editorial-card rounded-2xl p-4 sm:p-5 space-y-4"
+      className="editorial-card rounded-2xl p-4 sm:p-6 space-y-4"
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Active device summary */}
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--accent-cobalt)]">
+          <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--accent-cobalt)]">
             <Cpu size={17} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Matched to your device
               </span>
@@ -57,7 +57,7 @@ export function HardwareBar() {
                 {hardware.name}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
               {plainMemorySummary}
             </p>
           </div>
@@ -69,7 +69,7 @@ export function HardwareBar() {
             type="button"
             disabled={isDetecting}
             onClick={() => void runAutoDetect()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity duration-200 hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-2 rounded-full bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity duration-200 hover:opacity-90 disabled:opacity-60 cursor-pointer"
           >
             <Radar size={13} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
             <span>{isDetecting ? 'Detecting…' : 'Auto-Detect My Device'}</span>
@@ -77,14 +77,14 @@ export function HardwareBar() {
           <button
             type="button"
             onClick={() => setHardwareModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-200 hover:bg-[var(--bg-subtle)] cursor-pointer"
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-200 hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
             <SlidersHorizontal size={13} aria-hidden="true" />
             <span>All Devices</span>
           </button>
           <a
             href="#/hardware"
-            className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] no-underline transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] no-underline transition-colors duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             Custom Rig →
           </a>
@@ -93,12 +93,12 @@ export function HardwareBar() {
 
       {/* Detection feedback banner */}
       {detectionResult ? (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)]">
           <Info size={14} className="mt-0.5 shrink-0 text-[var(--accent-cobalt)]" aria-hidden="true" />
           <div className="min-w-0 space-y-2">
             <p className="m-0 leading-relaxed">{detectionResult.explanation}</p>
             {detectionResult.suggestedPresetIds.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] text-[var(--text-muted)]">Closest matches:</span>
                 {detectionResult.suggestedPresetIds.map((pid) => {
                   const preset = getPresetById(pid);
@@ -109,7 +109,7 @@ export function HardwareBar() {
                       key={pid}
                       type="button"
                       onClick={() => setHardware(preset)}
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-[32px] items-center rounded-full border px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                         active
                           ? 'border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)] text-white'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -126,8 +126,8 @@ export function HardwareBar() {
       ) : null}
 
       {/* Friendly Device Chips + Progressive Disclosure for Advanced Memory Tuning */}
-      <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           {FRIENDLY_QUICK_PRESETS.map(({ id, label }) => {
             const preset = getPresetById(id);
             if (!preset) return null;
@@ -137,7 +137,7 @@ export function HardwareBar() {
                 key={id}
                 type="button"
                 onClick={() => setHardware(preset)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 cursor-pointer ${
+                className={`inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
                   active
                     ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -153,7 +153,7 @@ export function HardwareBar() {
           type="button"
           onClick={() => setShowAdvanced((v) => !v)}
           aria-expanded={showAdvanced}
-          className="inline-flex shrink-0 items-center gap-1 self-start text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] sm:self-auto cursor-pointer"
+          className="inline-flex min-h-[36px] sm:min-h-[32px] shrink-0 items-center gap-1 self-start text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] sm:self-auto cursor-pointer"
         >
           <span>Advanced memory tuning</span>
           {showAdvanced ? (
@@ -166,7 +166,7 @@ export function HardwareBar() {
 
       {/* Collapsible Advanced Controls (hidden by default for beginner serenity) */}
       {showAdvanced ? (
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 text-xs">
           <div className="flex items-center gap-2">
             <label htmlFor="hw-bar-ctx" className="text-[11px] font-medium text-[var(--text-muted)]">
               Conversation length (Context):
@@ -175,7 +175,7 @@ export function HardwareBar() {
               id="hw-bar-ctx"
               value={prefs.contextLength}
               onChange={(e) => updatePrefs({ contextLength: Number(e.target.value) })}
-              className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]"
+              className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs tabular-nums text-[var(--text-primary)]"
             >
               {CONTEXT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -189,7 +189,7 @@ export function HardwareBar() {
             <span className="text-[11px] font-medium text-[var(--text-muted)]">
               Memory compression (KV Cache):
             </span>
-            <div className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
+            <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1">
               {KV_OPTIONS.map((opt) => {
                 const active = prefs.kvCacheQuant === opt.value;
                 return (
@@ -198,7 +198,7 @@ export function HardwareBar() {
                     type="button"
                     onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
                     title={opt.hint}
-                    className={`rounded px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer ${
+                    className={`min-h-[32px] rounded-lg px-3 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
                       active
                         ? 'bg-[var(--bg-subtle)] font-semibold text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

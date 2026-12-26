@@ -36,7 +36,7 @@ function TerminalCopyButton({ text, label = 'Copy' }: { text: string; label?: st
       type="button"
       onClick={handleCopy}
       aria-label={copied ? 'Copied to clipboard' : `${label} command`}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all duration-150 cursor-pointer ${
+      className={`inline-flex min-h-[32px] shrink-0 items-center gap-2 rounded-lg border px-3 py-1 text-[11px] font-medium transition-all duration-150 cursor-pointer ${
         copied
           ? 'border-[var(--forest)]/35 bg-[var(--forest)]/15 text-[var(--forest)]'
           : 'border-white/10 bg-white/[0.06] text-[#d0cabd] hover:border-white/20 hover:bg-white/[0.12] hover:text-white'
@@ -91,7 +91,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
     >
       {/* Section heading outside the terminal card for airy editorial hierarchy */}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+        <h2 className="flex items-center gap-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
           <span>Run Locally</span>
         </h2>
         <span className="font-mono text-xs text-[var(--text-muted)]">
@@ -102,16 +102,16 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
       {/* Dark macOS-style terminal card */}
       <div className="min-w-0 overflow-hidden rounded-2xl ow-terminal-surface text-[#ece8df]">
         {/* Chrome header + pill runtime tabs */}
-        <div className="border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-5">
+        <div className="border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* macOS window dots + label */}
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
+              <div className="flex items-center gap-2" aria-hidden="true">
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--signal)]/80" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--ochre)]/80" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--forest)]/80" />
               </div>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#a8a196]">
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] text-[#a8a196]">
                 <Terminal size={12} className="text-[#878075]" aria-hidden="true" />
                 <span>terminal</span>
               </span>
@@ -119,7 +119,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
 
             {/* Pill runtime tabs */}
             <div
-              className="thin-scrollbar -mx-1 flex max-w-full items-center gap-1 overflow-x-auto px-1 pb-0.5 sm:pb-0"
+              className="thin-scrollbar -mx-1 flex max-w-full items-center gap-1 overflow-x-auto px-1 pb-1 sm:pb-0"
               role="tablist"
               aria-label="Supported local runtimes"
             >
@@ -132,7 +132,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setSelectedRuntime(recipe.runtime)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                    className={`inline-flex min-h-[36px] sm:min-h-[32px] shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
                       isActive
                         ? 'border-white/20 bg-white/[0.14] text-white shadow-2xs'
                         : 'border-transparent bg-transparent text-[#a8a196] hover:bg-white/[0.06] hover:text-[#e2ddd2]'
@@ -141,7 +141,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
                     <span>{recipe.label}</span>
                     {recipe.badge ? (
                       <span
-                        className={`rounded-full px-1.5 py-0.25 font-mono text-[10px] leading-tight ${
+                        className={`rounded-full px-2 py-0.5 font-mono text-[11px] leading-tight ${
                           isActive
                             ? 'border border-[var(--forest)]/25 bg-[var(--forest)]/15 text-[var(--forest)]'
                             : 'bg-white/[0.06] text-[#a8a196]'
@@ -158,29 +158,33 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
         </div>
 
         {/* Center-stage 1-line Run command */}
-        <div className="p-4 sm:p-5 space-y-4" role="tabpanel">
-          <div className="space-y-2.5">
+        <div className="p-4 sm:p-6 space-y-4" role="tabpanel">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate text-xs font-medium text-[#e2ddd2]">
                   Run {model.name}
                 </span>
-                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[10.5px] text-[#a8a196]">
+                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-[#a8a196]">
                   {quant.format}
                 </span>
               </div>
               <TerminalCopyButton text={activeRecipe.runCmd} label="Copy" />
             </div>
 
-            <div className="rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3.5">
-              <div className="flex min-w-0 items-start gap-2.5">
+            <div className="rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <span
                   className="select-none font-mono text-[13px] leading-relaxed text-[var(--forest)]"
                   aria-hidden="true"
                 >
                   $
                 </span>
-                <pre className="thin-scrollbar m-0 min-w-0 flex-1 overflow-x-auto font-mono text-[13px] leading-relaxed text-[#ece8df]">
+                <pre
+                  tabIndex={0}
+                  aria-label={`${activeRecipe.label} run command for ${model.name}`}
+                  className="thin-scrollbar m-0 min-w-0 flex-1 overflow-x-auto font-mono text-[13px] leading-relaxed text-[#ece8df]"
+                >
                   <code>{activeRecipe.runCmd}</code>
                 </pre>
               </div>
@@ -194,7 +198,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
               onClick={() => setInstallOpen((prev) => !prev)}
               aria-expanded={installOpen}
               aria-controls={installPanelId}
-              className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-xs font-medium text-[#d0cabd] transition-colors hover:text-white cursor-pointer bg-transparent border-0"
+              className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-xs font-medium text-[#d0cabd] transition-colors hover:text-white cursor-pointer bg-transparent border-0"
             >
               <span>First time? Install {activeRecipe.label}</span>
               <ChevronDown
@@ -207,7 +211,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
             </button>
 
             {installOpen ? (
-              <div id={installPanelId} className="mt-2.5 space-y-2">
+              <div id={installPanelId} className="mt-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] text-[#a8a196]">
                     Install for {OS_LABELS[hardware.os]}
@@ -215,14 +219,18 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
                   <TerminalCopyButton text={activeRecipe.installCmd} label="Copy install" />
                 </div>
                 <div className="rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3">
-                  <div className="flex min-w-0 items-start gap-2.5">
+                  <div className="flex min-w-0 items-start gap-3">
                     <span
-                      className="select-none font-mono text-[12.5px] leading-relaxed text-[#878075]"
+                      className="select-none font-mono text-xs leading-relaxed text-[#878075]"
                       aria-hidden="true"
                     >
                       $
                     </span>
-                    <pre className="thin-scrollbar m-0 min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] leading-relaxed text-[#e2ddd2]">
+                    <pre
+                      tabIndex={0}
+                      aria-label={`${activeRecipe.label} install command`}
+                      className="thin-scrollbar m-0 min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-relaxed text-[#e2ddd2]"
+                    >
                       <code>{activeRecipe.installCmd}</code>
                     </pre>
                   </div>
@@ -239,7 +247,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
                 onClick={() => setCliOpen((prev) => !prev)}
                 aria-expanded={cliOpen}
                 aria-controls={cliPanelId}
-                className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-xs font-medium text-[#a8a196] transition-colors hover:text-[#e2ddd2] cursor-pointer bg-transparent border-0"
+                className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-xs font-medium text-[#a8a196] transition-colors hover:text-[#e2ddd2] cursor-pointer bg-transparent border-0"
               >
                 <span>Direct Python / CLI reference</span>
                 <ChevronDown
@@ -252,12 +260,16 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
               </button>
 
               {cliOpen ? (
-                <div id={cliPanelId} className="mt-2.5 space-y-2">
+                <div id={cliPanelId} className="mt-3 space-y-2">
                   <div className="flex items-center justify-end">
                     <TerminalCopyButton text={model.runtimeSpec.customCli} label="Copy" />
                   </div>
                   <div className="rounded-xl border border-white/[0.08] bg-black/35 px-4 py-3">
-                    <pre className="thin-scrollbar m-0 min-w-0 overflow-x-auto font-mono text-[12px] leading-relaxed text-[#e2ddd2]">
+                    <pre
+                      tabIndex={0}
+                      aria-label="Direct Python or CLI reference"
+                      className="thin-scrollbar m-0 min-w-0 overflow-x-auto font-mono text-xs leading-relaxed text-[#e2ddd2]"
+                    >
                       <code>{model.runtimeSpec.customCli}</code>
                     </pre>
                   </div>
@@ -267,7 +279,7 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
           ) : null}
 
           {/* Calm tip note footer */}
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-2.5 text-xs leading-relaxed text-[#a8a196]">
+          <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-xs leading-relaxed text-[#a8a196]">
             <Info size={14} className="mt-0.5 shrink-0 text-[#a8a196]" aria-hidden="true" />
             <p className="m-0">{activeRecipe.notes}</p>
           </div>
