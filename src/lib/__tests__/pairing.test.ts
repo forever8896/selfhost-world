@@ -202,7 +202,7 @@ describe('Hardware Pairing Engine (Eval Set >= 18 cases)', () => {
 
   it('13: CPU-only 16 GB laptop runs 3B edge model great, 8B on CPU RAM, and rejects 70B', () => {
     expect(evaluateModelPairing(modelEdge3b, cpu16).bestStatus).toBe('runs-great');
-    expect(evaluateModelPairing(model8b, cpu16).bestStatus).toBe('partial-offload');
+    expect(['runs-great', 'tight-fit']).toContain(evaluateModelPairing(model8b, cpu16).bestStatus);
     expect(evaluateModelPairing(model70b, cpu16).bestStatus).toBe('wont-fit');
   });
 
@@ -282,5 +282,48 @@ describe('Hardware Pairing Engine (Eval Set >= 18 cases)', () => {
 
     const amdRes = evaluateModelPairing(model8b, amd7900, DEFAULT_PAIRING_PREFS);
     expect(amdRes.bestQuant.format.startsWith('MLX')).toBe(false);
+  });
+
+  it('20: CPU-only never produces partial-offload for any model (P1-5)', () => {
+    for (const m of [modelEdge3b, model8b, model14b, model32b, model70b, model30bMoe, modelImage]) {
+      for (const q of m.quants) {
+        expect(evaluateQuantFit(m, q, cpu16, DEFAULT_PAIRING_PREFS).status).not.toBe('partial-offload');
+      }
+    }
+    expect(evaluateModelPairing(model14b, cpu16).bestStatus).not.toBe('partial-offload');
+  });
+
+  it('21: bandwidth-bound CPU prefers Q4_K_M over BF16/Q8_0 (P1-6)', () => {
+    const llama3b = makeLlm({
+      slug: 'llama-3-2-3b',
+      modality: 'edge',
+      totalParamsB: 3.2,
+      activeParamsB: 3.2,
+      kvCacheGbPer8k: 0.7,
+      quants: [
+        { format: 'BF16', bitsPerWeight: 16, vramGb: 6.6, diskGb: 6.6, qualityNote: 'Reference' },
+        { format: 'Q8_0', bitsPerWeight: 8.5, vramGb: 3.4, diskGb: 3.4, qualityNote: 'Near lossless' },
+        { format: 'Q4_K_M', bitsPerWeight: 4.85, vramGb: 2.0, diskGb: 2.0, qualityNote: 'Sweet spot', recommended: true },
+      ],
+    });
+    const res = evaluateModelPairing(llama3b, cpu16);
+    expect(res.bestQuant.format).toBe('Q4_K_M');
+    expect(res.bestQuant.diskGb).toBe(2.0);
+    expect(res.bestQuant.status).toBe('runs-great');
+  });
+
+  it('22: tiny audio/embedding models keep their only (FP16) quant on CPU', () => {
+    const kokoro = makeLlm({
+      slug: 'kokoro-82m',
+      modality: 'audio',
+      contextLength: 0,
+      kvCacheGbPer8k: 0,
+      totalParamsB: 0.082,
+      activeParamsB: 0.082,
+      quants: [{ format: 'FP16', bitsPerWeight: 16, vramGb: 0.2, diskGb: 0.3, qualityNote: 'Only build' }],
+    });
+    const res = evaluateModelPairing(kokoro, cpu16);
+    expect(res.bestQuant.format).toBe('FP16');
+    expect(res.bestStatus).toBe('runs-great');
   });
 });

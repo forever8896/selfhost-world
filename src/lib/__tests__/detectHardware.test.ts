@@ -232,7 +232,7 @@ describe('parseExactHardwareReceipt (structured auto-clipboard output)', () => {
     expect(r!.profile.os).toBe('linux');
     expect(r!.profile.backend).toBe('cuda');
     expect(r!.profile.vramPerGpuGb).toBe(24);
-    expect(r!.profile.systemRamGb).toBe(62);
+    expect(r!.profile.systemRamGb).toBe(64);
     expect(r!.summary.osLabel).toBe('Linux');
     expect(r!.summary.cpuLabel).toContain('Ryzen');
     expect(r!.summary.backendLabel).toBe('CUDA');
@@ -251,7 +251,7 @@ describe('parseExactHardwareReceipt (structured auto-clipboard output)', () => {
     );
     expect(r).not.toBeNull();
     expect(r!.profile.gpuCount).toBe(1);
-    expect(r!.profile.systemRamGb).toBe(31);
+    expect(r!.profile.systemRamGb).toBe(32);
     expect(r!.summary.gpuLabel).toMatch(/7900/);
   });
 
@@ -266,7 +266,7 @@ describe('parseExactHardwareReceipt (structured auto-clipboard output)', () => {
     );
     expect(r).not.toBeNull();
     expect(r!.profile.gpuCount).toBe(0);
-    expect(r!.profile.systemRamGb).toBe(15);
+    expect(r!.profile.systemRamGb).toBe(16);
     expect(r!.summary.gpuLabel).toContain('Intel');
     expect(r!.summary.gpuLabel).toContain('integrated');
   });
@@ -557,5 +557,108 @@ describe('85+ GPU database, WebGPU limits and high-entropy ARM64 detection', () 
     expect(r.signals.architectureHint).toBeUndefined();
     expect(r.profile.id).toBe('nvidia-rtx-5090-32gb');
     expect(r.signals.maxBufferSizeGb).toBe(2);
+  });
+});
+
+describe('exact receipt audit fixtures (P0-5, P1-21, P2-6)', () => {
+  const run = (text: string, os: 'linux' | 'windows' | 'macos') => {
+    const r = parseExactHardwareReceipt(text, os);
+    expect(r).not.toBeNull();
+    return r!;
+  };
+
+  it('RX 6700 XT + 32GB RAM -> 12 GB VRAM (not RAM)', () => {
+    const r = run('OS:Windows\nRAM:32GB\nGPU:AMD Radeon RX 6700 XT', 'windows');
+    expect(r.profile.vramPerGpuGb).toBe(12);
+    expect(r.profile.systemRamGb).toBe(32);
+    expect(r.summary.gpuLabel).toContain('12 GB VRAM');
+  });
+
+  it('Arc A770 + 32GB RAM -> 16 GB VRAM', () => {
+    const r = run('OS:Windows\nRAM:32GB\nGPU:Intel(R) Arc(TM) A770 Graphics', 'windows');
+    expect(r.profile.vramPerGpuGb).toBe(16);
+  });
+
+  it('RX 7900 XTX + 64GB RAM -> 24 GB VRAM', () => {
+    const r = run('OS:Windows\nRAM:64GB\nGPU:AMD Radeon RX 7900 XTX', 'windows');
+    expect(r.profile.vramPerGpuGb).toBe(24);
+    expect(r.profile.systemRamGb).toBe(64);
+  });
+
+  it('ambiguous lspci 7900 XT/XTX never overstates VRAM', () => {
+    const r = run(
+      'OS:Linux\nRAM:31GB\nGPU:03:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Navi 31 [Radeon RX 7900 XT/7900 XTX/7900M] (rev c8);',
+      'linux'
+    );
+    expect(r.profile.vramPerGpuGb).toBeLessThanOrEqual(24);
+    expect(r.profile.vramPerGpuGb).not.toBe(31);
+  });
+
+  it('RTX 3050 Laptop + 16GB RAM -> 4 GB VRAM', () => {
+    const r = run('OS:Windows\nRAM:16GB\nGPU:Intel UHD;NVIDIA GeForce RTX 3050 Laptop GPU', 'windows');
+    expect(r.profile.vramPerGpuGb).toBe(4);
+    expect(r.profile.systemRamGb).toBe(16);
+  });
+
+  it('Strix Halo 8060S + 128GB RAM -> unified 128 GB', () => {
+    for (const gpu of [
+      '[Radeon 8060S]',
+      'c5:00.0 Display controller: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] (rev c1);',
+    ]) {
+      const r = run(`OS:Linux\nRAM:128GB\nGPU:${gpu}`, 'linux');
+      expect(r.profile.unifiedMemory).toBe(true);
+      expect(r.profile.systemRamGb).toBe(128);
+      expect(r.profile.backend).not.toBe('cpu');
+      expect(r.summary.gpuLabel).not.toMatch(/0 GB VRAM/);
+    }
+  });
+
+  it('mixed RTX 4090 + RTX 3060 sums to 36 GB and is labelled honestly', () => {
+    const r = run(
+      'OS:Linux\nRAM:64GB\nGPU:NVIDIA GeForce RTX 4090, 24564 MiB\nNVIDIA GeForce RTX 3060, 12288 MiB',
+      'linux'
+    );
+    expect(r.profile.vramPerGpuGb * r.profile.gpuCount).toBe(36);
+    expect(r.summary.gpuLabel).toBe('RTX 4090 + RTX 3060 · 36 GB');
+    expect(r.summary.gpuLabel).not.toContain('48');
+  });
+
+  it('identical multi-GPU rigs still read 2× ...', () => {
+    const r = run(
+      'OS:Linux\nRAM:128GB\nGPU:NVIDIA GeForce RTX 3090, 24576 MiB\nNVIDIA GeForce RTX 3090, 24576 MiB',
+      'linux'
+    );
+    expect(r.profile.vramPerGpuGb * r.profile.gpuCount).toBe(48);
+    expect(r.summary.gpuLabel).toMatch(/^2× /);
+  });
+
+  it('rounds free -g RAM to standard tiers (31 -> 32, 63 -> 64, 15 -> 16, 127 -> 128)', () => {
+    for (const [raw, want] of [[31, 32], [63, 64], [15, 16], [127, 128], [20, 20]] as const) {
+      const r = run(`OS:Linux\nRAM:${raw}GB\nGPU:NVIDIA GeForce RTX 3060, 12288 MiB`, 'linux');
+      expect(r.summary.ramLabel).toBe(`${want} GB`);
+    }
+  });
+
+  it('never prints "0 GB VRAM" for integrated GPUs on shared RAM', () => {
+    const r = run(
+      'OS:Linux\nRAM:63GB\nGPU:00:02.0 VGA compatible controller: Intel Corporation Meteor Lake-P [Intel Arc Graphics] (rev 08)',
+      'linux'
+    );
+    expect(r.summary.gpuLabel).not.toMatch(/0 GB VRAM/);
+    expect(r.summary.gpuLabel).toMatch(/Shared RAM/);
+  });
+
+  it('recognizes a discrete Radeon Pro on an Intel Mac', () => {
+    const r = run(
+      'OS:macOS\nCPU:Intel(R) Core(TM) i9-9980HK\nRAM:32GB\nGPU:AMD Radeon Pro 5500M',
+      'macos'
+    );
+    expect(r.summary.gpuLabel).not.toBe('No dedicated GPU');
+    expect(r.profile.vramPerGpuGb).toBeGreaterThan(0);
+  });
+
+  it('honours an explicit VRAM:<n>GB probe line (rocm-smi / registry)', () => {
+    const r = run('OS:Linux\nRAM:64GB\nVRAM:16GB\nGPU:AMD Radeon RX 7800 XT', 'linux');
+    expect(r.profile.vramPerGpuGb).toBe(16);
   });
 });

@@ -185,28 +185,32 @@ export function evaluateQuantFit(
   let reason = '';
 
   if (hw.backend === 'cpu') {
-    // CPU-only system: evaluate purely against usable system RAM
+    // CPU-only system: there is no GPU to offload from, so a model either runs entirely in
+    // usable system RAM ('runs-great' / 'tight-fit') or does not fit. Never 'partial-offload'.
     gpuOffloadRatio = 0;
     const isHeavyDiffusion = model.modality === 'image' || model.modality === 'video';
-    if (totalNeededGb <= totalAddressableGb * 0.72) {
-      if (isHeavyDiffusion) {
-        status = 'partial-offload';
-        reason = `Fits in ${totalAddressableGb} GB usable RAM, but diffusion on CPU-only is very slow.`;
-      } else if (model.activeParamsB <= 4 || model.modality === 'embedding' || model.modality === 'audio') {
-        status = 'runs-great';
-        reason = `Compact enough (${totalNeededGb} GB) to run smoothly on CPU with ${totalAddressableGb} GB usable RAM.`;
-      } else {
-        status = 'partial-offload';
-        reason = `Fits in CPU RAM (${totalNeededGb} / ${totalAddressableGb} GB), running at system-RAM speed without GPU acceleration.`;
-      }
-    } else if (totalNeededGb <= totalAddressableGb) {
-      status = isHeavyDiffusion ? 'wont-fit' : 'partial-offload';
+    const cpuBw = hw.cpuRamBandwidthGBs ?? hw.memoryBandwidthGBs;
+    const activeRatioCpu =
+      model.totalParamsB > 0
+        ? Math.min(1, Math.max(0.05, model.activeParamsB / model.totalParamsB))
+        : 1;
+    const cpuTokPerSec = (cpuBw * 0.42) / Math.max(0.25, weightsGb * activeRatioCpu);
+    const comfortable =
+      totalNeededGb <= totalAddressableGb * 0.6 &&
+      (isNonToken ? !isHeavyDiffusion : cpuTokPerSec >= 6 || model.activeParamsB <= 4);
+    if (totalNeededGb > totalAddressableGb || (isHeavyDiffusion && totalNeededGb > totalAddressableGb * 0.72)) {
+      status = 'wont-fit';
       reason = isHeavyDiffusion
         ? `Requires ${totalNeededGb} GB with no GPU; impractical on CPU-only with ${hw.systemRamGb} GB RAM.`
-        : `Tight fit in CPU RAM (${totalNeededGb} / ${totalAddressableGb} GB); expect slower generation.`;
+        : `Needs ${totalNeededGb} GB, exceeding usable system RAM (${totalAddressableGb} GB).`;
+    } else if (comfortable) {
+      status = 'runs-great';
+      reason = `Compact enough (${totalNeededGb} GB) to run smoothly on CPU with ${totalAddressableGb} GB usable RAM.`;
     } else {
-      status = 'wont-fit';
-      reason = `Needs ${totalNeededGb} GB, exceeding usable system RAM (${totalAddressableGb} GB).`;
+      status = 'tight-fit';
+      reason = isHeavyDiffusion
+        ? `Fits in ${totalAddressableGb} GB usable RAM, but diffusion on CPU-only is very slow.`
+        : `Fits in CPU RAM (${totalNeededGb} / ${totalAddressableGb} GB) and runs at system-RAM speed without GPU acceleration; expect slower generation.`;
     }
   } else if (hw.unifiedMemory) {
     // Apple Silicon / Strix Halo unified memory
@@ -328,7 +332,23 @@ export function evaluateModelPairing(
     hw.backend === 'metal'
       ? allQuants
       : allQuants.filter((q) => !q.format.startsWith('MLX'));
-  const candidateQuants = nonMlxQuants.length > 0 ? nonMlxQuants : allQuants;
+  let candidateQuants = nonMlxQuants.length > 0 ? nonMlxQuants : allQuants;
+
+  // Bandwidth-bound machines (CPU-only or < 120 GB/s): a 4-bit quant is what `ollama pull` fetches and
+  // what runs at a usable speed, so prefer it over FP16/Q8_0 whenever it fits as well as anything does.
+  const isTokenModel = !NON_TOKEN_MODALITIES.has(model.modality) && model.contextLength > 0;
+  if (isTokenModel && (hw.backend === 'cpu' || hw.memoryBandwidthGBs < 120)) {
+    const bestRank = Math.max(...candidateQuants.map((q) => STATUS_RANK[q.status]));
+    const fourBit = candidateQuants.filter(
+      (q) =>
+        STATUS_RANK[q.status] === bestRank &&
+        (q.format === 'Q4_K_M' || /4bit|^Q4|^IQ4|NF4|^GGUF-Q4/i.test(q.format) || q.recommended)
+    );
+    if (fourBit.length > 0 && bestRank > 0) {
+      const recommended = fourBit.filter((q) => q.recommended || q.format === 'Q4_K_M');
+      candidateQuants = recommended.length > 0 ? recommended : fourBit;
+    }
+  }
 
   const bestQuant = [...candidateQuants].sort((a, b) => {
     const rankDiff = STATUS_RANK[b.status] - STATUS_RANK[a.status];
