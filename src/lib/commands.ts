@@ -243,7 +243,7 @@ export function generateRuntimeRecipes(
           ? 'irm https://lmstudio.ai/install.ps1 | iex  # lms CLI; desktop app: winget install -e --id ElementLabs.LMStudio'
           : hw.os === 'macos'
           ? 'brew install --cask lm-studio && curl -fsSL https://lmstudio.ai/install.sh | bash  # app + lms CLI'
-          : 'curl -fsSL https://lmstudio.ai/install.sh | bash  # lms CLI; desktop AppImage: https://lmstudio.ai/download/latest/linux/x64',
+          : 'mkdir -p "$HOME/Applications" && curl -fL https://lmstudio.ai/download/latest/linux/x64 -o "$HOME/Applications/LM-Studio.AppImage" && chmod +x "$HOME/Applications/LM-Studio.AppImage" && curl -fsSL https://lmstudio.ai/install.sh | bash',
         runCmd: `lms get https://huggingface.co/${ggufRepo}@${quantTag.toLowerCase()} -y\nlms server start --port 1234`,
         notes: 'Polished GUI with built-in model search and GPU offload slider; lms server exposes an OpenAI-compatible API on 127.0.0.1:1234 and loads the model on first request.',
       });

@@ -141,7 +141,10 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     );
     expect(everyday.downloadScript).toContain('lms get https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF -y');
     expect(everyday.downloadScript).toContain('lms get https://huggingface.co/unsloth/Qwen2.5-VL-7B-Instruct-GGUF -y');
+    expect(everyday.downloadScript).toContain('LM-Studio.AppImage');
+    expect(everyday.downloadScript).toContain('--appimage-extract-and-run');
     expect(everyday.downloadScript).toContain('https://lmstudio.ai/install.sh');
+    expect(everyday.oneLineCommand).not.toContain('or open the LM Studio desktop AppImage from');
     expect(everyday.openTarget).toBe('LM Studio Desktop → Chat');
 
     const mac = generateStackBundle([MODEL_BY_SLUG['qwen3-8b']], 'lm-studio', mac16);

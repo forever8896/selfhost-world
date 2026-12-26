@@ -429,7 +429,11 @@ export function generateStackBundle(
         brewGuard('download LM Studio from https://lmstudio.ai');
         both('{ [ -d "/Applications/LM Studio.app" ] || brew install --cask lm-studio; }');
       } else {
-        note('# Official LM Studio CLI + headless engine (lms). Desktop AppImage: https://lmstudio.ai/download/latest/linux/x64');
+        note('# Download LM Studio Desktop AppImage to ~/Applications (skips if already installed)');
+        both(
+          'mkdir -p "$HOME/Applications"',
+          '{ [ -x "$HOME/Applications/LM-Studio.AppImage" ] || { curl -fL https://lmstudio.ai/download/latest/linux/x64 -o "$HOME/Applications/LM-Studio.AppImage" && chmod +x "$HOME/Applications/LM-Studio.AppImage"; }; }'
+        );
       }
       both(
         '{ [ -x "$HOME/.lmstudio/bin/lms" ] || curl -fsSL https://lmstudio.ai/install.sh | bash; }',
@@ -441,7 +445,7 @@ export function generateStackBundle(
       both(
         isMac
           ? 'open -a "LM Studio"'
-          : 'echo "Models ready. Chat in the terminal with: lms chat (or open the LM Studio desktop AppImage from https://lmstudio.ai/download/latest/linux/x64)"'
+          : 'if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then nohup "$HOME/Applications/LM-Studio.AppImage" --appimage-extract-and-run >/dev/null 2>&1 & else lms chat; fi'
       );
     }
   } else if (interfaceId === 'anythingllm') {
