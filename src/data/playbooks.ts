@@ -83,7 +83,7 @@ export const PLAYBOOKS: PlaybookEntry[] = [
     icon: 'volume',
     primaryModelSlug: 'kokoro-82m',
     fallbackModelSlug: 'kokoro-82m',
-    supportingModelSlugs: ['chatterbox-tts'],
+    supportingModelSlugs: ['qwen3-tts-1-7b'],
     bestGuiApp: {
       name: 'Audiblez / Kokoro-FastAPI Web UI',
       url: 'https://github.com/santinic/audiblez',

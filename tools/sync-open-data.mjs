@@ -40,11 +40,15 @@ function extractHfRepos() {
   return [...repos].sort();
 }
 
+const MODERATION_RE = /uncensored|abliterat|nsfw|lewd|erotica|heretic|jailbreak/i;
+const MIN_TRENDING_LIKES = 50;
+
 async function fetchJson(url, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
+      redirect: 'follow',
       signal: controller.signal,
       headers: {
         'User-Agent': 'OpenWeightsWiki-OpenDataSync/1.0',
@@ -103,11 +107,17 @@ async function fetchRepoSignals(repos) {
 }
 
 async function fetchTrendingCategory(query) {
-  const url = `https://huggingface.co/api/models?${query}&sort=trendingScore&direction=-1&limit=8`;
+  const url = `https://huggingface.co/api/models?${query}&sort=trendingScore&direction=-1&limit=24`;
   const list = await fetchJson(url, 12000);
   if (!Array.isArray(list)) return [];
   return list
-    .filter((item) => item && typeof item.id === 'string')
+    .filter((item) => {
+      if (!item || typeof item.id !== 'string') return false;
+      if (MODERATION_RE.test(item.id)) return false;
+      const likes = typeof item.likes === 'number' ? item.likes : 0;
+      return likes >= MIN_TRENDING_LIKES;
+    })
+    .slice(0, 8)
     .map((item) => ({
       id: item.id,
       downloads: typeof item.downloads === 'number' ? item.downloads : 0,

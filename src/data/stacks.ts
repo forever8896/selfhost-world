@@ -133,7 +133,7 @@ export const CURATED_STACKS: CuratedStack[] = [
       },
     ],
     quickStartCmd:
-      'pip install -U mlx-lm && mlx_lm.server --model mlx-community/Qwen3-8B-4bit --port 8080',
+      'uv tool install mlx-lm && mlx_lm.server --model mlx-community/Qwen3-8B-4bit --port 8080',
   },
   {
     id: 'rtx-4090-creator-coder',
@@ -247,9 +247,9 @@ export const CURATED_STACKS: CuratedStack[] = [
       },
       {
         role: 'Expressive TTS',
-        modelSlug: 'chatterbox-tts',
+        modelSlug: 'qwen3-tts-1-7b',
         quantHint: 'FP16',
-        why: 'Natural emotional prosody and voice cloning hosted permanently on a spare VRAM slice.',
+        why: 'Natural multilingual speech and voice cloning hosted permanently on a spare VRAM slice.',
       },
     ],
     quickStartCmd:

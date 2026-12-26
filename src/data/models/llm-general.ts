@@ -161,7 +161,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
         vramGb: 16.7,
         diskGb: 16.7,
         qualityNote: 'Fits 24 GB cards with room for long context; small quality dip on math.',
-        ollamaTag: 'qwen3:30b-a3b-iq4_xs',
+        ollamaTag: 'qwen3:30b-a3b-q4_K_M',
       },
       {
         format: 'MLX-4bit',
@@ -556,7 +556,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
         diskGb: 68.1,
         qualityNote: 'Practical local tier for 96 GB GPUs or 128 GB unified-memory Macs.',
         recommended: true,
-        ollamaTag: 'llama4:scout-q4_K_M',
+        ollamaTag: 'llama4:17b-scout-16e-instruct-q4_K_M',
       },
       {
         format: 'IQ4_XS',
@@ -926,7 +926,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
     commercialUse: 'Fully permitted for commercial use, modification, distillation, and API hosting.',
     runtimes: ['ollama', 'llamacpp', 'vllm', 'sglang', 'lmstudio', 'openwebui'],
     runtimeSpec: {
-      ollamaTag: 'deepseek-v3:0324',
+      ollamaTag: 'deepseek-v3:671b',
       hfRepo: 'deepseek-ai/DeepSeek-V3-0324',
       hfGgufRepo: 'unsloth/DeepSeek-V3-0324-GGUF',
       mlxRepo: 'mlx-community/DeepSeek-V3-0324-4bit',
@@ -962,7 +962,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
         diskGb: 427.8,
         qualityNote: 'Recommended practical self-hosting tier for 8×80 GB or 4×141 GB nodes.',
         recommended: true,
-        ollamaTag: 'deepseek-v3:0324-q4_K_M',
+        ollamaTag: 'deepseek-v3:671b-q4_K_M',
       },
       {
         format: 'Q3_K_M',
@@ -1204,15 +1204,15 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
     contextLength: 131072,
     defaultContextLength: 16384,
     kvCacheGbPer8k: 1.0,
-    license: 'Gemma Terms',
-    licenseCategory: 'community',
-    commercialUse: 'Commercial use permitted under Google’s Gemma Terms of Use subject to prohibited-use rules.',
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial use, modification, and redistribution under Apache-2.0.',
     runtimes: ['ollama', 'llamacpp', 'mlx', 'vllm', 'lmstudio', 'openwebui'],
     runtimeSpec: {
       ollamaTag: 'gemma4:12b',
-      hfRepo: 'google/gemma-4-12b-it',
+      hfRepo: 'google/gemma-4-12B-it',
       hfGgufRepo: 'unsloth/gemma-4-12b-it-GGUF',
-      mlxRepo: 'mlx-community/gemma-4-12b-it-4bit',
+      mlxRepo: 'mlx-community/gemma-4-12B-it-4bit',
       llamaCppExtraFlags: '--jinja',
     },
     quants: [
@@ -1247,7 +1247,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
       'Multilingual summarization and visual Q&A',
     ],
     tradeOffs: [
-      'Gemma Terms impose additional acceptable-use conditions versus Apache-2.0',
+      'Higher VRAM requirement than 4B edge models on older 8 GB laptops',
       'Dedicated coders like Devstral Small 2 outperform it on large repo refactoring',
     ],
     article: {
@@ -1261,12 +1261,12 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
         'Run Q4_K_M via Ollama or llama.cpp with flash attention for brisk laptop throughput; step up to Q8_0 on 24 GB machines for sharper visual OCR.',
       ],
     },
-    tags: ['vision', 'laptop-sweet-spot', 'multilingual', 'gemma-terms', 'late-2026'],
+    tags: ['vision', 'laptop-sweet-spot', 'multilingual', 'apache-2.0', 'late-2026'],
     relatedSlugs: ['gemma-3-12b', 'qwen3-8-27b', 'mistral-5-flash', 'phi-4-mini'],
     featured: true,
     popularity: 6,
     sourceCitations: [
-      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/google/gemma-4-12b-it' },
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/google/gemma-4-12B-it' },
       { label: 'LMArena', metric: 'Text & vision arena', url: 'https://lmarena.ai/' },
     ],
   },
@@ -1286,10 +1286,10 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
     contextLength: 131072,
     defaultContextLength: 16384,
     kvCacheGbPer8k: 1.8,
-    license: 'Community License',
-    licenseCategory: 'community',
-    commercialUse: 'Commercial use permitted under model community license terms; review redistribution clauses.',
-    runtimes: ['ollama', 'llamacpp', 'mlx', 'vllm', 'lmstudio', 'openwebui'],
+    license: 'Apache-2.0',
+    licenseCategory: 'permissive',
+    commercialUse: 'Fully permitted for commercial use, modification, and redistribution under Apache-2.0.',
+    runtimes: ['llamacpp', 'mlx', 'vllm', 'lmstudio', 'openwebui'],
     runtimeSpec: {
       hfRepo: 'meta-models/Muse-Glimmer-1.5-30B',
       llamaCppExtraFlags: '--jinja',
@@ -1327,7 +1327,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
     ],
     tradeOffs: [
       'Trails specialized coders like Devstral Small 2 and Qwen3-Coder on agentic software engineering',
-      'Community license rather than permissive Apache-2.0 or MIT',
+      'No official Ollama library tag published yet; use llama.cpp, vLLM, or LM Studio',
     ],
     article: {
       overview: [
@@ -1340,7 +1340,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
         'Use Q4_K_M on 24 GB cards with modest temperature (0.7–0.9) and min-p sampling for expressive drafting.',
       ],
     },
-    tags: ['writing', 'chat', '24gb-sweet-spot', 'community-license', 'late-2026'],
+    tags: ['writing', 'chat', '24gb-sweet-spot', 'apache-2.0', 'late-2026'],
     relatedSlugs: ['qwen3-8-27b', 'qwen4-35b-a3b', 'gemma-4-12b'],
     popularity: 14,
     sourceCitations: [
@@ -1350,8 +1350,8 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
   },
   {
     slug: 'mistral-5-flash',
-    name: 'Mistral 5 Flash',
-    subtitle: 'Mistral AI’s fast late-2026 low-latency generalist built for responsive chat and tool calling',
+    name: 'Ministral 3 14B Instruct (Mistral 5 Flash)',
+    subtitle: 'Mistral AI’s verified Apache-2.0 14B fast low-latency generalist built for responsive chat and tool calling',
     publisher: 'Mistral AI',
     family: 'Mistral 5',
     releaseDate: '2026-10',
@@ -1367,9 +1367,9 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
     license: 'Apache-2.0',
     licenseCategory: 'permissive',
     commercialUse: 'Fully permitted for commercial self-hosting and modification under Apache-2.0.',
-    runtimes: ['ollama', 'llamacpp', 'mlx', 'vllm', 'lmstudio', 'sglang', 'openwebui'],
+    runtimes: ['llamacpp', 'mlx', 'vllm', 'lmstudio', 'sglang', 'openwebui'],
     runtimeSpec: {
-      hfRepo: 'mistralai/mistral-5-flash',
+      hfRepo: 'mistralai/Ministral-3-14B-Instruct-2512',
       vllmExtraFlags: '--enable-auto-tool-choice --tool-call-parser mistral',
       llamaCppExtraFlags: '--jinja',
     },
@@ -1424,7 +1424,7 @@ export const LLM_GENERAL_MODELS: ModelEntry[] = [
     featured: true,
     popularity: 10,
     sourceCitations: [
-      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/mistralai/mistral-5-flash' },
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512' },
       { label: 'LiveBench', metric: 'Instruction following & tools', url: 'https://livebench.ai/' },
     ],
   },

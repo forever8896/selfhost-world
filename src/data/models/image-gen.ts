@@ -507,7 +507,7 @@ export const IMAGE_GEN_MODELS: ModelEntry[] = [
   {
     slug: 'qwen-image-2-1',
     name: 'Qwen-Image 2.1',
-    subtitle: 'Alibaba Qwen’s Apache-2.0 multimodal image generation and typography powerhouse',
+    subtitle: 'Alibaba Qwen’s multimodal image generation and typography powerhouse',
     publisher: 'Alibaba Qwen',
     family: 'Qwen-Image',
     releaseDate: '2026-08',
@@ -519,9 +519,9 @@ export const IMAGE_GEN_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'Apache-2.0',
-    licenseCategory: 'permissive',
-    commercialUse: 'Fully permitted for commercial image generation and fine-tuning under Apache-2.0.',
+    license: 'Qwen Research License',
+    licenseCategory: 'non-commercial',
+    commercialUse: 'Restricted under the Qwen Research License (check Hugging Face model card before commercial use).',
     runtimes: ['comfyui'],
     runtimeSpec: {
       hfRepo: 'Qwen/Qwen-Image-2.1',
@@ -552,10 +552,10 @@ export const IMAGE_GEN_MODELS: ModelEntry[] = [
       },
     ],
     summary:
-      'Apache-2.0 16B flow-matching image model known for unusually accurate English and Chinese text rendering, layout fidelity, and commercial freedom.',
+      '16B flow-matching image model known for unusually accurate English and Chinese text rendering and layout fidelity (Qwen Research License).',
     goodFor: [
       'Posters, diagrams, UI mockups, and packaging with crisp readable typography',
-      'Commercial creative pipelines requiring Apache-2.0 weights',
+      'Multilingual text layout research and non-commercial creative workflows',
       'High-adherence prompt following on a 24 GB GPU at FP8',
     ],
     tradeOffs: [

@@ -347,7 +347,7 @@ export const EMBEDDING_MODELS: ModelEntry[] = [
   {
     slug: 'bge-reranker-v2-m3',
     name: 'BGE Reranker v2 M3',
-    subtitle: 'MIT-licensed 0.568B multilingual cross-encoder reranker that sharpens hybrid retrieval precision',
+    subtitle: 'Apache-2.0 0.568B multilingual cross-encoder reranker that sharpens hybrid retrieval precision',
     publisher: 'BAAI',
     family: 'BGE Reranker',
     releaseDate: '2024-03',
@@ -359,9 +359,9 @@ export const EMBEDDING_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'MIT',
+    license: 'Apache-2.0',
     licenseCategory: 'permissive',
-    commercialUse: 'Fully permitted for commercial RAG reranking and redistribution under MIT.',
+    commercialUse: 'Fully permitted for commercial RAG reranking and redistribution under Apache-2.0.',
     runtimes: ['vllm'],
     runtimeSpec: {
       hfRepo: 'BAAI/bge-reranker-v2-m3',
@@ -394,7 +394,7 @@ export const EMBEDDING_MODELS: ModelEntry[] = [
       },
     ],
     summary:
-      'Compact MIT-licensed multilingual cross-encoder that reranks top retrieval candidates, typically adding several nDCG points over first-stage hybrid search alone.',
+      'Compact Apache-2.0 multilingual cross-encoder that reranks top retrieval candidates, typically adding several nDCG points over first-stage hybrid search alone.',
     goodFor: [
       'Second-stage reranking of top 20–50 hybrid retrieval candidates in multilingual RAG',
       'English, Chinese, and 100+ language search where a single lightweight reranker is needed',

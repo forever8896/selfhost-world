@@ -81,6 +81,9 @@ function formatLikes(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
 }
 
+const MODERATION_RE = /uncensored|abliterat|nsfw|lewd|erotica|heretic|jailbreak/i;
+const MIN_LIKES = 50;
+
 function parseModels(data: unknown): PulseModel[] {
   if (!Array.isArray(data)) return [];
   const out: PulseModel[] = [];
@@ -88,13 +91,15 @@ function parseModels(data: unknown): PulseModel[] {
     if (!row || typeof row !== 'object') continue;
     const r = row as { id?: unknown; modelId?: unknown; downloads?: unknown; likes?: unknown; tags?: unknown };
     const id = typeof r.id === 'string' ? r.id : typeof r.modelId === 'string' ? r.modelId : null;
-    if (!id) continue;
+    if (!id || MODERATION_RE.test(id)) continue;
+    const likes = typeof r.likes === 'number' ? r.likes : 0;
+    if (likes < MIN_LIKES) continue;
     const tags = Array.isArray(r.tags) ? (r.tags as unknown[]) : [];
     const lic = tags.find((t) => typeof t === 'string' && t.startsWith('license:')) as string | undefined;
     out.push({
       id,
       downloads: typeof r.downloads === 'number' ? r.downloads : 0,
-      likes: typeof r.likes === 'number' ? r.likes : 0,
+      likes,
       license: lic ? lic.slice(8) : 'unspecified',
     });
     if (out.length === 4) break;
@@ -115,7 +120,7 @@ export function LiveHuggingFacePulse() {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 4500);
     const query = TABS.find((t) => t.id === tab)!.query;
-    const url = `https://huggingface.co/api/models?${query}&sort=trendingScore&direction=-1&limit=6`;
+    const url = `https://huggingface.co/api/models?${query}&sort=trendingScore&direction=-1&limit=20`;
     fetch(url, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data) => {
