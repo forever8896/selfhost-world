@@ -968,7 +968,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     {downloadedKey === 'script' ? <Check size={16} /> : <Download size={16} />}
                     {downloadedKey === 'script' ? 'Downloaded' : 'Download Installer'}
                   </button>
-                  <p>Then open <strong>{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong></p>
+                  <p>Next: <strong>{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong></p>
                 </>
               ) : (
                 <>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModelEntry } from '../../types/model';
 import type { GuideEntry } from '../../types/guide';
 import type { ModelPairingResult } from '../../types/hardware';
+import { ALL_MODELS } from '../../data/models';
 import { CURATED_STACKS } from '../../data/stacks';
 import { HARDWARE_PRESETS } from '../hardwarePresets';
 import {
@@ -101,17 +102,7 @@ function makePairing(bestStatus: ModelPairingResult['bestStatus']): ModelPairing
   };
 }
 
-const CANONICAL_SLUGS = new Set([
-  'qwen3-32b', 'qwen3-30b-a3b', 'qwen3-235b-a22b', 'qwen3-8b', 'llama-3-3-70b', 'llama-4-scout', 'gemma-3-27b', 'gemma-3-12b', 'mistral-small-3-1-24b', 'deepseek-v3-0324',
-  'qwen2-5-coder-32b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b', 'devstral-small-24b', 'codestral-22b', 'deepseek-coder-v2-lite', 'qwen3-coder-30b-a3b',
-  'deepseek-r1-671b', 'deepseek-r1-distill-qwen-32b', 'deepseek-r1-distill-qwen-14b', 'qwq-32b', 'phi-4-reasoning-plus', 'gpt-oss-20b',
-  'qwen3-4b', 'qwen3-1-7b', 'gemma-3-4b', 'llama-3-2-3b', 'smollm2-1-7b',
-  'qwen2-5-vl-72b', 'qwen2-5-vl-7b', 'pixtral-12b', 'internvl3-14b', 'llama-3-2-11b-vision',
-  'flux-1-dev', 'flux-1-schnell', 'flux-1-kontext-dev', 'sdxl-1-0', 'sd-3-5-large', 'hidream-i1-full',
-  'whisper-large-v3-turbo', 'whisper-large-v3', 'kokoro-82m', 'chatterbox-tts', 'orpheus-3b-tts', 'ace-step-3-5b',
-  'wan-2-1-14b', 'wan-2-1-1-3b', 'hunyuan-video-13b', 'ltx-video-2b',
-  'bge-m3', 'nomic-embed-text-v1-5', 'qwen3-embedding-8b', 'qwen3-embedding-0-6b', 'bge-reranker-v2-m3',
-]);
+const CANONICAL_SLUGS = new Set(ALL_MODELS.map((m) => m.slug));
 
 describe('searchModels', () => {
   const models: ModelEntry[] = [

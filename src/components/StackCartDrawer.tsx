@@ -614,10 +614,10 @@ export function StackCartDrawer() {
             <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--forest)]/30 bg-[color-mix(in_srgb,var(--forest)_8%,transparent)] px-3 py-2 text-xs text-[var(--text-secondary)]">
               <span className="inline-flex shrink-0 items-center gap-1.5">
                 <ExternalLink size={12} className="shrink-0 text-[var(--forest)]" aria-hidden="true" />
-                <span>Then open:</span>
+                <span>Next:</span>
               </span>
               <strong className="truncate rounded-md border border-[var(--forest)]/35 bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--forest)]">
-                {bundle.openTarget}
+                {bundle.openTarget}{cartInterface === 'custom-web-ui' ? '/local-ai.html' : ''}
               </strong>
             </div>
           </section>
