@@ -419,7 +419,7 @@ export function LiveWorkspacePreview({
     <section className="atlas-preview-workspace mt-5 min-w-0 max-w-full border-t border-[var(--border-strong)] pt-5" aria-labelledby="atlas-live-preview-title">
       <div className="mb-3 flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <p className="m-0 mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--signal)]">03 · Live interactive preview</p>
+          <p className="m-0 mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--signal)]">Simulated Preview</p>
           <h3 id="atlas-live-preview-title" className="m-0">Your result, before you install</h3>
         </div>
         <a href="#/interface" className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-semibold text-[var(--signal)] hover:underline hover:underline-offset-4">
@@ -427,7 +427,7 @@ export function LiveWorkspacePreview({
         </a>
       </div>
       <p className="m-0 mb-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-        See what you will actually get: the real result, in your interface, from the models in your stack.
+        Simulated preview — paced to your hardware estimate.
       </p>
 
       <div className={`min-w-0 max-w-full overflow-hidden rounded-xl border shadow-sm ${isDarkWorkspace ? 'border-[#383631] bg-[#111110]' : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'}`}>

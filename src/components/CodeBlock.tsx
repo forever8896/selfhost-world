@@ -29,6 +29,8 @@ export function CodeBlock({ code, label, language, compact = false }: CodeBlockP
       ) : null}
       <div className="relative flex items-start justify-between gap-2">
         <pre
+          tabIndex={0}
+          aria-label={label ? `${label} code` : language ? `${language} code` : 'Code block'}
           className={`thin-scrollbar min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] leading-relaxed text-[var(--text-primary)] ${
             compact ? 'px-3 py-2' : 'px-3.5 py-3'
           }`}

@@ -511,7 +511,7 @@ function CompassRose() {
 }
 
 const PRESETS: Record<string, { title: string; caption: string; Icon: typeof MessageSquare }> = {
-  'everyday-complete': { title: 'Everyday AI', caption: 'Chat · Voice · Docs', Icon: MessagesSquare },
+  'everyday-complete': { title: 'Everyday AI', caption: 'Chat · Vision', Icon: MessagesSquare },
   'coding-studio': { title: 'Coding Studio', caption: 'Code · Debug · Repo', Icon: Code2 },
   'private-research': { title: 'Private Research', caption: 'PDFs · Notes · Citations', Icon: BookOpen },
   'creator-multimodal': { title: 'Creative Studio', caption: 'Images · Audio · Voice', Icon: ImageIcon },
@@ -531,7 +531,6 @@ function Contours() {
 export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageProps) {
   const {
     hardware,
-    setHardware,
     prefs,
     pairingMap,
     cartModelSlugs,
@@ -552,6 +551,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
   });
 
   const [launchTab, setLaunchTab] = useState<LaunchTabId>('setup');
+  const [previewOs, setPreviewOs] = useState<HostOS>(hardware.os);
   const [searchQuery, setSearchQuery] = useState(initialTag);
   const [downloadedKey, setDownloadedKey] = useState<'script' | 'html' | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
@@ -576,6 +576,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     }
   }, [initialModality]);
 
+  useEffect(() => setPreviewOs(hardware.os), [hardware.os]);
+
   // 5 hardware-matched Recommended Local Stacks
   const recommendedStacks = useMemo(
     () => getRecommendedStacksForHardware(hardware, ALL_MODELS, prefs),
@@ -593,10 +595,10 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   const cartSlugSet = useMemo(() => new Set(cartModelSlugs), [cartModelSlugs]);
 
-  // Live generated 1-command launch bundle + custom Web UI starter
+  // OS tabs only preview commands; they never mutate the saved hardware profile.
   const stackBundle = useMemo(
-    () => generateStackBundle(cartModels, cartInterface, hardware, prefs),
-    [cartModels, cartInterface, hardware, prefs]
+    () => generateStackBundle(cartModels, cartInterface, { ...hardware, os: previewOs }, prefs),
+    [cartModels, cartInterface, hardware, previewOs, prefs]
   );
 
   // Top 4 best-fitting models in the selected catalog category
@@ -648,7 +650,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     return counts;
   }, [cartModels]);
 
-  // Live instant Atlas search across all 54 models
+  // Live instant Atlas search across all models
   const trimmedSearch = searchQuery.trim();
   const searchResults = useMemo(() => {
     if (!trimmedSearch) return [];
@@ -657,23 +659,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   const activeCategoryMeta =
     CATALOG_CATEGORIES.find((c) => c.id === activeCategory) ?? CATALOG_CATEGORIES[0];
-
-  const previewRef = useRef<HTMLDialogElement>(null);
-  const [appName, setAppName] = useState('My Local AI');
-  const [appColor, setAppColor] = useState('#1B5E4B');
-  const starterHtml = useMemo(() => {
-    const title = (appName.trim() || 'My Local AI')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
-    return stackBundle.customUiStarterHtml
-      .replaceAll('My Local AI', () => title)
-      .replace('</style>', `body { background:#f5f3ee; color:#141311; overflow-wrap:anywhere; }
-    h1 { font-size:1.55rem; }
-    input { min-width:0; }
-    button, .user { background:${appColor}; }
-    </style>`);
-  }, [stackBundle.customUiStarterHtml, appName, appColor]);
 
   const handleDownloadInstaller = () => {
     triggerTextDownload(
@@ -689,7 +674,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
   const handleDownloadStarterHtml = () => {
     triggerTextDownload(
       'local-ai.html',
-      starterHtml,
+      stackBundle.customUiStarterHtml,
       'text/html;charset=utf-8'
     );
     setDownloadedKey('html');
@@ -946,11 +931,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 );
               })}
             </fieldset>
-            <a href="#/interface" className="atlas-builder" onClick={event => {
-              // This worktree doesn't register the standalone builder route yet.
-              event.preventDefault();
-              previewRef.current?.showModal();
-            }}>
+            <a href="#/interface" className="atlas-builder">
               Build &amp; Preview Your Interface <ArrowRight size={16} />
             </a>
             <LiveWorkspacePreview models={cartModels} interfaceId={cartInterface} hardware={hardware} pairingMap={pairingMap} />
@@ -969,8 +950,8 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   <button
                     key={opt.id}
                     type="button"
-                    aria-pressed={hardware.os === opt.id}
-                    onClick={() => setHardware({ ...hardware, os: opt.id })}
+                    aria-pressed={previewOs === opt.id}
+                    onClick={() => setPreviewOs(opt.id)}
                   >
                     {opt.label}
                   </button>
@@ -979,10 +960,10 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               {launchTab === 'setup' ? (
                 <>
                   <div className="atlas-copy">
-                    {hardware.os === 'windows' ? 'PowerShell' : 'Shell'}
+                    {previewOs === 'windows' ? 'PowerShell' : 'Shell'}
                     <CopyButton text={stackBundle.oneLineCommand} label="Copy" size="xs" />
                   </div>
-                  <code><span aria-hidden="true">{hardware.os === 'windows' ? 'PS> ' : '$ '}</span>{renderHighlightedCommand(stackBundle.oneLineCommand)}</code>
+                  <code tabIndex={0} aria-label="Setup command"><span aria-hidden="true">{previewOs === 'windows' ? 'PS> ' : '$ '}</span>{renderHighlightedCommand(stackBundle.oneLineCommand)}</code>
                   <button type="button" onClick={handleDownloadInstaller}>
                     {downloadedKey === 'script' ? <Check size={16} /> : <Download size={16} />}
                     {downloadedKey === 'script' ? 'Downloaded' : 'Download Installer'}
@@ -995,7 +976,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     Local API
                     <CopyButton text={stackBundle.apiSnippet} label="Copy" size="xs" />
                   </div>
-                  <code>{renderHighlightedCommand(stackBundle.apiSnippet)}</code>
+                  <code tabIndex={0} aria-label="Local API command">{renderHighlightedCommand(stackBundle.apiSnippet)}</code>
                   <button type="button" onClick={handleDownloadStarterHtml}>
                     {downloadedKey === 'html' ? <Check size={16} /> : <Download size={16} />}
                     {downloadedKey === 'html' ? 'Downloaded' : 'Download'} local-ai.html
@@ -1009,20 +990,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
       </section>
 
       <LiveHuggingFacePulse />
-
-      <dialog ref={previewRef} className="atlas-preview" aria-labelledby="preview-title">
-        <div className="atlas-heading">
-          <h2 id="preview-title">Build your interface</h2>
-          <button type="button" aria-label="Close preview" onClick={() => previewRef.current?.close()}><X size={20} /></button>
-        </div>
-        <label>App name <input maxLength={54} value={appName} onChange={event => setAppName(event.target.value)} /></label>
-        <label>Button color <input type="color" value={appColor} onChange={event => setAppColor(event.target.value)} /></label>
-        <iframe title="Local chat design preview" sandbox="" srcDoc={starterHtml.split('<script>')[0]} inert />
-        <p>Design preview only. To chat, open the downloaded file with Ollama running locally.</p>
-        <button type="button" onClick={handleDownloadStarterHtml}>
-          <Download size={15} /> {downloadedKey === 'html' ? 'Downloaded' : 'Download'} local-ai.html
-        </button>
-      </dialog>
     </div>
   );
 }

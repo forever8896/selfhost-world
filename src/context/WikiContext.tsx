@@ -113,7 +113,7 @@ function loadInitialTheme(): ThemeMode {
   } catch {
     // Ignore
   }
-  return 'light';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function loadInitialCompare(): string[] {
@@ -159,6 +159,9 @@ interface WikiContextValue {
   hardwareConfirmed: boolean;
   confirmHardware: (hw: HardwareProfile) => void;
   resetHardwareConfirmation: () => void;
+  sharedHardwareHint: HardwareProfile | null;
+  applySharedHardwareHint: () => void;
+  dismissSharedHardwareHint: () => void;
   prefs: PairingPreferences;
   setPrefs: (prefs: PairingPreferences) => void;
   updatePrefs: (patch: Partial<PairingPreferences>) => void;
@@ -200,6 +203,7 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   const [hardwareConfirmed, setHardwareConfirmedState] = useState<boolean>(
     loadInitialHardwareConfirmed
   );
+  const [sharedHardwareHint, setSharedHardwareHint] = useState<HardwareProfile | null>(null);
   const [prefs, setPrefsState] = useState<PairingPreferences>(loadInitialPrefs);
   const [theme, setThemeState] = useState<ThemeMode>(loadInitialTheme);
   const [compareSlugs, setCompareSlugs] = useState<string[]>(loadInitialCompare);
@@ -224,7 +228,6 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   );
   const cartDrawerOpenRef = useRef(false);
   const sharedStackRef = useRef(false);
-  const sharedHardwareRef = useRef(false);
 
   const showToast = useCallback(
     (message: string, action?: { label: string; onClick: () => void }) => {
@@ -272,6 +275,16 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     writeJson(STORAGE_KEYS.hardware, hw);
     setHardwareConfirmedState(true);
     writeJson(STORAGE_KEYS.hardwareConfirmed, true);
+  }, []);
+
+  const applySharedHardwareHint = useCallback(() => {
+    if (!sharedHardwareHint) return;
+    setHardware(sharedHardwareHint);
+    setSharedHardwareHint(null);
+  }, [sharedHardwareHint, setHardware]);
+
+  const dismissSharedHardwareHint = useCallback(() => {
+    setSharedHardwareHint(null);
   }, []);
 
   const setPrefs = useCallback((next: PairingPreferences) => {
@@ -448,7 +461,6 @@ export function WikiProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setDetectionResult(result);
         writeJson(STORAGE_KEYS.detection, result);
-        if (sharedHardwareRef.current) return;
         if (!hasUserSavedCartRef.current && !sharedStackRef.current) {
           const top = getRecommendedStacksForHardware(result.profile, ALL_MODELS, loadInitialPrefs())[0];
           if (top) {
@@ -489,16 +501,13 @@ export function WikiProvider({ children }: { children: ReactNode }) {
     cartSlugsRef.current = cartModelSlugs;
   }, [cartModelSlugs]);
 
-  // Hydrate shared stack / hardware / compare links on mount and hashchange
+  // Hydrate shared state once, then remove share params so navigation cannot reapply them.
   useEffect(() => {
     const hydrate = () => {
       const shared = parseShareParams(window.location.hash);
       if (shared.hardwareId) {
         const preset = getPresetById(shared.hardwareId);
-        if (preset) {
-          sharedHardwareRef.current = true;
-          setHardware(preset);
-        }
+        if (preset) setSharedHardwareHint(preset);
       }
       if (shared.stackSlugs && shared.stackSlugs.length > 0) {
         sharedStackRef.current = true;
@@ -510,11 +519,15 @@ export function WikiProvider({ children }: { children: ReactNode }) {
         setCompareSlugs(shared.compareSlugs);
         writeJson(STORAGE_KEYS.compare, shared.compareSlugs);
       }
+      if (shared.hardwareId || shared.stackSlugs?.length || shared.compareSlugs?.length) {
+        const cleanRoute = window.location.hash.startsWith('#/compare') ? '#/compare' : '#/';
+        window.history.replaceState(null, '', cleanRoute);
+      }
     };
     hydrate();
     window.addEventListener('hashchange', hydrate);
     return () => window.removeEventListener('hashchange', hydrate);
-  }, [setHardware, loadStackIntoCart, showToast]);
+  }, [loadStackIntoCart, showToast]);
 
   // Pre-compute pairing results for every model whenever hardware or prefs change
   const pairingMap = useMemo(() => {
@@ -565,6 +578,9 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       hardwareConfirmed,
       confirmHardware,
       resetHardwareConfirmation,
+      sharedHardwareHint,
+      applySharedHardwareHint,
+      dismissSharedHardwareHint,
       prefs,
       setPrefs,
       updatePrefs,
@@ -604,6 +620,9 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       hardwareConfirmed,
       confirmHardware,
       resetHardwareConfirmation,
+      sharedHardwareHint,
+      applySharedHardwareHint,
+      dismissSharedHardwareHint,
       prefs,
       setPrefs,
       updatePrefs,
