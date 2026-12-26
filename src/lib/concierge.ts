@@ -120,6 +120,22 @@ type IntentId =
   | 'chat'
   | 'beginner';
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const keywordRegexCache = new Map<string, RegExp>();
+
+/** Word-boundary keyword match: "want" never matches "wan", "video" never matches "ide". */
+function hasKeyword(lower: string, kw: string): boolean {
+  let rx = keywordRegexCache.get(kw);
+  if (!rx) {
+    rx = new RegExp('(?<![a-z0-9])' + escapeRegex(kw) + '(?![a-z0-9])', 'i');
+    keywordRegexCache.set(kw, rx);
+  }
+  return rx.test(lower);
+}
+
 interface IntentRule {
   id: IntentId;
   keywords: string[];
@@ -159,10 +175,10 @@ const INTENT_RULES: IntentRule[] = [
   },
   {
     id: 'tts',
-    keywords: ['tts', 'text to speech', 'text-to-speech', 'audiobook', 'audiobooks', 'read aloud', 'narration', 'voiceover', 'voice over', 'epub', 'kokoro', 'chatterbox', 'orpheus', 'speech', 'aloud'],
-    strongKeywords: ['elevenlabs', 'eleven labs', 'speechify', 'kokoro', 'audiobook', 'audiobooks', 'read aloud', 'tts', 'text to speech', 'text-to-speech'],
+    keywords: ['tts', 'text to speech', 'text-to-speech', 'audiobook', 'audiobooks', 'read aloud', 'narration', 'voiceover', 'voice over', 'epub', 'kokoro', 'chatterbox', 'orpheus', 'speech', 'aloud', 'clone', 'cloning', 'voice clone', 'voice cloning', 'my voice', 'custom voice'],
+    strongKeywords: ['elevenlabs', 'eleven labs', 'speechify', 'kokoro', 'audiobook', 'audiobooks', 'read aloud', 'tts', 'text to speech', 'text-to-speech', 'clone my voice', 'voice clone', 'voice cloning'],
     preferredPlaybookSlugs: ['natural-local-audiobooks'],
-    preferredModelSlugs: ['kokoro-82m', 'chatterbox-tts', 'orpheus-3b-tts'],
+    preferredModelSlugs: ['kokoro-82m', 'orpheus-3b-tts'],
     preferredGuideSlugs: ['choosing-a-runtime'],
     followUps: [
       'Transcribe meetings offline',
@@ -185,8 +201,8 @@ const INTENT_RULES: IntentRule[] = [
   },
   {
     id: 'coding',
-    keywords: ['code', 'coding', 'programming', 'developer', 'python', 'typescript', 'javascript', 'rust', 'vs code', 'vscode', 'ide', 'autocomplete', 'refactor', 'debug', 'devstral', 'codestral', 'agentic'],
-    strongKeywords: ['cursor', 'copilot', 'github copilot', 'code', 'coding', 'devstral', 'codestral', 'autocomplete', 'vscode'],
+    keywords: ['code', 'coding', 'programming', 'developer', 'python', 'typescript', 'javascript', 'rust', 'vs code', 'vscode', 'ide', 'autocomplete', 'refactor', 'debug', 'devstral', 'codestral', 'agentic', 'discord bot', 'telegram bot', 'slack bot', 'bot', 'web scraper', 'scraper', 'script', 'scripts', 'app', 'backend', 'frontend', 'api', 'website', 'git'],
+    strongKeywords: ['discord bot', 'telegram bot', 'slack bot', 'web scraper', 'git clone', 'cursor', 'copilot', 'github copilot', 'code', 'coding', 'devstral', 'codestral', 'autocomplete', 'vscode'],
     preferredPlaybookSlugs: ['offline-coding-copilot', 'private-everyday-chatgpt'],
     preferredModelSlugs: ['qwen2-5-coder-32b', 'qwen3-coder-30b-a3b', 'devstral-small-24b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b', 'deepseek-coder-v2-lite'],
     preferredGuideSlugs: ['local-coding-agents', 'choosing-a-runtime'],
@@ -198,8 +214,8 @@ const INTENT_RULES: IntentRule[] = [
   },
   {
     id: 'vision',
-    keywords: ['screenshot', 'screenshots', 'receipt', 'receipts', 'ocr', 'photo', 'photos', 'chart', 'charts', 'diagram', 'diagrams', 'scan', 'invoice', 'invoices', 'vision', 'describe image', 'read image'],
-    strongKeywords: ['ocr', 'screenshot', 'screenshots', 'receipt', 'receipts', 'invoice', 'invoices', 'vision'],
+    keywords: ['screenshot', 'screenshots', 'receipt', 'receipts', 'ocr', 'photo', 'photos', 'picture', 'pictures', 'chart', 'charts', 'diagram', 'diagrams', 'scan', 'scanned', 'invoice', 'invoices', 'vision', 'describe image', 'read image', 'handwritten', 'handwriting', 'manga', 'comic', 'comics'],
+    strongKeywords: ['ocr', 'screenshot', 'screenshots', 'receipt', 'receipts', 'invoice', 'invoices', 'vision', 'handwritten', 'handwriting', 'manga'],
     preferredPlaybookSlugs: ['scan-screenshots-and-receipts', 'private-pdf-chat'],
     preferredModelSlugs: ['qwen2-5-vl-72b', 'internvl3-14b', 'pixtral-12b', 'llama-3-2-11b-vision', 'qwen2-5-vl-7b', 'gemma-3-4b'],
     preferredGuideSlugs: ['choosing-a-runtime', 'local-rag-and-privacy'],
@@ -211,7 +227,7 @@ const INTENT_RULES: IntentRule[] = [
   },
   {
     id: 'image-gen',
-    keywords: ['generate image', 'make image', 'create image', 'image gen', 'text to image', 'art', 'draw', 'thumbnail', 'thumbnails', 'logo', 'poster', 'photorealistic', 'picture', 'pictures', 'flux', 'sdxl'],
+    keywords: ['generate image', 'make image', 'create image', 'image gen', 'text to image', 'art', 'draw', 'thumbnail', 'thumbnails', 'logo', 'poster', 'photorealistic', 'make a picture', 'generate a picture', 'create a picture', 'flux', 'sdxl'],
     strongKeywords: ['midjourney', 'flux', 'stable diffusion', 'sdxl', 'generate image', 'make image', 'text to image', 'dall-e', 'dalle'],
     preferredPlaybookSlugs: ['unlimited-local-images'],
     preferredModelSlugs: ['flux-1-dev', 'flux-1-kontext-dev', 'flux-1-schnell', 'sd-3-5-large', 'sdxl-1-0'],
@@ -224,7 +240,7 @@ const INTENT_RULES: IntentRule[] = [
   },
   {
     id: 'video',
-    keywords: ['video', 'videos', 'animate', 'animation', 'clip', 'clips', 'movie', 'text to video', 'image to video', 'wan', 'hunyuan', 'ltx'],
+    keywords: ['video', 'videos', 'animate', 'animation', 'animated', 'clip', 'clips', 'movie', 'text to video', 'image to video', 'wan', 'hunyuan', 'ltx'],
     strongKeywords: ['sora', 'runway', 'kling', 'video', 'text to video', 'image to video', 'hunyuan', 'wan 2.1'],
     preferredPlaybookSlugs: ['unlimited-local-images'],
     preferredModelSlugs: ['wan-2-1-14b', 'hunyuan-video-13b', 'wan-2-1-1-3b', 'ltx-video-2b'],
@@ -284,10 +300,18 @@ const HARDWARE_PATTERNS: Array<{ presetId: string; patterns: RegExp[] }> = [
   { presetId: 'amd-strix-halo-128gb', patterns: [/\bstrix\s*halo\b/i, /\bryzen\s*ai\s*max\b/i] },
   { presetId: 'amd-rx-7900-xtx-24gb', patterns: [/\b7900\s*xtx\b/i, /\brocm\b/i, /\bamd\s*(gpu|card|rx)\b/i] },
   { presetId: 'cpu-workstation-64gb', patterns: [/\b64\s*gb\s*(cpu|ddr5|ram\s*only)\b/i, /\bcpu\s*server\b/i] },
-  { presetId: 'cpu-laptop-16gb', patterns: [/\bno\s*gpu\b/i, /\bwithout\s*(a\s*)?gpu\b/i, /\bcpu[\s-]*only\b/i, /\bold\s*laptop\b/i, /\bregular\s*laptop\b/i, /\bcheap\s*laptop\b/i, /\bintegrated\s*graphics\b/i, /\b8\s*gb\s*laptop\b/i] },
+  { presetId: 'cpu-laptop-16gb', patterns: [/\bno\s*gpu\b/i, /\bwithout\s*(a\s*)?gpu\b/i, /\bcpu[\s-]*only\b/i, /\bintegrated\s*graphics\b/i, /\b8\s*gb\s*laptop\b/i] },
 ];
 
+/**
+ * Only an EXPLICIT chip / GPU / RAM spec may override the user's confirmed hardware.
+ * Generic words like "laptop", "old laptop" or a bare "MacBook" never do.
+ */
+const EXPLICIT_HARDWARE_SPEC =
+  /\b(m[1-5](\s*(pro|max|ultra))?|rtx|gtx|rx\s*\d{3,4}|radeon|arc|strix|ryzen\s*ai|rocm|h100|a100|[2-5][05-9]\d0|\d{1,3}\s*gb|cpu[\s-]*only|no\s*gpu|without\s*(a\s*)?gpu|integrated\s*graphics)\b/i;
+
 function extractHardwareFromQuery(query: string): HardwareProfile | undefined {
+  if (!EXPLICIT_HARDWARE_SPEC.test(query)) return undefined;
   for (const rule of HARDWARE_PATTERNS) {
     if (rule.patterns.some((rx) => rx.test(query))) {
       return getPresetById(rule.presetId);
@@ -304,10 +328,10 @@ function detectIntent(query: string): { rule: IntentRule; score: number } {
   for (const rule of INTENT_RULES) {
     let score = 0;
     for (const strong of rule.strongKeywords) {
-      if (lower.includes(strong)) score += 6;
+      if (hasKeyword(lower, strong)) score += 6;
     }
     for (const kw of rule.keywords) {
-      if (lower.includes(kw)) score += 2;
+      if (hasKeyword(lower, kw)) score += 2;
     }
     if (score > bestScore) {
       bestScore = score;
@@ -375,13 +399,17 @@ function selectModels(
 ): Array<{ model: ModelEntry; pairing: ModelPairingResult }> {
   const candidates: ModelEntry[] = [];
   const seen = new Set<string>();
+  const cloneWanted = rule.id === 'tts' && CLONE_RX.test(query);
   const add = (m?: ModelEntry) => {
-    if (!m || seen.has(m.slug)) return;
+    // Retired models are never recommended; Kokoro cannot clone voices.
+    if (!m || seen.has(m.slug) || Boolean(m.deprecatedNote)) return;
+    if (cloneWanted && m.slug === 'kokoro-82m') return;
     seen.add(m.slug);
     candidates.push(m);
   };
 
-  for (const slug of rule.preferredModelSlugs) {
+  const preferredSlugs = cloneWanted ? cloneCandidates() : rule.preferredModelSlugs;
+  for (const slug of preferredSlugs) {
     add(getModelBySlug(slug));
   }
 
@@ -389,6 +417,20 @@ function selectModels(
   if (query.trim().length > 0) {
     for (const m of searchModels(ALL_MODELS, query).slice(0, 3)) {
       add(m);
+    }
+  }
+
+  // Modality-locked intents never drift to a different kind of model through search hits.
+  const lockedModality: Partial<Record<IntentId, ModelEntry['modality']>> = {
+    video: 'video',
+    vision: 'vision',
+    'image-gen': 'image',
+    tts: 'audio',
+  };
+  const locked = lockedModality[rule.id];
+  if (locked && candidates.some((m) => m.modality === locked)) {
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      if (candidates[i].modality !== locked) candidates.splice(i, 1);
     }
   }
 
@@ -405,7 +447,7 @@ function selectModels(
     return 0;
   };
 
-  const preferredOrder = new Map(rule.preferredModelSlugs.map((slug, idx) => [slug, idx]));
+  const preferredOrder = new Map(preferredSlugs.map((slug, idx) => [slug, idx]));
   evaluated.sort((a, b) => {
     const aGreat = rankStatus(a.pairing.bestStatus) >= 2 ? 1 : 0;
     const bGreat = rankStatus(b.pairing.bestStatus) >= 2 ? 1 : 0;
@@ -539,7 +581,7 @@ export function routeUserQuery(
   const intentGoals = hasStrongIntent
     ? INTENT_TO_GOALS[effectiveRule.id]
     : STARTER_GOALS;
-  const stack = buildStack(intentGoals, evalHardware, prefs);
+  const stack = buildStack(intentGoals, evalHardware, prefs, hasStrongIntent ? detectStackHints(trimmed) : {});
   const stackModelSlugs = [...stack.slugs];
   // Vision / image / video intents: make sure the routed top pick rides along in the stack
   if (
@@ -610,6 +652,11 @@ const CHAT_CANDIDATES_CPU = ['llama-3-2-3b', 'gemma-3-4b', 'qwen3-1-7b'];
 const CODING_CANDIDATES_GPU = ['qwen3-coder-30b-a3b', 'qwen2-5-coder-32b', 'devstral-small-24b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b'];
 const CODING_CANDIDATES_CPU = ['qwen2-5-coder-7b', 'deepseek-coder-v2-lite'];
 const CREATIVE_CANDIDATES = ['flux-1-dev', 'flux-1-schnell', 'sdxl-1-0'];
+const VIDEO_CANDIDATES = ['wan-2-1-14b', 'hunyuan-video-13b', 'wan-2-1-1-3b', 'ltx-video-2b'];
+/** Clone-capable TTS only: never kokoro-82m (no cloning) or the retired chatterbox-tts. */
+const CLONE_CANDIDATES = ['qwen3-tts-1-7b', 'orpheus-3b-tts', 'f5-tts'];
+const VISION_CANDIDATES = ['internvl3-14b', 'qwen2-5-vl-7b', 'gemma-3-4b'];
+const CLONE_RX = /(?<![a-z0-9])(clone|cloning|cloned|my voice|custom voice)(?![a-z0-9])/i;
 const TRANSCRIBE_SLUG = 'whisper-large-v3-turbo';
 const VOICE_SLUG = 'kokoro-82m';
 const EMBED_SLUG = 'nomic-embed-text-v1-5';
@@ -621,6 +668,42 @@ const INTERFACE_TEXT_HINTS: Array<{ id: Exclude<HybridInterfacePref, 'auto'>; rx
   { id: 'open-webui', rx: /\bopen\s*web\s*ui\b/i },
   { id: 'opencode', rx: /\bopencode\b|\bopen\s+code\b|\bcline\b|\baider\b/i },
 ];
+
+/** Modality hints from free text that refine which models fill a coarse goal slot. */
+interface StackHints {
+  video?: boolean;
+  image?: boolean;
+  clone?: boolean;
+  /** OCR / receipts / screenshots → a vision model instead of a text-only chat model. */
+  vision?: boolean;
+  /** Vision requested without any PDF / document-chat request. */
+  visionOnly?: boolean;
+}
+
+function scoreRule(lower: string, id: IntentId): number {
+  const rule = INTENT_RULES.find((r) => r.id === id);
+  if (!rule) return 0;
+  let score = 0;
+  for (const strong of rule.strongKeywords) if (hasKeyword(lower, strong)) score += 6;
+  for (const kw of rule.keywords) if (hasKeyword(lower, kw)) score += 2;
+  return score;
+}
+
+function detectStackHints(text: string): StackHints {
+  const lower = text.toLowerCase();
+  if (!lower.trim()) return {};
+  const video = scoreRule(lower, 'video') >= 2;
+  const image = scoreRule(lower, 'image-gen') >= 2;
+  const vision = scoreRule(lower, 'vision') >= 2;
+  const pdf = scoreRule(lower, 'rag-pdf') >= 2;
+  return {
+    video,
+    image,
+    clone: CLONE_RX.test(lower),
+    vision,
+    visionOnly: vision && !pdf,
+  };
+}
 
 interface FittedPick {
   model: ModelEntry;
@@ -641,7 +724,7 @@ function pickBestFit(
   const evaluated: FittedPick[] = [];
   for (const slug of candidates) {
     const model = getModelBySlug(slug);
-    if (!model) continue;
+    if (!model || Boolean(model.deprecatedNote)) continue;
     evaluated.push({ model, pairing: evaluateModelPairing(model, hardware, prefs) });
   }
   if (evaluated.length === 0) return undefined;
@@ -652,11 +735,24 @@ function pickBestFit(
   );
 }
 
+/** Preferred clone-capable TTS, then any other non-retired catalog model tagged voice-cloning. */
+function cloneCandidates(): string[] {
+  const tagged = ALL_MODELS.filter(
+    (m) => m.modality === 'audio' && m.tags.includes('voice-cloning') && !m.deprecatedNote
+  ).map((m) => m.slug);
+  return Array.from(new Set([...CLONE_CANDIDATES, ...tagged])).filter((slug) => slug !== 'kokoro-82m');
+}
+
 function pickFixed(slug: string, hardware: HardwareProfile, prefs: PairingPreferences): FittedPick | undefined {
   return pickBestFit([slug], hardware, prefs);
 }
 
-function buildStack(goals: HybridGoalId[], hardware: HardwareProfile, prefs: PairingPreferences): BuiltStack {
+function buildStack(
+  goals: HybridGoalId[],
+  hardware: HardwareProfile,
+  prefs: PairingPreferences,
+  hints: StackHints = {}
+): BuiltStack {
   const isCpu = hardware.backend === 'cpu';
   const picks: BuiltStack['picks'] = [];
   const roles: StackModelRole[] = [];
@@ -692,14 +788,24 @@ function buildStack(goals: HybridGoalId[], hardware: HardwareProfile, prefs: Pai
         push('transcribe', pickFixed(TRANSCRIBE_SLUG, hardware, prefs));
         break;
       case 'voice':
-        push('voice', pickFixed(VOICE_SLUG, hardware, prefs));
+        push('voice', hints.clone ? pickBestFit(cloneCandidates(), hardware, prefs) : pickFixed(VOICE_SLUG, hardware, prefs), hints.clone ? 'Voice cloning' : undefined);
         break;
       case 'documents':
-        push('documents', chatPick(), 'PDFs');
-        push('documents', pickFixed(EMBED_SLUG, hardware, prefs), 'PDF index');
+        if (hints.vision) {
+          push('documents', pickBestFit(VISION_CANDIDATES, hardware, prefs), 'Vision / OCR');
+        }
+        if (!hints.visionOnly) {
+          push('documents', chatPick(), 'PDFs');
+          push('documents', pickFixed(EMBED_SLUG, hardware, prefs), 'PDF index');
+        }
         break;
       case 'creative':
-        push('creative', pickBestFit(CREATIVE_CANDIDATES, hardware, prefs));
+        if (hints.video) {
+          push('creative', pickBestFit(VIDEO_CANDIDATES, hardware, prefs), 'Video');
+        }
+        if (!hints.video || hints.image) {
+          push('creative', pickBestFit(CREATIVE_CANDIDATES, hardware, prefs));
+        }
         break;
     }
   }
@@ -710,6 +816,12 @@ function buildStack(goals: HybridGoalId[], hardware: HardwareProfile, prefs: Pai
 function resolveInterface(goals: HybridGoalId[], pref: HybridInterfacePref): InterfaceChoiceId {
   if (pref !== 'auto') return pref;
   if (goals.includes('documents')) return 'anythingllm';
+  // Stacks with zero chat/coding models must never land in LM Studio (it is an LLM chat app).
+  const nonLlmOnly =
+    goals.length > 0 && goals.every((g) => g === 'transcribe' || g === 'voice' || g === 'creative');
+  if (nonLlmOnly) {
+    return goals.every((g) => g === 'transcribe') ? 'anythingllm' : 'open-webui';
+  }
   if (goals.length === 1 && goals[0] === 'coding') return 'opencode';
   return 'lm-studio';
 }
@@ -831,8 +943,8 @@ function detectGoalsFromText(text: string): HybridGoalId[] {
   for (const rule of INTENT_RULES) {
     if (rule.id === 'beginner') continue;
     let score = 0;
-    for (const strong of rule.strongKeywords) if (lower.includes(strong)) score += 6;
-    for (const kw of rule.keywords) if (lower.includes(kw)) score += 2;
+    for (const strong of rule.strongKeywords) if (hasKeyword(lower, strong)) score += 6;
+    for (const kw of rule.keywords) if (hasKeyword(lower, kw)) score += 2;
     if (score >= 6) INTENT_TO_GOALS[rule.id].forEach((g) => goals.add(g));
     if (score > 0 && (!best || score > best.score)) best = { rule, score };
   }
@@ -935,7 +1047,11 @@ export function routeHybridIntent(input: HybridIntentInput): ConciergeRecommenda
   const textInterface = selectedInterface === 'auto' && text ? detectInterfaceFromText(text) : undefined;
   const recommendedInterfaceId = resolveInterface(goals, textInterface ?? selectedInterface);
 
-  const stack = buildStack(goals, evalHardware, prefs);
+  const textHints = detectStackHints(text);
+  const stack = buildStack(goals, evalHardware, prefs, {
+    ...textHints,
+    visionOnly: textHints.visionOnly && !selectedGoals.includes('documents'),
+  });
 
   const playbooks = Array.from(new Set(goals.map((g) => GOAL_PLAYBOOKS[g])))
     .map((slug) => PLAYBOOKS.find((p) => p.slug === slug))

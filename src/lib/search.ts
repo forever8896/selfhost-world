@@ -403,6 +403,9 @@ export function searchModelsScored(
   }
 
   results.sort((a, b) => {
+    // Retired models always rank below active ones, whatever their keyword score.
+    const retiredDiff = Number(Boolean(a.item.deprecatedNote)) - Number(Boolean(b.item.deprecatedNote));
+    if (retiredDiff !== 0) return retiredDiff;
     if (b.score !== a.score) return b.score - a.score;
     const popA = a.item.popularity ?? Number.POSITIVE_INFINITY;
     const popB = b.item.popularity ?? Number.POSITIVE_INFINITY;

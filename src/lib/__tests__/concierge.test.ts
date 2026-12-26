@@ -364,12 +364,120 @@ describe('routeHybridIntent — visual chips + free-text hybrid routing', () => 
     const transcribe = routeUserQuery('Transcribe my meetings offline', mac16, DEFAULT_PAIRING_PREFS);
     expectVerifiedStack(transcribe);
     expect(transcribe.stackModelSlugs).toContain('whisper-large-v3-turbo');
-    expect(transcribe.recommendedInterfaceId).toBe('lm-studio');
+    expect(transcribe.recommendedInterfaceId).not.toBe('lm-studio');
 
     const coding = routeUserQuery('Replace Cursor for Python coding', rtx4090, DEFAULT_PAIRING_PREFS);
     expect(coding.recommendedInterfaceId).toBe('opencode');
 
     const pdf = routeUserQuery('Chat with my tax PDFs offline', mac16, DEFAULT_PAIRING_PREFS);
     expect(pdf.recommendedInterfaceId).toBe('anythingllm');
+  });
+});
+
+describe('router audit regressions (P1-3, P1-4, P1-7, P1-19)', () => {
+  const modalities = (res: ConciergeRecommendation) => res.models.map((m) => m.model.modality);
+  const slugs = (res: ConciergeRecommendation) => res.models.map((m) => m.model.slug);
+
+  it('1: "I have an M1 MacBook Air 8GB and want to chat" -> chat model, never SDXL, M1 8GB detected', () => {
+    const q = 'I have an M1 MacBook Air 8GB and want to chat';
+    for (const res of [
+      routeUserQuery(q, rtx4090, DEFAULT_PAIRING_PREFS),
+      routeHybridIntent({ queryText: q, hardware: rtx4090, prefs: DEFAULT_PAIRING_PREFS }),
+    ]) {
+      expect(res.detectedHardware?.id).toBe('apple-m1-8gb');
+      expect(res.resolvedGoals).toContain('chat');
+      expect(res.resolvedGoals).not.toContain('creative');
+      expect(slugs(res)).not.toContain('sdxl-1-0');
+      expect(modalities(res)).not.toContain('image');
+      expect(modalities(res)).not.toContain('video');
+    }
+  });
+
+  it('"want" never matches "wan" and "video" never matches "ide"', () => {
+    const want = routeUserQuery('I want a friendly assistant', mac16, DEFAULT_PAIRING_PREFS);
+    expect(modalities(want)).not.toContain('video');
+    const video = routeUserQuery('make a short video from text', mac16, DEFAULT_PAIRING_PREFS);
+    expect(video.resolvedGoals).not.toContain('coding');
+  });
+
+  it('2: "make a short video from text" -> video model, not coding or image-only', () => {
+    const q = 'make a short video from text';
+    const legacy = routeUserQuery(q, rtx4090, DEFAULT_PAIRING_PREFS);
+    expect(legacy.models[0].model.modality).toBe('video');
+    expect(legacy.resolvedGoals).not.toContain('coding');
+    const hybrid = routeHybridIntent({ queryText: q, hardware: rtx4090, prefs: DEFAULT_PAIRING_PREFS });
+    expect(hybrid.models.some((m) => m.model.modality === 'video')).toBe(true);
+    expect(hybrid.resolvedGoals).not.toContain('coding');
+    expect(slugs(hybrid)).not.toContain('sdxl-1-0');
+    expect(slugs(hybrid)).not.toContain('flux-1-dev');
+  });
+
+  it('3: "clone my voice for youtube narration" -> clone-capable, non-retired TTS (not Kokoro/Chatterbox)', () => {
+    const q = 'clone my voice for youtube narration';
+    const legacy = routeUserQuery(q, rtx4090, DEFAULT_PAIRING_PREFS);
+    const hybrid = routeHybridIntent({ queryText: q, hardware: rtx4090, prefs: DEFAULT_PAIRING_PREFS });
+    for (const res of [legacy, hybrid]) {
+      expect(res.models.length).toBeGreaterThan(0);
+      expect(slugs(res)).not.toContain('kokoro-82m');
+      expect(slugs(res)).not.toContain('chatterbox-tts');
+      expect(res.models.every((m) => !m.model.deprecatedNote)).toBe(true);
+      expect(res.models[0].model.modality).toBe('audio');
+      expect(['qwen3-tts-1-7b', 'orpheus-3b-tts', 'f5-tts']).toContain(res.models[0].model.slug);
+    }
+  });
+
+  it('never recommends retired models for generic TTS queries', () => {
+    const res = routeUserQuery('best tts for audiobooks', rtx4090, DEFAULT_PAIRING_PREFS);
+    expect(res.models.every((m) => !m.model.deprecatedNote)).toBe(true);
+    expect(slugs(res)).not.toContain('chatterbox-tts');
+  });
+
+  it('4: "read handwritten receipts" -> vision / OCR model, not text-only Llama 3.2', () => {
+    const q = 'read handwritten receipts';
+    const legacy = routeUserQuery(q, mac16, DEFAULT_PAIRING_PREFS);
+    const hybrid = routeHybridIntent({ queryText: q, hardware: mac16, prefs: DEFAULT_PAIRING_PREFS });
+    for (const res of [legacy, hybrid]) {
+      expect(res.models[0].model.modality).toBe('vision');
+      expect(slugs(res)).not.toContain('llama-3-2-3b');
+    }
+  });
+
+  it('5: "build a discord bot" -> coding model + OpenCode', () => {
+    const q = 'build a discord bot';
+    const legacy = routeUserQuery(q, rtx4090, DEFAULT_PAIRING_PREFS);
+    const hybrid = routeHybridIntent({ queryText: q, hardware: rtx4090, prefs: DEFAULT_PAIRING_PREFS });
+    for (const res of [legacy, hybrid]) {
+      expect(res.resolvedGoals).toEqual(['coding']);
+      expect(res.models[0].model.modality).toBe('coding');
+      expect(res.recommendedInterfaceId).toBe('opencode');
+    }
+  });
+
+  it('6: "transcribe podcasts on old laptop" -> Whisper, not LM Studio, and keeps confirmed RTX 4090', () => {
+    const q = 'transcribe podcasts on old laptop';
+    const legacy = routeUserQuery(q, rtx4090, DEFAULT_PAIRING_PREFS);
+    const hybrid = routeHybridIntent({ queryText: q, hardware: rtx4090, prefs: DEFAULT_PAIRING_PREFS });
+    for (const res of [legacy, hybrid]) {
+      expect(res.detectedHardware).toBeUndefined();
+      expect(slugs(res)).toContain('whisper-large-v3-turbo');
+      expect(res.recommendedInterfaceId).not.toBe('lm-studio');
+    }
+    expect(hybrid.companionAppTips.some((t) => /Vibe/.test(t.name))).toBe(true);
+  });
+
+  it('a generic "laptop" or "MacBook" never overrides confirmed hardware, explicit specs still do', () => {
+    expect(routeUserQuery('chat on my laptop', rtx4090, DEFAULT_PAIRING_PREFS).detectedHardware).toBeUndefined();
+    expect(routeUserQuery('chat on my cheap laptop', rtx4090, DEFAULT_PAIRING_PREFS).detectedHardware).toBeUndefined();
+    expect(routeUserQuery('chat on my macbook', rtx4090, DEFAULT_PAIRING_PREFS).detectedHardware).toBeUndefined();
+    expect(routeUserQuery('chat on CPU only', rtx4090, DEFAULT_PAIRING_PREFS).detectedHardware?.id).toBe('cpu-laptop-16gb');
+    expect(routeUserQuery('chat on a 4090', mac16, DEFAULT_PAIRING_PREFS).detectedHardware?.id).toBe('nvidia-rtx-4090-24gb');
+  });
+
+  it('never picks LM Studio for stacks with no chat/coding model', () => {
+    const base = { hardware: rtx4090, prefs: DEFAULT_PAIRING_PREFS };
+    expect(routeHybridIntent({ ...base, selectedGoals: ['transcribe'] }).recommendedInterfaceId).not.toBe('lm-studio');
+    expect(routeHybridIntent({ ...base, selectedGoals: ['voice'] }).recommendedInterfaceId).toBe('open-webui');
+    expect(routeHybridIntent({ ...base, selectedGoals: ['creative'] }).recommendedInterfaceId).toBe('open-webui');
+    expect(routeHybridIntent({ ...base, selectedGoals: ['chat', 'voice'] }).recommendedInterfaceId).toBe('lm-studio');
   });
 });

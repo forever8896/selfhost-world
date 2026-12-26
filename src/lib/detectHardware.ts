@@ -305,6 +305,12 @@ const GPU_CHIP_SPECS: GpuChipSpec[] = [
   amd(/\b6600\s*xt\b/i, 'AMD Radeon RX 6600 XT · 8 GB', 'RX 6600 XT · 8 GB', 8, 256),
   amd(/\b6600\b/i, 'AMD Radeon RX 6600 · 8 GB', 'RX 6600 · 8 GB', 8, 224),
   amd(/\b6500\s*xt\b/i, 'AMD Radeon RX 6500 XT · 4 GB', 'RX 6500 XT · 4 GB', 4, 144),
+  // ── Intel Mac discrete AMD Radeon Pro (Metal) ──
+  chip(/radeon\s*pro\s*5600m/i, 'AMD Radeon Pro 5600M · 8 GB HBM2', 'Radeon Pro 5600M · 8 GB', 8, 394, 'amd-rocm', 'metal', 'amd'),
+  chip(/radeon\s*pro\s*5700(?:\s*xt)?\b/i, 'AMD Radeon Pro 5700 · 8 GB', 'Radeon Pro 5700 · 8 GB', 8, 448, 'amd-rocm', 'metal', 'amd'),
+  chip(/radeon\s*pro\s*5500m/i, 'AMD Radeon Pro 5500M · 4 GB', 'Radeon Pro 5500M · 4 GB', 4, 192, 'amd-rocm', 'metal', 'amd'),
+  chip(/radeon\s*pro\s*5300m?/i, 'AMD Radeon Pro 5300M · 4 GB', 'Radeon Pro 5300M · 4 GB', 4, 192, 'amd-rocm', 'metal', 'amd'),
+  chip(/radeon\s*pro\s*vega\s*(?:20|16)|radeon\s*pro\s*560x?|radeon\s*pro\s*555x?/i, 'AMD Radeon Pro Vega / 5xx · 4 GB', 'Radeon Pro Vega · 4 GB', 4, 224, 'amd-rocm', 'metal', 'amd'),
   amd(/radeon\s*vii\b/i, 'AMD Radeon VII · 16 GB HBM2', 'Radeon VII · 16 GB', 16, 1024),
 
   // ── AMD Ryzen APU integrated graphics (shared system RAM; size hidden by browsers) ──
@@ -644,7 +650,7 @@ export function getExactProbeCommand(os: HostOS): { label: string; command: stri
     return {
       label: 'macOS Terminal (1 second)',
       command:
-        'out=$(printf "OS:macOS\\nCHIP:%s\\nRAM:%sGB\\n" "$(sysctl -n machdep.cpu.brand_string)" "$(( $(sysctl -n hw.memsize) / 1073741824 ))"); echo "$out"; echo "$out" | pbcopy',
+        'out=$(printf "OS:macOS\\nCHIP:%s\\nRAM:%sGB\\nGPU:%s\\n" "$(sysctl -n machdep.cpu.brand_string)" "$(( $(sysctl -n hw.memsize) / 1073741824 ))" "$(system_profiler SPDisplaysDataType 2>/dev/null | awk -F\': \' \'/Chipset Model/{printf "%s;",$2}\')"); echo "$out"; echo "$out" | pbcopy',
     };
   }
   if (os === 'windows') {
@@ -652,14 +658,15 @@ export function getExactProbeCommand(os: HostOS): { label: string; command: stri
       label: 'Windows PowerShell (1 second)',
       command:
         '$g = (nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>$null); if (-not $g) { $g = (Get-CimInstance Win32_VideoController | ForEach-Object Name) }; ' +
-        '$o = @("OS:Windows", "CPU:$((Get-CimInstance Win32_Processor | Select-Object -First 1).Name)", "RAM:$([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB))GB", "GPU:$($g -join \';\')") -join "`n"; ' +
+        "$v = (Get-ItemProperty 'HKLM:\\SYSTEM\\ControlSet001\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}\\0*' -ErrorAction SilentlyContinue).'HardwareInformation.qwMemorySize' | Measure-Object -Maximum; " +
+        '$o = @("OS:Windows", "CPU:$((Get-CimInstance Win32_Processor | Select-Object -First 1).Name)", "RAM:$([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB))GB", "VRAM:$([math]::Round($v.Maximum/1GB))GB", "GPU:$($g -join \';\')") -join "`n"; ' +
         '$o; $o | Set-Clipboard',
     };
   }
   return {
     label: 'Linux Terminal (1 second)',
     command:
-      "out=$(printf 'OS:Linux\\nCPU:%s\\nRAM:%sGB\\nGPU:%s\\n' \"$(lscpu 2>/dev/null | awk -F: '/Model name/{gsub(/^ +/,\"\",$2);print $2;exit}')\" \"$(free -g | awk '/Mem:/{print $2}')\" \"$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -2 | tr '\\n' ';')\"); echo \"$out\"; echo \"$out\" | (wl-copy 2>/dev/null || xclip -sel clip 2>/dev/null || xsel -b 2>/dev/null || true)",
+      "out=$(printf 'OS:Linux\\nCPU:%s\\nRAM:%sGB\\nVRAM:%sGB\\nGPU:%s\\n' \"$(lscpu 2>/dev/null | awk -F: '/Model name/{gsub(/^ +/,\"\",$2);print $2;exit}')\" \"$(free -g | awk '/Mem:/{print $2}')\" \"$(rocm-smi --showmeminfo vram 2>/dev/null | awk '/VRAM Total Memory/{printf \"%d\",$NF/1073741824;exit}')\" \"$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -2 | tr '\\n' ';')\"); echo \"$out\"; echo \"$out\" | (wl-copy 2>/dev/null || xclip -sel clip 2>/dev/null || xsel -b 2>/dev/null || true)",
   };
 }
 
@@ -685,6 +692,18 @@ const BACKEND_LABELS: Record<HardwareBackend, string> = {
 };
 
 /** Returns a cleaned GPU name for an lspci line, 'igpu:<name>' for integrated, or null if not lspci. */
+const STANDARD_RAM_TIERS_GB = [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 512];
+
+/** `free -g` floors (31, 63, 127 ...): snap to the nearest standard RAM tier when within 2 GB of it. */
+export function roundToStandardRamGb(gb: number): number {
+  for (const tier of STANDARD_RAM_TIERS_GB) {
+    if (Math.abs(tier - gb) <= 2) return tier;
+  }
+  return gb;
+}
+
+const STRIX_HALO_PATTERN = /8060s|8050s|8040s|strix\s*halo|ryzen\s*ai\s*max/i;
+
 function cleanLspciLine(line: string): string | null {
   const m = line.match(/(?:vga compatible controller|3d controller|display controller)\s*:\s*(.+)$/i);
   if (!m) return null;
@@ -694,7 +713,7 @@ function cleanLspciLine(line: string): string | null {
     .filter((x) => !/^(amd\/ati|[0-9a-f]{4}:[0-9a-f]{4})$/i.test(x));
   const name = (brackets.length ? brackets[brackets.length - 1] : body.replace(/^[^:]*?(Corporation|Inc\.?|\[AMD\/ATI\])\s*/i, '')).trim();
   if (/intel/i.test(body) && !/\barc\b/i.test(body)) return `igpu:Intel ${name.replace(/^Intel\s*/i, '')}`;
-  if (/(radeon (vega|graphics)|renoir|cezanne|barcelo|phoenix|raphael|rembrandt)/i.test(body) && !/\brx\s?\d{4}/i.test(body)) {
+  if (/(radeon (vega|graphics)|renoir|cezanne|barcelo|phoenix|raphael|rembrandt)/i.test(body) && !/\brx\s?\d{4}/i.test(body) && !STRIX_HALO_PATTERN.test(body)) {
     return `igpu:AMD ${name.replace(/^AMD\s*/i, '')}`;
   }
   if (/intel/i.test(body)) return `Intel ${name.replace(/^Intel\s*/i, '')}`;
@@ -719,6 +738,7 @@ export function parseExactHardwareReceipt(raw: string, fallbackOs: HostOS): Exac
   const candidates: string[] = [];
   const passthrough: string[] = [];
   let igpuName: string | undefined;
+  let explicitVramGb: number | undefined;
 
   for (const seg of segments) {
     let m = seg.match(/^OS\s*:\s*(.+)$/i);
@@ -736,14 +756,21 @@ export function parseExactHardwareReceipt(raw: string, fallbackOs: HostOS): Exac
     }
     m = seg.match(/^RAM\s*:\s*(\d{1,4})\s*GB/i);
     if (m) {
-      ramGb = Number(m[1]);
+      ramGb = roundToStandardRamGb(Number(m[1]));
+      continue;
+    }
+    m = seg.match(/^VRAM\s*:\s*(\d{1,3})\s*GB/i);
+    if (m) {
+      if (Number(m[1]) > 0) explicitVramGb = Number(m[1]);
       continue;
     }
     m = seg.match(/^Mem:\s+(\d+(?:\.\d+)?)\s*(Ti|Gi|Mi|G|M|T)?/i);
     if (m) {
       const v = Number(m[1]);
       const u = (m[2] || 'G').toLowerCase();
-      ramGb = Math.max(1, Math.round(u.startsWith('t') ? v * 1024 : u.startsWith('m') ? v / 1024 : v));
+      ramGb = roundToStandardRamGb(
+        Math.max(1, Math.round(u.startsWith('t') ? v * 1024 : u.startsWith('m') ? v / 1024 : v))
+      );
       continue;
     }
     m = seg.match(/^GPU\s*:\s*(.*)$/i);
@@ -759,7 +786,7 @@ export function parseExactHardwareReceipt(raw: string, fallbackOs: HostOS): Exac
     }
   }
 
-  const legacyText = [...passthrough, ...candidates, ramGb ? `RAM:${ramGb}GB` : ''].filter(Boolean).join('\n');
+  const legacyText = [...passthrough, ...candidates, ramGb ? `RAM:${ramGb}GB` : '', explicitVramGb ? `VRAM:${explicitVramGb}GB` : ''].filter(Boolean).join('\n');
   let profile = legacyText ? parseLegacyExactProfile(legacyText, os) : null;
   if (!profile && igpuName && ramGb) {
     profile = parseLegacyExactProfile(`RAM:${ramGb}GB`, os);
@@ -777,9 +804,14 @@ export function parseExactHardwareReceipt(raw: string, fallbackOs: HostOS): Exac
   const isApple = profile.category === 'apple-silicon';
   let gpuLabel: string;
   if (isApple) gpuLabel = cpuLabel && /apple/i.test(cpuLabel) ? `${cpuLabel} (unified)` : profile.shortName.split(' · ')[0] + ' (unified)';
-  else if (profile.gpuCount > 0) {
-    const total = profile.vramPerGpuGb * profile.gpuCount;
-    gpuLabel = `${profile.shortName.replace(/\s*·\s*\d+\s*GB$/i, '')} · ${total} GB VRAM`;
+  else if (profile.gpuCount > 0 && profile.unifiedMemory) {
+    const base = profile.shortName.replace(/\s*·\s*\d+\s*GB$/i, '');
+    gpuLabel = `${base} · Shared RAM (${profile.systemRamGb} GB unified)`;
+  } else if (profile.gpuCount > 0) {
+    const total = Math.round(profile.vramPerGpuGb * profile.gpuCount);
+    gpuLabel = profile.category === 'multi-gpu' && /\+/.test(profile.shortName)
+      ? profile.shortName
+      :  `${profile.shortName.replace(/\s*·\s*\d+\s*GB$/i, '')} · ${total} GB VRAM`;
   } else gpuLabel = igpuName ? `${igpuName} (integrated)` : 'No dedicated GPU';
 
   return {
@@ -869,41 +901,72 @@ function parseLegacyExactProfile(
   if (smiGpus.length > 0) {
     const first = smiGpus[0];
     const count = smiGpus.length;
-    const matchedSpec = GPU_CHIP_SPECS.find((s) => s.pattern.test(first.name));
-    const singleBw = matchedSpec?.bandwidthGBs ?? (first.vramGb >= 24 ? 900 : first.vramGb >= 16 ? 550 : 360);
-    const totalBw = count > 1 ? Math.round(singleBw * count * 0.88) : singleBw;
-    const shortBase = matchedSpec
-      ? matchedSpec.shortName.replace(/\s*·\s*\d+\s*GB$/i, '')
-      : first.name.replace(/NVIDIA\s+GeForce\s+/i, '').trim();
-    const totalVram = first.vramGb * count;
-    const slug = `${count}x-${shortBase}-${totalVram}gb`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const specs = smiGpus.map((g) => GPU_CHIP_SPECS.find((s) => s.pattern.test(g.name)));
+    const bases = smiGpus.map((g, i) =>
+      specs[i]
+        ? specs[i]!.shortName.replace(/\s*·\s*\d+\s*GB$/i, '')
+        : g.name.replace(/NVIDIA\s+GeForce\s+/i, '').trim()
+    );
+    const bws = smiGpus.map(
+      (g, i) => specs[i]?.bandwidthGBs ?? (g.vramGb >= 24 ? 900 : g.vramGb >= 16 ? 550 : 360)
+    );
+    const matchedSpec = specs[0];
+    const totalVram = smiGpus.reduce((sum, g) => sum + g.vramGb, 0);
+    const mixed = new Set(bases).size > 1 || new Set(smiGpus.map((g) => g.vramGb)).size > 1;
+    const singleBw = bws[0];
+    // Asymmetric rigs run at the pace of their slowest card; identical cards scale ~0.88x.
+    const totalBw =
+      count > 1 ? Math.round((mixed ? Math.min(...bws) : singleBw) * count * 0.88) : singleBw;
+    const shortBase = bases[0];
+    const mixedLabel = [...new Set(bases)].join(' + ');
+    const slug = (mixed ? `${mixedLabel}-${totalVram}gb` : `${count}x-${shortBase}-${totalVram}gb`)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-');
 
     return {
       id: `exact-${slug}`,
       name:
         count > 1
-          ? `${count}× ${first.name} · ${totalVram} GB VRAM`
+          ? mixed
+            ? `${smiGpus.map((g) => g.name).join(' + ')} · ${totalVram} GB VRAM`
+            : `${count}× ${first.name} · ${totalVram} GB VRAM`
           : `${first.name} · ${first.vramGb} GB VRAM`,
-      shortName: count > 1 ? `${count}× ${shortBase} · ${totalVram} GB` : `${shortBase} · ${first.vramGb} GB`,
+      shortName:
+        count > 1
+          ? mixed
+            ? `${mixedLabel} · ${totalVram} GB`
+            : `${count}× ${shortBase} · ${totalVram} GB`
+          : `${shortBase} · ${first.vramGb} GB`,
       category: count > 1 ? 'multi-gpu' : matchedSpec?.category ?? 'nvidia-consumer',
       os: fallbackOs === 'macos' ? 'linux' : fallbackOs,
       backend: 'cuda',
       unifiedMemory: false,
       gpuCount: count,
-      vramPerGpuGb: first.vramGb,
+      // Average per card so vramPerGpuGb * gpuCount equals the true summed VRAM on mixed rigs.
+      vramPerGpuGb: mixed ? totalVram / count : first.vramGb,
       systemRamGb: parsedRamGb ?? (totalVram >= 48 ? 128 : totalVram >= 24 ? 64 : 32),
       memoryBandwidthGBs: totalBw,
       cpuRamBandwidthGBs: 60,
-      notes: 'Exact specs parsed from nvidia-smi output.',
+      notes: mixed
+        ? 'Exact specs parsed from nvidia-smi output (mixed GPUs: VRAM summed, bandwidth limited by the slowest card).'
+        : 'Exact specs parsed from nvidia-smi output.',
     };
   }
 
   // 3. Human shorthand strings: e.g. "2x RTX 3090", "RTX 4080 16GB", "AMD RX 7900 XTX 24GB"
-  const multiMatch = text.match(/\b([2-8])\s*[x×]\s*/i);
+  const multiMatch = text.replace(/\bRAM\s*:.*$/gim, '').match(/\b([2-8])\s*[x×]\s*/i);
   const count = multiMatch ? Number(multiMatch[1]) : 1;
-  const matchedSpec = GPU_CHIP_SPECS.find((s) => s.pattern.test(text));
+  // Never look for VRAM in system-RAM tokens (`RAM:32GB`, `32GB RAM`): only the GPU text itself.
+  const gpuText = text
+    .replace(/\b(?:RAM|MEM(?:ORY)?)\s*:\s*\d{1,4}\s*GB/gi, ' ')
+    .replace(/\b\d{1,4}\s*GB\s*(?:of\s+)?(?:RAM|DDR\d?\w*|MEM(?:ORY)?|system)/gi, ' ')
+    .replace(/\bVRAM\s*:\s*\d{1,3}\s*GB/gi, ' ')
+    // lspci lists both SKUs of a die ("7900 XT/7900 XTX"): assume the smaller one (never overstate VRAM).
+    .replace(/7900\s*XT\s*\/\s*(?:7900\s*)?XTX(?:\s*\/\s*7900M)?/gi, '7900 XT');
+  const vramLineMatch = text.match(/^VRAM\s*:\s*(\d{1,3})\s*GB/im);
+  const matchedSpec = GPU_CHIP_SPECS.find((s) => s.pattern.test(gpuText));
   if (matchedSpec) {
-    const explicitVramMatch = text.match(/\b(\d{1,3})\s*GB\b/i);
+    const explicitVramMatch = vramLineMatch ?? gpuText.match(/\b(\d{1,3})\s*GB\b/i);
     const vramPerGpu = explicitVramMatch ? Number(explicitVramMatch[1]) : matchedSpec.vramGb;
     const totalVram = vramPerGpu * count;
     const totalBw = count > 1 ? Math.round(matchedSpec.bandwidthGBs * count * 0.88) : matchedSpec.bandwidthGBs;
@@ -911,7 +974,7 @@ function parseLegacyExactProfile(
     const slug = `${count}x-${shortBase}-${totalVram}gb`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     if (matchedSpec.unifiedMemory) {
-      const unifiedRam = explicitVramMatch ? Number(explicitVramMatch[1]) : matchedSpec.unifiedRamGb ?? 128;
+      const unifiedRam = parsedRamGb ?? (explicitVramMatch ? Number(explicitVramMatch[1]) : matchedSpec.unifiedRamGb ?? 128);
       return {
         id: `exact-${slug}`,
         name: `${matchedSpec.name.replace(/\d+\s*GB/, `${unifiedRam} GB`)}`,
