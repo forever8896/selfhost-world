@@ -696,7 +696,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           {atlasPanorama}
           <div className="atlas-intro ow-animate-in">
             <CompassRose />
-            <h1>The Open-Source <em>AI Atlas.</em></h1>
+            <h1 className="font-display">The Open-Source <em>AI Atlas.</em></h1>
             <p>Local AI matched to your machine.</p>
             <ul className="atlas-preview-promise" aria-label="What you can do locally">
               <li style={{ ['--tone' as string]: 'var(--signal)' }}><Lock size={15} aria-hidden="true" />Private Chat &amp; Docs</li>
@@ -716,12 +716,12 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
       <section id="stack-builder" className="atlas-wrap" aria-label="Local stack builder">
         <div className="atlas-heading">
-          <h2>Starter stacks</h2>
+          <h2 className="font-display">Starter stacks</h2>
           <button type="button" className="atlas-link" onClick={() => document.getElementById('atlas-models')?.scrollIntoView()}>
             Pick models yourself <ArrowDown size={16} />
           </button>
         </div>
-        <div className="atlas-presets">
+        <div className="atlas-presets !gap-4 lg:!gap-6">
           {recommendedStacks.map(stack => {
             const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
             const { title, caption, Icon } = PRESETS[stack.id] ?? {
@@ -730,16 +730,16 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             const total = stack.modelSlugs.reduce((sum, slug) => sum + (pairingMap[slug]?.bestQuant.diskGb ?? 0), 0);
             const iface = INTERFACE_CHOICES.find(i => i.id === stack.interfaceId);
             return (
-              <article key={stack.id} className="atlas-preset" data-selected={active}>
+              <article key={stack.id} className="atlas-preset !rounded-2xl !p-4 sm:!p-6" data-selected={active}>
                 <Contours />
                 <div className="atlas-preset-head">
                   <span><Icon size={23} strokeWidth={1.8} /></span>
-                  <small><Download size={13} /> {formatDownloadShort(total)}</small>
+                  <small className="!text-xs font-mono tabular-nums"><Download size={13} /> {formatDownloadShort(total)}</small>
                 </div>
-                <h3>{title}</h3>
+                <h3 className="font-display">{title}</h3>
                 <p>{caption}</p>
                 <details>
-                  <summary>{stack.modelSlugs.length} models <ChevronDown size={13} /></summary>
+                  <summary className="tabular-nums">{stack.modelSlugs.length} models <ChevronDown size={13} /></summary>
                   {stack.modelSlugs.map(slug => (
                     <a key={slug} href={`#/model/${slug}`}>{MODEL_BY_SLUG[slug].name}</a>
                   ))}
@@ -747,6 +747,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 <span className="atlas-app"><PanelsTopLeft size={14} /> {iface?.name}</span>
                 <button
                   type="button"
+                  className="!min-h-[44px] sm:!min-h-10"
                   aria-pressed={active}
                   title={cartModels.length && !active ? 'Replace the current stack' : undefined}
                   onClick={() => {
@@ -762,11 +763,11 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           })}
         </div>
 
-        <div className="atlas-workbench">
+        <div className="atlas-workbench !mt-6 !gap-4 !pt-6 lg:!gap-6">
           <div className="min-w-0" id="atlas-models">
-            <div className="atlas-panel">
+            <div className="atlas-panel !rounded-2xl !p-4 sm:!p-6">
               <div className="atlas-heading">
-                <h2>Choose models</h2>
+                <h2 className="font-display">Choose models</h2>
                 <a href="#/library" className="atlas-link">
                   Explore All {ALL_MODELS.length} Models <ArrowRight size={15} />
                 </a>
@@ -778,6 +779,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   value={searchQuery}
                   onChange={event => setSearchQuery(event.target.value)}
                   aria-label="Search all models in the Atlas"
+                  className="!min-h-[44px] sm:!min-h-10"
                   placeholder={`Search ${ALL_MODELS.length} models by name or task`}
                 />
               </label>
@@ -787,6 +789,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     key={id}
                     type="button"
                     aria-pressed={!trimmedSearch && activeCategory === id}
+                    className="!min-h-[36px] !text-xs"
                     onClick={() => { setActiveCategory(id); setSearchQuery(''); }}
                   >
                     <Icon size={16} />
@@ -802,7 +805,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     : 'No matches. Try a model family like DeepSeek or Qwen.'
                   : activeCategoryMeta.description}
               </p>
-              <div className="atlas-results" key={trimmedSearch}>
+              <div className="atlas-results !gap-4 lg:!gap-6" key={trimmedSearch}>
                 {results.map(({ model, pairing }) => {
                   const inCart = cartSlugSet.has(model.slug);
                   const cartFull = !inCart && cartModelSlugs.length >= 8;
@@ -810,12 +813,12 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   const tps = pairing.bestQuant.estimatedTokPerSec;
                   if (pairing.bestStatus === 'runs-great') fit.label = tps >= 30 ? 'Feels instant' : tps >= 12 ? 'Smooth & fast' : 'Fits comfortably';
                   return (
-                    <article key={model.slug} data-selected={inCart}>
+                    <article key={model.slug} className="!rounded-xl" data-selected={inCart}>
                       <div className="atlas-meta">
                         <span>{model.publisher} · {ROLE_LABELS[model.modality]}</span>
-                        <span>{formatDownloadShort(pairing.bestQuant.diskGb)}</span>
+                        <span className="font-mono tabular-nums">{formatDownloadShort(pairing.bestQuant.diskGb)}</span>
                       </div>
-                      <h3><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
+                      <h3 className="font-display"><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
                       <p>{getPlainBlurb(model)}</p>
                       {(() => {
                         const sc = getModelBenchmarks(model.slug)?.scores;
@@ -834,7 +837,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                           <div className="atlas-preview-bars" aria-label="Top capabilities">
                             {rows.map(([label, value, color]) => (
                               <div key={label} className="atlas-preview-bar" style={{ ['--tone' as string]: color }}>
-                                <span>{label} {value}</span>
+                                <span className="tabular-nums">{label} {value}</span>
                                 <i role="img" aria-label={`${label} ${value} out of 100`}><b style={{ width: `${value}%` }} /></i>
                               </div>
                             ))}
@@ -847,6 +850,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         </span>
                         <button
                           type="button"
+                          className="!min-h-[44px] sm:!min-h-10"
                           disabled={cartFull}
                           onClick={() => toggleCart(model.slug)}
                           aria-pressed={inCart}
@@ -865,9 +869,9 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               </div>
             </div>
           </div>
-          <aside id="atlas-cart" aria-label="Your local AI stack cart" className="atlas-panel">
+          <aside id="atlas-cart" aria-label="Your local AI stack cart" className="atlas-panel !rounded-2xl !p-4 sm:!p-6">
             <div className="atlas-heading">
-              <h2><Layers size={22} /> Stack cart <small>{cartModels.length} / 8</small></h2>
+              <h2 className="font-display"><Layers size={22} /> Stack cart <small className="font-mono tabular-nums">{cartModels.length} / 8</small></h2>
               {cartModels.length > 0 && (
                 <button type="button" className="atlas-link" onClick={clearCart}>
                   <Trash2 size={14} /> Clear
@@ -893,14 +897,15 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   return (
                     <li key={model.slug}>
                       <span className={fit.dotClass} title={fit.label} />
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <a href={`#/model/${model.slug}`}>{model.name}</a>
-                        <div style={{ fontSize: '0.72rem', color: role.wiredInUi ? 'var(--forest)' : 'var(--text-muted)' }}>
+                      <div className="min-w-0 flex-1">
+                        <a className="font-display" href={`#/model/${model.slug}`}>{model.name}</a>
+                        <div className="text-xs" style={{ color: role.wiredInUi ? 'var(--forest)' : 'var(--text-muted)' }}>
                           {role.label}
                         </div>
                       </div>
-                      <small>{formatDownloadShort(pairing.bestQuant.diskGb)}</small>
-                      <button type="button" onClick={() => removeFromCart(model.slug)} aria-label={`Remove ${model.name} from stack`}>
+                      <small className="font-mono text-xs tabular-nums">{formatDownloadShort(pairing.bestQuant.diskGb)}</small>
+                      <button type="button" onClick={() => removeFromCart(model.slug)} aria-label={`Remove ${model.name} from stack`}
+                        className="!h-9 !w-9">
                         <X size={15} />
                       </button>
                     </li>
@@ -909,7 +914,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               </ul>
             )}
             <div className="atlas-readiness" role="status" data-tone={cartModels.length ? stackBundle.verdictTone : 'empty'}>
-              <strong>Total download <span>{cartModels.length ? formatDownloadShort(stackBundle.totalDownloadGb) : '0 GB'}</span></strong>
+              <strong>Total download <span className="font-mono tabular-nums">{cartModels.length ? formatDownloadShort(stackBundle.totalDownloadGb) : '0 GB'}</span></strong>
               <p>{stackBundle.verdictLabel}</p>
             </div>
             <fieldset className="atlas-interfaces">
@@ -931,7 +936,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 );
               })}
             </fieldset>
-            <a href="#/interface" className="atlas-builder">
+            <a href="#/interface" className="atlas-builder !min-h-[44px] sm:!min-h-10">
               Build &amp; Preview Your Interface <ArrowRight size={16} />
             </a>
             <LiveWorkspacePreview models={cartModels} interfaceId={cartInterface} hardware={hardware} pairingMap={pairingMap} />
@@ -964,7 +969,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     <CopyButton text={stackBundle.oneLineCommand} label="Copy" size="xs" />
                   </div>
                   <code tabIndex={0} aria-label="Setup command"><span aria-hidden="true">{previewOs === 'windows' ? 'PS> ' : '$ '}</span>{renderHighlightedCommand(stackBundle.oneLineCommand)}</code>
-                  <button type="button" onClick={handleDownloadInstaller}>
+                  <button type="button" className="!min-h-[44px] sm:!min-h-10" onClick={handleDownloadInstaller}>
                     {downloadedKey === 'script' ? <Check size={16} /> : <Download size={16} />}
                     {downloadedKey === 'script' ? 'Downloaded' : 'Download Installer'}
                   </button>
@@ -977,7 +982,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     <CopyButton text={stackBundle.apiSnippet} label="Copy" size="xs" />
                   </div>
                   <code tabIndex={0} aria-label="Local API command">{renderHighlightedCommand(stackBundle.apiSnippet)}</code>
-                  <button type="button" onClick={handleDownloadStarterHtml}>
+                  <button type="button" className="!min-h-[44px] sm:!min-h-10" onClick={handleDownloadStarterHtml}>
                     {downloadedKey === 'html' ? <Check size={16} /> : <Download size={16} />}
                     {downloadedKey === 'html' ? 'Downloaded' : 'Download'} local-ai.html
                   </button>

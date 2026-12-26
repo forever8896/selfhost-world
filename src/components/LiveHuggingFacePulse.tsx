@@ -144,41 +144,55 @@ export function LiveHuggingFacePulse() {
 
   return (
     <section className="atlas-wrap atlas-pulse" aria-label="Trending on Hugging Face">
-      <div className="atlas-pulse-head">
-        <div className="flex items-center gap-2.5">
-          <span className="atlas-pulse-dot" aria-hidden="true" />
-          <h2>Trending on Hugging Face</h2>
+      <div className="grid gap-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
+        <div className="atlas-pulse-head !mb-0 !gap-4 sm:!gap-6">
+          <div className="flex items-center gap-3">
+            <span className="atlas-pulse-dot" aria-hidden="true" />
+            <h2 className="font-display">Trending on Hugging Face</h2>
+          </div>
+          <div className="atlas-pulse-tabs !gap-2" role="group" aria-label="Pulse modality">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className="!min-h-[36px] !rounded-full !px-3 !py-1 !text-xs"
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="atlas-pulse-tabs" role="group" aria-label="Pulse modality">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <ul className="atlas-pulse-grid !gap-4 lg:!gap-6">
+          {items.slice(0, 4).map((m) => {
+            const [org, ...rest] = m.id.split('/');
+            const name = rest.join('/') || org;
+            return (
+              <li key={m.id}>
+                <a
+                  href={`https://huggingface.co/${m.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${m.id} on Hugging Face (opens in new tab)`}
+                  className="!gap-2 !rounded-xl !p-4"
+                >
+                  <small className="!text-xs">{rest.length ? org : 'huggingface'}</small>
+                  <strong className="font-display">{name}</strong>
+                  <span className="atlas-pulse-stats !gap-x-4 !gap-y-1 !text-xs tabular-nums">
+                    <span className="!gap-1"><Download size={13} aria-hidden="true" /> {formatPulls(m.downloads)}</span>
+                    <span className="!gap-1"><Heart size={13} aria-hidden="true" /> {formatLikes(m.likes)}</span>
+                  </span>
+                  <span className="atlas-pulse-foot">
+                    <em className="!px-2 !py-1">{m.license}</em>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <ul className="atlas-pulse-grid">
-        {items.slice(0, 4).map((m) => {
-          const [org, ...rest] = m.id.split('/');
-          const name = rest.join('/') || org;
-          return (
-            <li key={m.id}>
-              <a href={`https://huggingface.co/${m.id}`} target="_blank" rel="noopener noreferrer" aria-label={`${m.id} on Hugging Face (opens in new tab)`}>
-                <small>{rest.length ? org : 'huggingface'}</small>
-                <strong>{name}</strong>
-                <span className="atlas-pulse-stats">
-                  <span><Download size={13} aria-hidden="true" /> {formatPulls(m.downloads)}</span>
-                  <span><Heart size={13} aria-hidden="true" /> {formatLikes(m.likes)}</span>
-                </span>
-                <span className="atlas-pulse-foot">
-                  <em>{m.license}</em>
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }

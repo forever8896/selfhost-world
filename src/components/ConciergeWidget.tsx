@@ -81,7 +81,7 @@ function useWebGpuEngine() {
 
 function WebGpuProgress({ progress, statusText }: { progress: number; statusText: string }) {
   return (
-    <div className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 text-xs">
+    <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
           Downloading Qwen2.5 0.5B to your browser GPU...
@@ -90,14 +90,14 @@ function WebGpuProgress({ progress, statusText }: { progress: number; statusText
           {Math.round(progress * 100)}%
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
         <div
           className="h-full rounded-full bg-[var(--signal)] transition-all duration-200"
           style={{ width: `${Math.max(3, Math.round(progress * 100))}%` }}
         />
       </div>
       {statusText ? (
-        <p className="m-0 truncate font-mono text-[10.5px] text-[var(--text-muted)]">{statusText}</p>
+        <p className="m-0 truncate font-mono text-xs text-[var(--text-muted)]">{statusText}</p>
       ) : null}
     </div>
   );
@@ -117,7 +117,7 @@ const GOAL_ICONS: Record<HybridGoalId, LucideIcon> = {
 };
 
 const SECTION_LABEL =
-  'm-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]';
+  'm-0 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]';
 
 const GOAL_SHORT_LABELS: Record<HybridGoalId, string> = {
   chat: 'Chat',
@@ -191,7 +191,7 @@ function HybridStudio() {
   const totalLabel = totalGb < 1 ? `${Math.round(totalGb * 1000)} MB` : `${totalGb.toFixed(1)} GB`;
 
   return (
-    <div className="min-w-0 max-w-full space-y-3 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 sm:p-4">
+    <div className="min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
       {/* Row 1: sleek command bar */}
       <form
         onSubmit={(e) => {
@@ -200,7 +200,7 @@ function HybridStudio() {
         }}
         className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"
       >
-        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 focus-within:border-[var(--signal)]">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 focus-within:border-[var(--signal)]">
           <Compass size={15} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
           <span className="sr-only">Describe what you want to run locally</span>
           <input
@@ -208,13 +208,13 @@ function HybridStudio() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Describe your goal (e.g. code + transcribe)"
-            className="min-h-9 min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:min-h-10"
           />
         </label>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="submit"
-            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 sm:flex-none"
+            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 sm:min-h-10 sm:flex-none"
           >
             <Send size={13} aria-hidden="true" />
             <span>Match</span>
@@ -225,7 +225,7 @@ function HybridStudio() {
               onClick={handleReset}
               aria-label="Reset mix"
               title="Reset"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               <RotateCcw size={13} aria-hidden="true" />
             </button>
@@ -235,7 +235,7 @@ function HybridStudio() {
 
       {/* Row 2: single-line visual goal pills + compact app selector */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Capabilities" className="flex min-w-0 flex-wrap gap-1.5">
+        <div role="group" aria-label="Capabilities" className="flex min-w-0 flex-wrap gap-2">
           {HYBRID_GOAL_CHIPS.map((chip) => {
             const Icon = GOAL_ICONS[chip.id];
             const picked = selectedGoals.includes(chip.id);
@@ -247,7 +247,7 @@ function HybridStudio() {
                 aria-pressed={picked}
                 onClick={() => toggleGoal(chip.id)}
                 title={chip.description}
-                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   picked
                     ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] text-[var(--text-primary)]'
                     : fromText
@@ -266,13 +266,13 @@ function HybridStudio() {
           })}
         </div>
 
-        <label className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--text-muted)]">
-          <span className="font-mono text-[10px] uppercase tracking-wider">App</span>
+        <label className="inline-flex shrink-0 items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="font-mono text-xs uppercase tracking-wider">App</span>
           <select
             aria-label="Preferred interface"
             value={selectedInterface}
             onChange={(e) => setSelectedInterface(e.target.value as HybridInterfacePref)}
-            className="min-h-9 cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
+            className="min-h-[44px] cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none sm:min-h-10"
           >
             {HYBRID_INTERFACE_CHIPS.map((chip) => (
               <option key={chip.id} value={chip.id}>
@@ -286,10 +286,10 @@ function HybridStudio() {
       {/* Row 3: 1-glance verified stack strip */}
       <div
         aria-live="polite"
-        className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+        className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {result.stackRoles.map((role) => {
               const item = pairingFor(role.slug);
               if (!item) return null;
@@ -297,19 +297,19 @@ function HybridStudio() {
                 <a
                   key={role.slug}
                   href={`#/model/${item.model.slug}`}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] no-underline hover:border-[var(--signal)]"
+                  className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] no-underline hover:border-[var(--signal)]"
                 >
                   <span className="truncate">{item.model.name}</span>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{role.roleLabel}</span>
+                  <span className="font-mono text-xs text-[var(--text-muted)]">{role.roleLabel}</span>
                 </a>
               );
             })}
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[color-mix(in_srgb,var(--forest)_10%,transparent)] px-2 py-1 font-mono text-[10.5px] font-medium text-[var(--forest)]">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[color-mix(in_srgb,var(--forest)_10%,transparent)] px-2 py-1 font-mono text-xs font-medium text-[var(--forest)]">
               {interfaceChoice?.name ?? result.recommendedAppTip.name}
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-muted)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
             <span>~{totalLabel}</span>
             <span aria-hidden="true">·</span>
             {showSwitchDevice && result.detectedHardware ? (
@@ -319,7 +319,7 @@ function HybridStudio() {
                   type="button"
                   onClick={() => setHardware(result.detectedHardware!)}
                   aria-label={`Switch to ${result.detectedHardware.shortName}`}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold text-[var(--signal)] hover:underline"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] px-2 py-1 font-sans text-[11px] font-semibold text-[var(--signal)] hover:underline"
                 >
                   <Cpu size={11} aria-hidden="true" />
                   Switch
@@ -335,7 +335,7 @@ function HybridStudio() {
           type="button"
           onClick={handleLoadStack}
           disabled={result.stackModelSlugs.length === 0}
-          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="ow-btn-primary inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
         >
           {justLoaded ? <Check size={13} aria-hidden="true" /> : <Layers size={13} aria-hidden="true" />}
           <span>{justLoaded ? 'Loaded' : 'Load Stack'}</span>
@@ -420,13 +420,13 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
   };
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-4">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           handleAsk(input);
         }}
-        className="flex min-w-0 items-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 pl-3.5 transition-colors focus-within:border-[var(--signal)]"
+        className="flex min-w-0 items-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 pl-4 transition-colors focus-within:border-[var(--signal)]"
       >
         <Compass size={16} className="shrink-0 text-[var(--signal)]" aria-hidden="true" />
         <input
@@ -436,11 +436,11 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask anything, e.g. 'Transcribe my lectures offline'"
           aria-label="Ask the OpenWeights AI guide"
-          className="min-h-9 min-w-0 flex-1 bg-transparent py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+          className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:min-h-10"
         />
         <button
           type="submit"
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 sm:min-h-10"
         >
           <span className="hidden sm:inline">Ask</span>
           <Send size={13} aria-hidden="true" />
@@ -448,24 +448,24 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
       </form>
 
       {!result ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {STARTER_CHIPS.map((chip) => (
             <button
               key={chip}
               type="button"
               onClick={() => handleAsk(chip)}
-              className="cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text-primary)]"
+              className="min-h-[36px] cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text-primary)]"
             >
               {chip}
             </button>
           ))}
         </div>
       ) : (
-        <div className="min-w-0 space-y-3.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
+        <div className="min-w-0 space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium ${
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-xs font-medium ${
                   result.mode === 'webgpu-llm'
                     ? 'border-[color-mix(in_srgb,var(--forest)_30%,transparent)] bg-[color-mix(in_srgb,var(--forest)_7%,transparent)] text-[var(--forest)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
@@ -478,7 +478,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
                 <button
                   type="button"
                   onClick={() => void handleUpgrade()}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--signal)_40%,transparent)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--signal)] transition-colors hover:bg-[color-mix(in_srgb,var(--signal)_10%,transparent)]"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--signal)_40%,transparent)] px-3 py-1 text-[11px] font-medium text-[var(--signal)] transition-colors hover:bg-[color-mix(in_srgb,var(--signal)_10%,transparent)]"
                 >
                   <Cpu size={11} aria-hidden="true" />
                   <span>Enhance with local WebGPU AI</span>
@@ -488,7 +488,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
               <X size={12} aria-hidden="true" />
               <span>Clear</span>
@@ -505,10 +505,10 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
           <p className="m-0 break-words text-sm leading-relaxed text-[var(--text-primary)]">
             {result.answer}
             {streaming ? (
-              <span className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[var(--signal)] align-middle" aria-hidden="true" />
+              <span className="ml-1 inline-block h-4 w-2 animate-pulse rounded bg-[var(--signal)] align-middle" aria-hidden="true" />
             ) : null}
           </p>
-          <p className="m-0 break-words text-xs text-[var(--text-secondary)]">
+          <p className="m-0 break-words text-xs tabular-nums text-[var(--text-secondary)]">
             <strong className="font-semibold text-[var(--text-primary)]">Speed: </strong>
             {result.estimatedTimeFeel}
           </p>
@@ -522,7 +522,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
                 type="button"
                 onClick={() => setHardware(result.detectedHardware!)}
                 aria-label={`Switch to ${result.detectedHardware.shortName}`}
-                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--signal)] px-3 py-1 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+                className="ow-btn-primary inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
               >
                 <Cpu size={12} aria-hidden="true" />
                 <span>Switch</span>
@@ -539,18 +539,18 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
                 return (
                   <div key={model.slug} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-0.5">
+                      <div className="min-w-0 space-y-1">
                         <a
                           href={`#/model/${model.slug}`}
                           onClick={() => onNavigate?.()}
-                          className="inline-flex min-w-0 items-center gap-1.5 font-serif text-base font-semibold text-[var(--text-primary)] no-underline hover:text-[var(--signal)]"
+                          className="inline-flex min-w-0 items-center gap-2 font-display text-base font-semibold text-[var(--text-primary)] no-underline hover:text-[var(--signal)]"
                         >
                           <BookOpen size={13} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                           <span className="truncate">{model.name}</span>
                         </a>
                         <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
                           <span>{model.publisher}</span>
-                          <span className="inline-flex items-center gap-1">
+                          <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                             <Download size={10} aria-hidden="true" />
                             {getFriendlyDownloadSize(pairing.bestQuant.diskGb)}
                           </span>
@@ -558,7 +558,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
                       </div>
                       <FitBadge status={pairing.bestStatus} size="xs" />
                     </div>
-                    <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5">
+                    <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2">
                       <code className="thin-scrollbar min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-[var(--text-primary)]">
                         {oneLine.command}
                       </code>
@@ -571,7 +571,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
           ) : null}
 
           {stackSlugs.length > 0 ? (
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2.5">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2">
               <div className="min-w-0 text-xs text-[var(--text-secondary)]">
                 <strong className="font-semibold text-[var(--text-primary)]">
                   {stackSlugs.length} verified model{stackSlugs.length === 1 ? '' : 's'}
@@ -581,7 +581,7 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
               <button
                 type="button"
                 onClick={handleLoadStack}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 sm:min-h-10"
               >
                 <Layers size={12} aria-hidden="true" />
                 <span>Load This Stack Into My Cart</span>
@@ -589,12 +589,12 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-2.5 border-t border-[var(--border-hairline)] pt-3">
+          <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-3">
             {result.guides[0] ? (
               <a
                 href={`#/guide/${result.guides[0].slug}`}
                 onClick={() => onNavigate?.()}
-                className="inline-flex w-fit items-center gap-1.5 text-xs font-medium wiki-link"
+                className="inline-flex w-fit items-center gap-2 text-xs font-medium wiki-link"
               >
                 <FileText size={12} aria-hidden="true" />
                 <span>Read guide: {result.guides[0].title}</span>
@@ -602,13 +602,13 @@ function ConciergePanel({ onNavigate }: ConciergePanelProps) {
               </a>
             ) : null}
             {result.followUpChips.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {result.followUpChips.map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     onClick={() => handleAsk(chip)}
-                    className="cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text-primary)]"
+                    className="min-h-[36px] cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text-primary)]"
                   >
                     {chip}
                   </button>
@@ -642,8 +642,8 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
   return (
     <div className="mx-auto mt-8 w-full max-w-6xl px-4 sm:px-6">
       <div className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 sm:p-6">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--signal)_12%,transparent)] text-[var(--signal)]">
               <Compass size={14} aria-hidden="true" />
             </span>
@@ -657,7 +657,7 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="ow-ai-guide-panel"
-            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 sm:min-h-10"
           >
             {open ? <X size={13} aria-hidden="true" /> : <Compass size={13} aria-hidden="true" />}
             <span>{open ? 'Close AI Guide' : 'Ask AI Guide'}</span>
@@ -668,7 +668,7 @@ export function ConciergeWidget({ variant = 'inline' }: ConciergeWidgetProps) {
             id="ow-ai-guide-panel"
             role="region"
             aria-label="OpenWeights AI Guide"
-            className="min-w-0 border-t border-[var(--border-hairline)] p-3.5 sm:p-4"
+            className="min-w-0 border-t border-[var(--border-hairline)] p-4 sm:p-6"
           >
             <ConciergePanel onNavigate={() => setOpen(false)} />
           </div>
