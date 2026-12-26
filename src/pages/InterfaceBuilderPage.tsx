@@ -20,6 +20,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useWiki } from '../context/WikiContext';
 import { getModelBySlug } from '../data/models';
 import { generateStackBundle } from '../lib/stackScript';
+import { buildLocalAiHtml } from '../lib/localAiHtml';
 import { INTERFACE_CHOICES, type InterfaceChoiceId } from '../types/cart';
 import type { HostOS } from '../types/hardware';
 import type { ModelEntry } from '../types/model';
@@ -52,12 +53,12 @@ const IFACE_META: Record<
   opencode: {
     icon: Terminal,
     looks: 'A full-screen terminal session that reads, edits, and explains your repository.',
-    connects: 'Talks to Ollama through its OpenAI-compatible endpoint on localhost.',
+    connects: 'The setup writes ~/.config/opencode/opencode.json pointing at Ollama on 127.0.0.1:11434.',
   },
   'custom-web-ui': {
     icon: Code2,
     looks: 'A single HTML page you fully own: your title, your colors, your system prompt.',
-    connects: 'Calls http://localhost:11434/v1 straight from the browser with streaming.',
+    connects: 'Calls http://127.0.0.1:11434/v1 straight from the browser with streaming (Ollama allows local pages by default).',
   },
 };
 
@@ -122,123 +123,67 @@ function ollamaTagOf(m: ModelEntry): string | null {
   return rec?.ollamaTag ?? null;
 }
 
-function escHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function jsLiteral(v: unknown): string {
-  return JSON.stringify(v).replace(/</g, '\\u003c');
-}
-
-interface CustomConfig {
-  title: string;
-  accentHex: string;
-  systemPrompt: string;
-  port: number;
-  models: CartModel[];
-}
-
-function buildLocalAiHtml(c: CustomConfig): string {
-  const models = c.models.length > 0 ? c.models : [{ slug: 'default', name: 'qwen3:8b', tag: 'qwen3:8b' }];
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escHtml(c.title)}</title>
-<style>
-  :root { --accent: ${c.accentHex}; --bg: #111110; --panel: #1a1917; --text: #f4f1ea; --muted: #aaa59b; }
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--accent); }
-  header h1 { flex: 1 1 180px; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 17px; }
-  header select { flex: 0 1 180px; max-width: 100%; min-width: 0; }
-  select, input, button { font: inherit; border-radius: 8px; border: 1px solid #383631; background: var(--bg); color: var(--text); padding: 8px 10px; }
-  button { background: var(--accent); border-color: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
-  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: min(800px, 100%); padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); }
-  .user { align-self: flex-end; background: var(--accent); color: #fff; }
-  form { display: flex; gap: 8px; padding: 12px 16px; background: var(--panel); }
-  form input { flex: 1; min-width: 0; }
-</style>
-</head>
-<body>
-<header><h1>${escHtml(c.title)}</h1><select id="model"></select></header>
-<div id="log"></div>
-<form id="form"><input id="input" placeholder="Message your local model" autocomplete="off" required><button>Send</button></form>
-<script>
-const API = "http://localhost:11434/v1";
-const SYSTEM = ${jsLiteral(c.systemPrompt)};
-const MODELS = ${jsLiteral(models.map((m) => ({ name: m.name, tag: m.tag })))};
-const history = [{ role: "system", content: SYSTEM }];
-const log = document.getElementById("log");
-const sel = document.getElementById("model");
-MODELS.forEach(function (m) { const o = document.createElement("option"); o.value = m.tag; o.textContent = m.name; sel.appendChild(o); });
-function add(role, text) { const d = document.createElement("div"); d.className = "msg " + role; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
-document.getElementById("form").addEventListener("submit", async function (e) {
-  e.preventDefault();
-  const input = document.getElementById("input");
-  const text = input.value.trim(); if (!text) return;
-  input.value = ""; add("user", text); history.push({ role: "user", content: text });
-  const out = add("assistant", ""); let full = "";
-  try {
-    const res = await fetch(API + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: sel.value, messages: history, stream: true }) });
-    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
-    while (true) {
-      const r = await reader.read(); if (r.done) break;
-      buf += dec.decode(r.value, { stream: true });
-      const lines = buf.split("\\n"); buf = lines.pop();
-      for (const line of lines) {
-        if (!line.startsWith("data: ") || line.includes("[DONE]")) continue;
-        try { const j = JSON.parse(line.slice(6)); full += (j.choices[0].delta.content || ""); out.textContent = full; log.scrollTop = log.scrollHeight; } catch (_) {}
-      }
-    }
-    history.push({ role: "assistant", content: full });
-  } catch (err) { out.textContent = "Could not reach Ollama at " + API + ". Start it with: OLLAMA_ORIGINS=\\"*\\" ollama serve"; }
-});
-</script>
-</body>
-</html>
-`;
-}
-
-function buildCompose(models: CartModel[]): string {
-  const pulls = models.map((m) => `      ollama pull ${m.tag}`).join('\n');
-  return `# Open WebUI + Ollama. Run: docker compose up -d   then open http://localhost:8080
+function buildCompose(models: CartModel[], nvidiaGpu: boolean): string {
+  const pulls = models.length > 0 ? models.map((m) => `ollama pull ${m.tag}`).join(' && ') : 'echo no models selected';
+  const gpuLines = [
+    'deploy:',
+    '  resources:',
+    '    reservations:',
+    '      devices:',
+    '        - driver: nvidia',
+    '          count: all',
+    '          capabilities: [gpu]',
+  ];
+  const gpuBlock = nvidiaGpu
+    ? `    # NVIDIA GPU passthrough (needs the NVIDIA Container Toolkit)\n${gpuLines.map((l) => `    ${l}`).join('\n')}`
+    : `    # NVIDIA GPU on Linux: install the NVIDIA Container Toolkit, then uncomment\n${gpuLines.map((l) => `    # ${l}`).join('\n')}`;
+  return `# Open WebUI + Ollama. Run: docker compose up -d   then open http://127.0.0.1:8080
+# Ports are bound to 127.0.0.1 only, so nobody else on your network can reach Ollama or Open WebUI.
 services:
   ollama:
     image: ollama/ollama:latest
     volumes:
       - ollama:/root/.ollama
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+${gpuBlock}
     restart: unless-stopped
 
   ollama-pull:
     image: ollama/ollama:latest
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
     environment:
       - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ollama:/root/.ollama
     entrypoint: ["/bin/sh", "-c"]
     command: >
-      "${models.length > 0 ? pulls.trim().replace(/\n\s+/g, ' && ') : 'echo no models selected'}"
+      "${pulls}"
     restart: "no"
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
     environment:
       - OLLAMA_BASE_URL=http://ollama:11434
+      - WEBUI_AUTH=false
+      - ENABLE_CALENDAR=false
+      - ENABLE_AUTOMATIONS=false
+      - ENABLE_NOTES=false
     volumes:
       - open-webui:/app/backend/data
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
 volumes:
@@ -514,7 +459,8 @@ export function InterfaceBuilderPage() {
   const isCustom = cartInterface === 'custom-web-ui';
   const IfaceIcon = IFACE_META[cartInterface].icon;
   const setupLink = IFACE_SETUP_LINKS[cartInterface];
-  const previewUrl = isCustom ? `http://localhost:${port}/local-ai.html` : iface.localUrl;
+  const previewUrl = isCustom ? `http://127.0.0.1:${port}/local-ai.html` : iface.localUrl;
+  const openIsUrl = /^https?:\/\//.test(iface.localUrl);
 
   const customHtml = useMemo(
     () =>
@@ -522,22 +468,22 @@ export function InterfaceBuilderPage() {
         title: title.trim() || 'Local AI',
         accentHex: accent.hex,
         systemPrompt,
-        port,
-        models: chatModels,
+        models: chatModels.map((m) => ({ name: m.name, tag: m.tag })),
       }),
-    [title, accent.hex, systemPrompt, port, chatModels]
+    [title, accent.hex, systemPrompt, chatModels]
   );
 
-  const bundle = useMemo(() => {
-    const b = generateStackBundle(entries, cartInterface, { ...hardware, os }, prefs);
-    if (cartInterface !== 'custom-web-ui') return b;
-    const swap = (s: string) => s.split('5500').join(String(port));
-    return {
-      ...b,
-      oneLineCommand: swap(b.oneLineCommand),
-      downloadScript: swap(b.downloadScript).split(b.customUiStarterHtml).join(customHtml),
-    };
-  }, [entries, cartInterface, hardware, os, prefs, port, customHtml]);
+  const bundle = useMemo(
+    () =>
+      generateStackBundle(
+        entries,
+        cartInterface,
+        { ...hardware, os },
+        prefs,
+        cartInterface === 'custom-web-ui' ? { customUiPort: port, customUiHtml: customHtml } : {}
+      ),
+    [entries, cartInterface, hardware, os, prefs, port, customHtml]
+  );
 
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 sm:px-6 lg:py-12">
@@ -854,11 +800,15 @@ export function InterfaceBuilderPage() {
                 <Globe size={15} aria-hidden="true" /> Download Custom local-ai.html
               </button>
             ) : null}
-            {cartInterface === 'open-webui' ? (
+            {cartInterface === 'open-webui' && os !== 'macos' ? (
               <button
                 type="button"
                 onClick={() =>
-                  downloadTextFile(buildCompose(chatModels), 'docker-compose.yml', 'text/yaml')
+                  downloadTextFile(
+                    buildCompose(chatModels, os === 'linux' && hardware.backend === 'cuda'),
+                    'docker-compose.yml',
+                    'text/yaml'
+                  )
                 }
                 className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--link-wiki)]"
               >
@@ -870,12 +820,27 @@ export function InterfaceBuilderPage() {
           <p className="m-0 flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             <Rocket size={14} className="mt-0.5 shrink-0 text-[var(--ochre)]" aria-hidden="true" />
             <span className="min-w-0 break-words">
-              When it finishes, open <strong>{isCustom ? previewUrl : bundle.openTarget}</strong>.
-              {isCustom
-                ? ' Double-clicking local-ai.html also works once Ollama runs with OLLAMA_ORIGINS="*".'
-                : ''}
+              {isCustom || openIsUrl ? (
+                <>
+                  When it finishes, open <strong>{previewUrl}</strong>.
+                  {isCustom ? ' It is served from ~/my-local-ai on this computer only.' : ''}
+                </>
+              ) : (
+                <>When it finishes: {iface.openInstruction}</>
+              )}
             </span>
           </p>
+          {os === 'windows' ? (
+            <p className="m-0 flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <Terminal size={14} className="mt-0.5 shrink-0 text-[var(--ochre)]" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                Run the downloaded script from PowerShell with{' '}
+                <code className="font-mono text-[11px]">
+                  {`powershell -ExecutionPolicy Bypass -File .\\${bundle.scriptFilename}`}
+                </code>
+              </span>
+            </p>
+          ) : null}
         </div>
       </section>
     </div>
