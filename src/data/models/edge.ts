@@ -425,7 +425,7 @@ export const EDGE_MODELS: ModelEntry[] = [
       ollamaTag: 'smollm2:1.7b',
       hfRepo: 'HuggingFaceTB/SmolLM2-1.7B-Instruct',
       hfGgufRepo: 'bartowski/SmolLM2-1.7B-Instruct-GGUF',
-      mlxRepo: 'mlx-community/SmolLM2-1.7B-Instruct-4bit',
+      mlxRepo: 'mlx-community/SmolLM2-1.7B-Instruct',
       llamaCppExtraFlags: '--jinja',
     },
     quants: [
@@ -466,7 +466,7 @@ export const EDGE_MODELS: ModelEntry[] = [
         vramGb: 1.0,
         diskGb: 1.0,
         qualityNote: 'Native Apple Silicon 4-bit build for compact on-device inference.',
-        mlxRepo: 'mlx-community/SmolLM2-1.7B-Instruct-4bit',
+        mlxRepo: 'mlx-community/SmolLM2-1.7B-Instruct',
       },
     ],
     summary:
@@ -519,7 +519,7 @@ export const EDGE_MODELS: ModelEntry[] = [
     license: 'Apache-2.0',
     licenseCategory: 'permissive',
     commercialUse: 'Permitted for commercial local embedding under Apache-2.0.',
-    runtimes: ['ollama', 'llamacpp', 'lmstudio', 'mlx'],
+    runtimes: ['llamacpp', 'lmstudio', 'mlx'],
     runtimeSpec: {
       hfRepo: 'unsloth/Inkling-2-Mini-GGUF',
       hfGgufRepo: 'unsloth/Inkling-2-Mini-GGUF',

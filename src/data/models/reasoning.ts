@@ -142,7 +142,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         vramGb: 35.9,
         diskGb: 35.9,
         qualityNote: 'Near-lossless for 48 GB GPUs and 36 GB+ unified memory.',
-        ollamaTag: 'deepseek-r1:32b-q8_0',
+        ollamaTag: 'deepseek-r1:32b-qwen-distill-q8_0',
       },
       {
         format: 'Q6_K',
@@ -158,7 +158,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         diskGb: 20.5,
         qualityNote: 'Recommended tier for 24 GB GPUs and 32 GB Macs.',
         recommended: true,
-        ollamaTag: 'deepseek-r1:32b-q4_K_M',
+        ollamaTag: 'deepseek-r1:32b-qwen-distill-q4_K_M',
       },
       {
         format: 'MLX-4bit',
@@ -243,7 +243,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         vramGb: 16.2,
         diskGb: 16.2,
         qualityNote: 'Near-lossless on 24 GB GPUs and 24 GB Macs.',
-        ollamaTag: 'deepseek-r1:14b-q8_0',
+        ollamaTag: 'deepseek-r1:14b-qwen-distill-q8_0',
       },
       {
         format: 'Q6_K',
@@ -259,7 +259,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         diskGb: 9.2,
         qualityNote: 'Recommended tier for 12 GB GPUs and 16 GB laptops.',
         recommended: true,
-        ollamaTag: 'deepseek-r1:14b-q4_K_M',
+        ollamaTag: 'deepseek-r1:14b-qwen-distill-q4_K_M',
       },
       {
         format: 'MLX-4bit',
@@ -443,7 +443,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         vramGb: 16.1,
         diskGb: 16.1,
         qualityNote: 'Near-lossless on 24 GB GPUs and 24 GB Macs.',
-        ollamaTag: 'phi4-reasoning:plus-q8_0',
+        ollamaTag: 'phi4-reasoning:14b-plus-q8_0',
       },
       {
         format: 'Q6_K',
@@ -459,7 +459,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         diskGb: 9.2,
         qualityNote: 'Recommended tier for 12 GB GPUs and 16 GB laptops.',
         recommended: true,
-        ollamaTag: 'phi4-reasoning:plus-q4_K_M',
+        ollamaTag: 'phi4-reasoning:14b-plus-q4_K_M',
       },
       {
         format: 'MLX-4bit',
@@ -558,7 +558,7 @@ export const REASONING_MODELS: ModelEntry[] = [
         diskGb: 13.1,
         qualityNote: 'Recommended tier close to the native MXFP4 footprint; fits 16 GB GPUs and 16 GB Macs.',
         recommended: true,
-        ollamaTag: 'gpt-oss:20b-q4_K_M',
+        ollamaTag: 'gpt-oss:20b',
       },
       {
         format: 'MLX-4bit',

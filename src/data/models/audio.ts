@@ -16,9 +16,9 @@ export const AUDIO_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'MIT',
+    license: 'Apache-2.0',
     licenseCategory: 'permissive',
-    commercialUse: 'Fully permitted for commercial use, modification, and redistribution under MIT.',
+    commercialUse: 'Fully permitted for commercial use, modification, and redistribution under Apache-2.0.',
     runtimes: ['vllm'],
     runtimeSpec: {
       hfRepo: 'openai/whisper-large-v3-turbo',
@@ -80,7 +80,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
       ],
     },
     tags: ['audio', 'stt', 'whisper', 'mit', 'multilingual', 'real-time', 'faster-whisper'],
-    relatedSlugs: ['whisper-large-v3', 'kokoro-82m', 'chatterbox-tts', 'orpheus-3b-tts'],
+    relatedSlugs: ['whisper-large-v3', 'kokoro-82m', 'orpheus-3b-tts'],
     featured: true,
     popularity: 7,
   },
@@ -99,9 +99,9 @@ export const AUDIO_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'MIT',
+    license: 'Apache-2.0',
     licenseCategory: 'permissive',
-    commercialUse: 'Fully permitted for commercial use, modification, and redistribution under MIT.',
+    commercialUse: 'Fully permitted for commercial use, modification, and redistribution under Apache-2.0.',
     runtimes: ['vllm'],
     runtimeSpec: {
       hfRepo: 'openai/whisper-large-v3',
@@ -241,7 +241,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
       ],
     },
     tags: ['audio', 'tts', 'apache-2.0', 'cpu-realtime', 'tiny', 'narration', 'onnx'],
-    relatedSlugs: ['chatterbox-tts', 'orpheus-3b-tts', 'whisper-large-v3-turbo', 'nomic-embed-text-v1-5'],
+    relatedSlugs: ['orpheus-3b-tts', 'whisper-large-v3-turbo', 'nomic-embed-text-v1-5'],
     featured: true,
     popularity: 6,
   },
@@ -417,7 +417,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
       ],
     },
     tags: ['audio', 'tts', 'apache-2.0', 'llama', 'emotive', 'snac', 'vllm', 'voice-agent'],
-    relatedSlugs: ['chatterbox-tts', 'kokoro-82m', 'whisper-large-v3-turbo', 'ace-step-3-5b'],
+    relatedSlugs: ['kokoro-82m', 'whisper-large-v3-turbo', 'ace-step-3-5b'],
     featured: true,
     popularity: 17,
   },
@@ -441,7 +441,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
     commercialUse: 'Fully permitted for commercial use, fine-tuning, and redistribution under Apache-2.0.',
     runtimes: ['comfyui'],
     runtimeSpec: {
-      hfRepo: 'ACE-Step/ACE-Step-v1-3.5B',
+      hfRepo: 'ACE-Music/ACE-Step-v1-3.5B',
       comfyuiNotes:
         'ComfyUI has native ACE-Step nodes: load ace_step_v1_3.5b.safetensors with the ACE-Step VAE, encode genre/style tags plus lyrics with TextEncodeAceStepAudio, sample an EmptyAceStepLatentAudio (about 240 s max), and decode with VAEDecodeAudio.',
     },
@@ -1305,7 +1305,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
     commercialUse: 'Fully permitted for commercial and embedded use under MIT.',
     runtimes: ['comfyui'],
     runtimeSpec: {
-      hfRepo: 'UsefulSensors/moonshine-base',
+      hfRepo: 'moonshine-ai/moonshine-base',
       customCli:
         'pip install useful-moonshine\npython -c "import moonshine; print(moonshine.transcribe(\'audio.wav\', \'moonshine/base\'))"',
     },
@@ -1352,7 +1352,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
     relatedSlugs: ['whisper-large-v3-turbo', 'nvidia-parakeet-tdt', 'sensevoice-small', 'piper-tts'],
     popularity: 23,
     sourceCitations: [
-      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/UsefulSensors/moonshine-base' },
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/moonshine-ai/moonshine-base' },
     ],
   },
   {
@@ -1581,9 +1581,9 @@ export const AUDIO_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'MIT',
+    license: 'CC-BY-4.0',
     licenseCategory: 'permissive',
-    commercialUse: 'Open community-1 pipeline permitted under CC-BY-4.0 / MIT terms (HF gated click-through required).',
+    commercialUse: 'Permitted under CC-BY-4.0 with attribution (gated Hugging Face click-through required).',
     runtimes: ['comfyui'],
     runtimeSpec: {
       hfRepo: 'pyannote/speaker-diarization-community-1',
@@ -1654,9 +1654,9 @@ export const AUDIO_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'Apache-2.0',
-    licenseCategory: 'permissive',
-    commercialUse: 'Permitted for commercial music creation and redistribution under Apache-2.0.',
+    license: 'ACE-Music Community License',
+    licenseCategory: 'community',
+    commercialUse: 'Review the ACE-Music V1 Flash community license on Hugging Face before commercial deployment.',
     runtimes: ['comfyui'],
     runtimeSpec: {
       hfRepo: 'ACE-Music/ACE-Music-V1-Flash',
@@ -1680,7 +1680,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
       },
     ],
     summary:
-      'Apache-2.0 distilled music generator delivering rapid vocal and instrumental full-song sketches on consumer GPUs.',
+      'Distilled music generator under the ACE-Music community license delivering rapid vocal and instrumental full-song sketches on consumer GPUs.',
     goodFor: [
       'Rapid genre, chord, and vocal melody brainstorming in seconds',
       'Royalty-free background tracks for indie games, videos, and streams',
@@ -1701,7 +1701,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
         'Start in FP8 at 8–12 steps to scout hooks, then apply light EQ and limiting in a DAW for release loudness.',
       ],
     },
-    tags: ['audio', 'music', 'music-generation', 'apache-2.0', 'dit', 'comfyui', 'fast'],
+    tags: ['audio', 'music', 'music-generation', 'community-license', 'dit', 'comfyui', 'fast'],
     relatedSlugs: ['ace-step-3-5b', 'stable-audio-3-medium', 'yue2-4-6b'],
     popularity: 26,
     sourceCitations: [
@@ -1792,9 +1792,9 @@ export const AUDIO_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'Apache-2.0',
-    licenseCategory: 'permissive',
-    commercialUse: 'Permitted for commercial use and fine-tuning under Apache-2.0.',
+    license: 'CC-BY-NC-SA-4.0',
+    licenseCategory: 'non-commercial',
+    commercialUse: 'Non-commercial use only under CC-BY-NC-SA-4.0 (goldhub/YuE2-RS-FTW-4.6B is a third-party fine-tune).',
     runtimes: ['comfyui'],
     runtimeSpec: {
       hfRepo: 'goldhub/YuE2-RS-FTW-4.6B',
@@ -1819,11 +1819,11 @@ export const AUDIO_MODELS: ModelEntry[] = [
       },
     ],
     summary:
-      'Apache-2.0 4.6B music generator producing structured multi-minute songs with expressive vocals and dense instrumentation.',
+      'CC-BY-NC-SA-4.0 4.6B music generator producing structured multi-minute songs with expressive vocals and dense instrumentation (non-commercial).',
     goodFor: [
       'Full lyric-to-song generation with strong verse-chorus structure',
       'Producers wanting separated vocal and backing tracks for remixing',
-      'Local 16–24 GB workstations seeking Apache-2.0 song generation',
+      'Personal or research 16–24 GB workstations experimenting with song generation',
     ],
     tradeOffs: [
       'Slower autoregressive generation than linear-DiT models like ACE-Music V1 Flash',
@@ -1840,7 +1840,7 @@ export const AUDIO_MODELS: ModelEntry[] = [
         'Generate 1–2 verse/chorus sections at a time with explicit section tags. Export vocals and backing separately when available for clean mixing.',
       ],
     },
-    tags: ['audio', 'music', 'music-generation', 'vocals', 'lyrics', 'apache-2.0', 'full-song'],
+    tags: ['audio', 'music', 'music-generation', 'vocals', 'lyrics', 'cc-by-nc-sa-4.0', 'full-song'],
     relatedSlugs: ['ace-step-3-5b', 'ace-music-v1-flash', 'stable-audio-3-medium'],
     popularity: 28,
     sourceCitations: [

@@ -344,7 +344,7 @@ export const CODING_MODELS: ModelEntry[] = [
         vramGb: 26.3,
         diskGb: 26.3,
         qualityNote: 'Near-lossless on 32–48 GB GPUs and 36 GB+ Macs.',
-        ollamaTag: 'devstral:24b-q8_0',
+        ollamaTag: 'devstral:24b-small-2505-q8_0',
       },
       {
         format: 'Q6_K',
@@ -360,7 +360,7 @@ export const CODING_MODELS: ModelEntry[] = [
         diskGb: 15.0,
         qualityNote: 'Recommended tier for 24 GB GPUs and 16 GB+ Apple Silicon.',
         recommended: true,
-        ollamaTag: 'devstral:24b-q4_K_M',
+        ollamaTag: 'devstral:24b-small-2505-q4_K_M',
       },
       {
         format: 'MLX-4bit',
@@ -626,7 +626,7 @@ export const CODING_MODELS: ModelEntry[] = [
     runtimeSpec: {
       ollamaTag: 'qwen3-coder:30b',
       hfRepo: 'Qwen/Qwen3-Coder-30B-A3B-Instruct',
-      hfGgufRepo: 'Qwen/Qwen3-Coder-30B-A3B-Instruct-GGUF',
+      hfGgufRepo: 'unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF',
       mlxRepo: 'mlx-community/Qwen3-Coder-30B-A3B-Instruct-4bit',
       vllmExtraFlags: '--enable-auto-tool-choice --tool-call-parser qwen3_coder',
       llamaCppExtraFlags: '--jinja',
@@ -645,7 +645,7 @@ export const CODING_MODELS: ModelEntry[] = [
         vramGb: 33.4,
         diskGb: 33.4,
         qualityNote: 'Near-lossless on 48 GB GPUs and 36 GB+ unified memory.',
-        ollamaTag: 'qwen3-coder:30b-q8_0',
+        ollamaTag: 'qwen3-coder:30b-a3b-q8_0',
       },
       {
         format: 'Q6_K',
@@ -661,7 +661,7 @@ export const CODING_MODELS: ModelEntry[] = [
         diskGb: 19.0,
         qualityNote: 'Recommended tier for 24 GB GPUs and 24 GB+ Apple Silicon.',
         recommended: true,
-        ollamaTag: 'qwen3-coder:30b-q4_K_M',
+        ollamaTag: 'qwen3-coder:30b-a3b-q4_K_M',
       },
       {
         format: 'MLX-4bit',
@@ -726,9 +726,9 @@ export const CODING_MODELS: ModelEntry[] = [
     runtimes: ['ollama', 'llamacpp', 'mlx', 'vllm', 'lmstudio', 'sglang', 'openwebui'],
     runtimeSpec: {
       ollamaTag: 'devstral-small-2:24b',
-      hfRepo: 'mistralai/Devstral-Small-2-24B',
-      hfGgufRepo: 'unsloth/Devstral-Small-2-24B-GGUF',
-      mlxRepo: 'mlx-community/Devstral-Small-2-24B-4bit',
+      hfRepo: 'mistralai/Devstral-Small-2-24B-Instruct-2512',
+      hfGgufRepo: 'unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF',
+      mlxRepo: 'mlx-community/Devstral-Small-2-24B-Instruct-2512-4bit',
       vllmExtraFlags: '--enable-auto-tool-choice --tool-call-parser mistral',
       llamaCppExtraFlags: '--jinja',
     },
@@ -783,7 +783,7 @@ export const CODING_MODELS: ModelEntry[] = [
     featured: true,
     popularity: 2,
     sourceCitations: [
-      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/mistralai/Devstral-Small-2-24B' },
+      { label: 'Hugging Face', metric: 'Model card & weights', url: 'https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512' },
       { label: 'Aider Polyglot', metric: 'Multi-language editing', url: 'https://aider.chat/docs/leaderboards/' },
     ],
   },

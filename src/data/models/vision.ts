@@ -210,9 +210,8 @@ export const VISION_MODELS: ModelEntry[] = [
     license: 'Apache-2.0',
     licenseCategory: 'permissive',
     commercialUse: 'Fully permitted for commercial use under Apache-2.0.',
-    runtimes: ['ollama', 'vllm', 'llamacpp', 'lmstudio', 'openwebui'],
+    runtimes: ['vllm', 'llamacpp', 'lmstudio', 'openwebui'],
     runtimeSpec: {
-      ollamaTag: 'pixtral:12b',
       hfRepo: 'mistralai/Pixtral-12B-2409',
       hfGgufRepo: 'lmstudio-community/pixtral-12b-GGUF',
       vllmExtraFlags: '--max-model-len 32768',
@@ -247,7 +246,6 @@ export const VISION_MODELS: ModelEntry[] = [
         diskGb: 7.1,
         qualityNote: 'Best fit for 8–12 GB GPUs; modest loss on small text.',
         recommended: true,
-        ollamaTag: 'pixtral:12b-q4_K_M',
         hfGgufRepo: 'lmstudio-community/pixtral-12b-GGUF',
         hfGgufFile: 'pixtral-12b-Q4_K_M.gguf',
       },
@@ -471,7 +469,7 @@ export const VISION_MODELS: ModelEntry[] = [
   {
     slug: 'ibm-docling',
     name: 'IBM Docling',
-    subtitle: 'Open MIT document-conversion suite combining layout analysis and table-structure OCR for RAG',
+    subtitle: 'Open CDLA-Permissive-2.0 document-conversion suite combining layout analysis and table-structure OCR for RAG',
     publisher: 'IBM Research (DS4SD)',
     family: 'Docling',
     releaseDate: '2025-06',
@@ -483,12 +481,12 @@ export const VISION_MODELS: ModelEntry[] = [
     contextLength: 0,
     defaultContextLength: 0,
     kvCacheGbPer8k: 0,
-    license: 'MIT',
+    license: 'CDLA-Permissive-2.0',
     licenseCategory: 'permissive',
-    commercialUse: 'Fully permitted for commercial PDF parsing and RAG ingestion under MIT.',
+    commercialUse: 'Fully permitted for commercial PDF parsing and RAG ingestion under CDLA-Permissive-2.0 / Apache-2.0.',
     runtimes: ['comfyui'],
     runtimeSpec: {
-      hfRepo: 'ds4sd/docling-models',
+      hfRepo: 'docling-project/docling-models',
       customCli:
         'pip install docling\ndocling input.pdf --to md --output ./out',
     },
@@ -531,12 +529,12 @@ export const VISION_MODELS: ModelEntry[] = [
         'Install via `pip install docling` and run directly from CLI or Python. Works cleanly on CPU and accelerates sharply on CUDA/MPS.',
       ],
     },
-    tags: ['vision', 'ocr', 'pdf', 'rag', 'tables', 'mit', 'tiny'],
+    tags: ['vision', 'ocr', 'pdf', 'rag', 'tables', 'cdla-permissive-2.0', 'tiny'],
     relatedSlugs: ['allenai-olmocr', 'paddleocr-vl', 'qwen2-5-vl-7b', 'bge-m3'],
     featured: true,
     popularity: 8,
     sourceCitations: [
-      { label: 'Hugging Face', metric: 'Model weights & cards', url: 'https://huggingface.co/ds4sd/docling-models' },
+      { label: 'Hugging Face', metric: 'Model weights & cards', url: 'https://huggingface.co/docling-project/docling-models' },
     ],
   },
   {
