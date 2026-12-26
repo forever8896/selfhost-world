@@ -31,6 +31,7 @@ import {
   getFriendlyLicense,
 } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { FitBadge } from '../components/FitBadge';
 import {
   CONTEXT_OPTIONS,
@@ -173,51 +174,6 @@ const ADVANCED_CONTEXT_OPTIONS = CONTEXT_OPTIONS.filter(
   (opt) => opt.value >= 4096 && opt.value <= 131072
 );
 
-function LibraryHeroArtwork() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at 86% 16%, rgba(200,75,40,.15), transparent 42%), radial-gradient(ellipse at 4% 96%, rgba(27,94,75,.19), transparent 46%)',
-        }}
-      />
-      <svg
-        className="absolute inset-0 h-full w-full text-[#d8cbb4] opacity-[0.13]"
-        viewBox="0 0 1200 430"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
-      >
-        <defs>
-          <pattern id="library-hero-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M48 0H0V48" stroke="currentColor" strokeWidth="0.6" />
-          </pattern>
-        </defs>
-        <rect width="1200" height="430" fill="url(#library-hero-grid)" opacity="0.28" />
-        <g stroke="currentColor" strokeWidth="1.1">
-          {Array.from({ length: 10 }, (_, index) => (
-            <path
-              key={index}
-              transform={`translate(${index * 8} ${index * 10})`}
-              d="M-100 290C45 178 166 366 311 249S492 63 646 146 790 344 934 218 1098 54 1290 122"
-            />
-          ))}
-        </g>
-        <g transform="translate(1038 104)" stroke="currentColor">
-          <circle r="66" strokeDasharray="2 7" />
-          <circle r="44" />
-          <path d="M0-84V84M-84 0H84M-52-52L52 52M-52 52L52-52" strokeWidth="0.8" />
-          <path d="M0-44L10-10 0 0-10-10Z" fill="var(--signal)" stroke="none" />
-          <circle r="5" fill="#161512" />
-        </g>
-        <path d="M54 370H270M54 362V378M162 362V378M270 362V378" stroke="currentColor" />
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#161512] to-transparent" />
-    </div>
-  );
-}
-
 export function LibraryPage({
   initialTag = '',
   initialModality = 'all',
@@ -336,91 +292,89 @@ export function LibraryPage({
 
   return (
     <div className="editorial-hero-wash min-w-0">
-      <div className="mx-auto min-w-0 max-w-7xl space-y-6 px-3 py-6 sm:px-6 sm:py-10">
-        <header className="dark relative isolate min-w-0 overflow-hidden rounded-[24px] border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)] sm:rounded-[30px]">
-          <LibraryHeroArtwork />
-          <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
-            <div className="flex min-w-0 flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-              <div className="min-w-0 max-w-3xl flex-1">
-                <span className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
-                  <Layers size={14} aria-hidden="true" />
-                  Library
-                </span>
-                <h1 className="editorial-headline m-0 text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[54px]">
-                  {ALL_MODELS.length} open models.
-                </h1>
-
-                <div className="relative mt-5 min-w-0 max-w-2xl">
-                  <Search
-                    size={18}
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ochre)]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search models, tasks, publishers, or runtimes"
-                    aria-label="Search model library"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)]/80 py-3.5 pl-11 pr-11 text-sm text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--ochre)] focus:outline-none"
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      onClick={() => setQuery('')}
-                      aria-label="Clear search query"
-                      className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
-                    >
-                      <X size={15} aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="w-full shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 p-4 backdrop-blur-sm lg:w-[290px]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">Active pairing</p>
-                    <p className="m-0 mt-2 truncate text-sm font-semibold text-[var(--text-primary)]" title={hardware.name}>{hardware.shortName}</p>
-                    <p className="m-0 mt-1 text-[11px] text-[var(--forest)]">{hardwareFitCount} models fit comfortably</p>
-                  </div>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]">
-                    <Cpu size={16} aria-hidden="true" />
-                  </span>
-                </div>
+      <div className="mx-auto w-full min-w-0 max-w-[1200px] space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
+        <AtlasHeroPlate
+          patternId="library-hero-grid"
+          eyebrow={
+            <span className="inline-flex items-center gap-2">
+              <Layers size={14} aria-hidden="true" />
+              Library
+            </span>
+          }
+          title={`${ALL_MODELS.length} open models.`}
+          leftExtra={
+            <div className="relative min-w-0 max-w-2xl">
+              <Search
+                size={18}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ochre)]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search models, tasks, publishers, or runtimes"
+                aria-label="Search model library"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)]/80 py-3 pl-11 pr-12 text-sm text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--ochre)] focus:outline-none"
+              />
+              {query ? (
                 <button
                   type="button"
-                  onClick={() => setHardwareModalOpen(true)}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search query"
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  Switch hardware
-                  <ArrowRight size={13} aria-hidden="true" />
+                  <X size={15} aria-hidden="true" />
                 </button>
-              </div>
+              ) : null}
             </div>
-          </div>
-          <dl className="relative z-10 m-0 grid grid-cols-3 border-t border-[var(--border-hairline)] bg-[#161512]/70">
-            {[
-              [ALL_MODELS.length, 'Live catalog'],
-              [hardwareFitCount, 'Fit your device'],
-              [filteredModels.length, 'In current view'],
-            ].map(([value, label], index) => (
-              <div key={label} className={`min-w-0 px-3 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? 'border-l border-[var(--border-hairline)]' : ''}`}>
-                <dd className="m-0 font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)] sm:text-xl">{value}</dd>
-                <dt className="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--text-muted)] sm:text-[10px]">{label}</dt>
+          }
+          rightSlot={
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="m-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                    Active pairing
+                  </p>
+                  <p
+                    className="m-0 mt-2 truncate text-sm font-semibold text-[var(--text-primary)]"
+                    title={hardware.name}
+                  >
+                    {hardware.shortName}
+                  </p>
+                  <p className="m-0 mt-1 text-xs tabular-nums text-[var(--forest)]">
+                    {hardwareFitCount} models fit comfortably
+                  </p>
+                </div>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--forest)]/30 bg-[var(--forest)]/10 text-[var(--forest)]">
+                  <Cpu size={16} aria-hidden="true" />
+                </span>
               </div>
-            ))}
-          </dl>
-        </header>
+              <button
+                type="button"
+                onClick={() => setHardwareModalOpen(true)}
+                className="mt-4 inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)] cursor-pointer"
+              >
+                Switch hardware
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            </>
+          }
+          stats={[
+            { value: String(ALL_MODELS.length), label: 'Live catalog' },
+            { value: String(hardwareFitCount), label: 'Fit your device' },
+            { value: String(filteredModels.length), label: 'In current view' },
+          ]}
+        />
 
         {/* Airy Filter Bar */}
         <section
           aria-label="Filter model library"
-          className="editorial-card rounded-xl p-3.5 sm:p-4 space-y-3.5"
+          className="editorial-card rounded-2xl p-4 sm:p-6 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div
-              className="thin-scrollbar -mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-0.5"
+              className="thin-scrollbar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 pb-1"
               role="group"
               aria-label="Filter by capability"
             >
@@ -432,7 +386,7 @@ export function LibraryPage({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setCapability(filter.id)}
-                    className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[36px] sm:min-h-[32px] shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -448,7 +402,7 @@ export function LibraryPage({
                 type="button"
                 onClick={() => setFitsOnly((v) => !v)}
                 aria-pressed={fitsOnly}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[36px] items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                   fitsOnly
                     ? 'border-[var(--forest)]/45 bg-[var(--forest)]/10 text-[var(--forest)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -459,7 +413,7 @@ export function LibraryPage({
               </button>
 
               <div
-                className="inline-flex shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-0.5"
+                className="inline-flex shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-1"
                 role="group"
                 aria-label="Layout view"
               >
@@ -468,7 +422,7 @@ export function LibraryPage({
                   onClick={() => setViewMode('grid')}
                   aria-pressed={viewMode === 'grid'}
                   aria-label="Grid view"
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
                     viewMode === 'grid'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -481,7 +435,7 @@ export function LibraryPage({
                   onClick={() => setViewMode('list')}
                   aria-pressed={viewMode === 'list'}
                   aria-label="List view"
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
                     viewMode === 'list'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -500,7 +454,7 @@ export function LibraryPage({
                 value={license}
                 onChange={(e) => setLicense(e.target.value as LicenseCategory | 'all')}
                 aria-label="Filter by license"
-                className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
+                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
               >
                 {LICENSE_FILTER_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -513,7 +467,7 @@ export function LibraryPage({
                 value={runtime}
                 onChange={(e) => setRuntime(e.target.value as RuntimeId | 'all')}
                 aria-label="Filter by runtime"
-                className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
+                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
               >
                 {RUNTIME_FILTER_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -526,7 +480,7 @@ export function LibraryPage({
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortKey)}
                 aria-label="Sort models"
-                className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
+                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
               >
                 <option value="best-match">Sort: Best Match</option>
                 <option value="popular">Sort: Popular</option>
@@ -538,7 +492,7 @@ export function LibraryPage({
                 <button
                   type="button"
                   onClick={() => setTag('')}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--link-wiki)]/40 bg-[var(--link-wiki)]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--link-wiki)] cursor-pointer"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--link-wiki)]/40 bg-[var(--link-wiki)]/10 px-3 py-1 font-mono text-[11px] font-medium text-[var(--link-wiki)] cursor-pointer"
                 >
                   <span>#{tag}</span>
                   <X size={11} aria-hidden="true" />
@@ -551,7 +505,7 @@ export function LibraryPage({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <RotateCcw size={12} aria-hidden="true" />
                   <span>Reset</span>
@@ -562,7 +516,7 @@ export function LibraryPage({
                 type="button"
                 onClick={() => setTuningOpen((v) => !v)}
                 aria-expanded={tuningOpen}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <SlidersHorizontal size={12} aria-hidden="true" />
                 <span>Advanced memory tuning</span>
@@ -577,12 +531,12 @@ export function LibraryPage({
 
           {/* Collapsible Advanced Memory Tuning (hidden by default) */}
           {tuningOpen ? (
-            <div className="grid grid-cols-1 gap-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <span className="block text-[11.5px] font-semibold text-[var(--text-primary)]">
+            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-[var(--text-primary)]">
                   Target Context Length
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {ADVANCED_CONTEXT_OPTIONS.map((opt) => {
                     const active = prefs.contextLength === opt.value;
                     return (
@@ -590,7 +544,7 @@ export function LibraryPage({
                         key={opt.value}
                         type="button"
                         onClick={() => updatePrefs({ contextLength: opt.value })}
-                        className={`rounded-md border px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                        className={`min-h-[32px] rounded-lg border px-3 py-1 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
                           active
                             ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                             : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -603,11 +557,11 @@ export function LibraryPage({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-[11.5px] font-semibold text-[var(--text-primary)]">
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-[var(--text-primary)]">
                   KV Cache Precision
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {KV_OPTIONS.map((opt) => {
                     const active = prefs.kvCacheQuant === opt.value;
                     return (
@@ -616,7 +570,7 @@ export function LibraryPage({
                         type="button"
                         onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
                         title={opt.hint}
-                        className={`rounded-md border px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                        className={`min-h-[32px] rounded-lg border px-3 py-1 font-mono text-xs transition-colors cursor-pointer ${
                           active
                             ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                             : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -650,8 +604,8 @@ export function LibraryPage({
 
         {/* Empty State */}
         {filteredModels.length === 0 ? (
-          <div className="editorial-card rounded-xl px-6 py-14 text-center space-y-3">
-            <h2 className="m-0 font-serif text-xl font-semibold text-[var(--text-primary)]">
+          <div className="editorial-card rounded-2xl p-6 sm:py-12 text-center space-y-3">
+            <h2 className="m-0 font-display text-xl font-semibold text-[var(--text-primary)]">
               No models match your filters
             </h2>
             <p className="m-auto max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -662,7 +616,7 @@ export function LibraryPage({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--link-wiki)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+                className="ow-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>Reset filters</span>
@@ -671,8 +625,8 @@ export function LibraryPage({
           </div>
         ) : viewMode === 'grid' ? (
           /* Minimalist 2026 Grid View */
-          <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {(showAllModels ? filteredModels : filteredModels.slice(0, 24)).map((model) => {
               const pairing = pairingMap[model.slug];
               const isComparing = compareSlugs.includes(model.slug);
@@ -684,19 +638,19 @@ export function LibraryPage({
               return (
                 <article
                   key={model.slug}
-                  className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-xl p-4 sm:p-5 hover:-translate-y-0.5"
+                  className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:p-6 hover:-translate-y-0.5"
                 >
                   <div className="min-w-0 space-y-3">
                     {/* Top Row: Strength pill + Retired/Fit Badge */}
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <span className="inline-flex max-w-full items-center rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ultra)]">
+                      <span className="inline-flex max-w-full items-center rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-3 py-1 text-[11px] font-semibold text-[var(--ultra)]">
                         <span className="truncate">{getStrengthLabel(model.slug, model.modality)}</span>
                       </span>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         {model.deprecatedNote ? (
                           <span
                             title={model.deprecatedNote}
-                            className="inline-flex items-center rounded-full border border-[var(--plum)]/35 bg-[var(--plum)]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--plum)]"
+                            className="inline-flex items-center rounded-full border border-[var(--plum)]/35 bg-[var(--plum)]/10 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
                           >
                             Retired
                           </span>
@@ -708,8 +662,8 @@ export function LibraryPage({
                     </div>
 
                     {/* Title + What it gives you */}
-                    <div className="space-y-1.5">
-                      <h2 className="m-0 font-serif text-xl font-semibold leading-snug text-[var(--text-primary)]">
+                    <div className="space-y-2">
+                      <h2 className="m-0 font-display text-lg font-semibold leading-snug text-[var(--text-primary)]">
                         <a
                           href={`#/model/${model.slug}`}
                           className="text-inherit no-underline hover:text-[var(--link-wiki)]"
@@ -717,29 +671,29 @@ export function LibraryPage({
                           {model.name}
                         </a>
                       </h2>
-                      <p className="m-0 line-clamp-2 text-[12.5px] leading-snug text-[var(--text-secondary)]">
+                      <p className="m-0 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {model.summary}
                       </p>
                     </div>
 
                     {/* Fit & feel + download */}
                     {pairing ? (
-                      <div className="space-y-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2.5 text-[12px]">
-                        <div className={`flex items-center gap-1.5 font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
+                      <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-3 text-xs">
+                        <div className={`flex items-center gap-2 font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
                           <Gauge size={12} className="shrink-0" aria-hidden="true" />
                           <span className="truncate">
                             {getFeelLabel(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                        <div className="flex items-center gap-2 text-[var(--text-secondary)]">
                           <Download size={12} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                          <span className="truncate">{getFriendlyDownloadSize(pairing.bestQuant.diskGb)}</span>
+                          <span className="truncate tabular-nums">{getFriendlyDownloadSize(pairing.bestQuant.diskGb)}</span>
                         </div>
                       </div>
                     ) : null}
 
                     {/* Muted technical footer */}
-                    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
+                    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                       <span>{model.publisher}</span>
                       <span aria-hidden="true">·</span>
                       <span>{modMeta.shortLabel}</span>
@@ -766,12 +720,12 @@ export function LibraryPage({
 
                   {/* Card Actions */}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => toggleCart(model.slug)}
                         aria-pressed={isInStack}
-                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                           isInStack
                             ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                             : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
@@ -794,7 +748,7 @@ export function LibraryPage({
                         type="button"
                         onClick={() => toggleCompare(model.slug)}
                         aria-pressed={isComparing}
-                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                           isComparing
                             ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
                             : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -816,7 +770,7 @@ export function LibraryPage({
 
                     <a
                       href={`#/model/${model.slug}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold wiki-link"
+                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold wiki-link"
                     >
                       <span>Details</span>
                       <ArrowRight size={12} aria-hidden="true" />
@@ -831,7 +785,7 @@ export function LibraryPage({
               <button
                 type="button"
                 onClick={() => setShowAllModels(true)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]"
               >
                 Show all {filteredModels.length} models
               </button>
@@ -840,7 +794,7 @@ export function LibraryPage({
           </div>
         ) : (
           /* Minimalist 2026 List View (zero horizontal overflow on mobile) */
-          <div className="editorial-card divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl">
+          <div className="editorial-card divide-y divide-[var(--border-hairline)] overflow-hidden rounded-2xl">
             {filteredModels.map((model) => {
               const pairing = pairingMap[model.slug];
               const isComparing = compareSlugs.includes(model.slug);
@@ -851,11 +805,11 @@ export function LibraryPage({
               return (
                 <article
                   key={model.slug}
-                  className="flex flex-col gap-3 p-4 transition-colors hover:bg-[var(--bg-subtle)]/55 md:flex-row md:items-center md:justify-between md:gap-4"
+                  className="flex flex-col gap-3 p-4 sm:p-6 transition-colors hover:bg-[var(--bg-subtle)]/55 md:flex-row md:items-center md:justify-between md:gap-4"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="m-0 font-serif text-lg font-semibold leading-snug text-[var(--text-primary)]">
+                      <h2 className="m-0 font-display text-lg font-semibold leading-snug text-[var(--text-primary)]">
                         <a
                           href={`#/model/${model.slug}`}
                           className="text-inherit no-underline hover:text-[var(--link-wiki)]"
@@ -864,7 +818,7 @@ export function LibraryPage({
                         </a>
                       </h2>
                       {pairing ? <FitBadge status={pairing.bestStatus} size="xs" /> : null}
-                      <span className="rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--ultra)]">
+                      <span className="rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2 py-1 text-[11px] font-semibold text-[var(--ultra)]">
                         {getStrengthLabel(model.slug, model.modality)}
                       </span>
                     </div>
@@ -874,17 +828,17 @@ export function LibraryPage({
                     </p>
 
                     {pairing ? (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         <span className={`font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
                           {getFeelLabel(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
                         </span>
-                        <span className="text-[var(--text-secondary)]">
+                        <span className="tabular-nums text-[var(--text-secondary)]">
                           {getFriendlyDownloadSize(pairing.bestQuant.diskGb)}
                         </span>
                       </div>
                     ) : null}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-[var(--text-muted)]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                       <span>{model.publisher}</span>
                       <span>{modMeta.shortLabel}</span>
                       <span>{formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}</span>
@@ -901,7 +855,7 @@ export function LibraryPage({
                       type="button"
                       onClick={() => toggleCart(model.slug)}
                       aria-pressed={isInStack}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                         isInStack
                           ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                           : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
@@ -924,7 +878,7 @@ export function LibraryPage({
                       type="button"
                       onClick={() => toggleCompare(model.slug)}
                       aria-pressed={isComparing}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                         isComparing
                           ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -945,7 +899,7 @@ export function LibraryPage({
 
                     <a
                       href={`#/model/${model.slug}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]"
                     >
                       <span>Read</span>
                       <ArrowRight size={12} aria-hidden="true" />
