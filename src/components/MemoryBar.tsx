@@ -31,7 +31,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
     <div className="space-y-3">
       {/* Top metrics row */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
           <span className="font-medium text-[var(--text-secondary)]">Memory used</span>
           <span className="font-mono text-sm font-semibold tabular-nums tracking-[-0.02em] text-[var(--text-primary)]">
             {formatGb(memory.totalNeededGb)}
@@ -49,7 +49,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-[var(--text-secondary)]">
           <span>{poolLabel}:</span>
           <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
             {formatGb(ceiling)}
@@ -63,7 +63,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
       </div>
 
       {/* Rounded tactile memory gauge with ceiling marker */}
-      <div className="relative py-1.5">
+      <div className="relative py-2">
         <div
           className="relative h-3 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)] ring-1 ring-inset ring-black/[0.07] dark:ring-white/[0.09]"
           role="img"
@@ -80,14 +80,14 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
             {kvPct > 0 ? (
               <div
                 style={{ width: `${kvPct}%` }}
-                className="h-full border-l border-white/45 bg-[#d97706] dark:border-black/30 dark:bg-[#fbbf24] transition-all duration-300 ease-out"
+                className="h-full border-l border-white/45 bg-[var(--ochre)] dark:border-black/30 transition-all duration-300 ease-out"
                 title={`Chat memory (KV cache): ${formatGb(memory.kvCacheGb)}`}
               />
             ) : null}
             {overheadPct > 0 ? (
               <div
                 style={{ width: `${overheadPct}%` }}
-                className="h-full border-l border-white/45 bg-[#64748b] dark:border-black/30 dark:bg-[#94a3b8] transition-all duration-300 ease-out"
+                className="h-full border-l border-white/45 bg-[var(--text-muted)] dark:border-black/30 transition-all duration-300 ease-out"
                 title={`App overhead: ${formatGb(memory.overheadGb)}`}
               />
             ) : null}
@@ -116,8 +116,8 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
       </div>
 
       {/* Plain-English uncluttered legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
+        <span className="inline-flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-[var(--ultra)]" aria-hidden="true" />
           <span>Model weights</span>
           <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
@@ -125,7 +125,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
           </span>
         </span>
         {memory.kvCacheGb > 0 ? (
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[var(--ochre)]" aria-hidden="true" />
             <span>Chat memory ({formatContext(memory.effectiveContext)})</span>
             <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
@@ -133,7 +133,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
             </span>
           </span>
         ) : null}
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-[var(--text-muted)]" aria-hidden="true" />
           <span>Overhead</span>
           <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
@@ -141,7 +141,7 @@ export function MemoryBar({ memory, unifiedMemory, isCpuOnly }: MemoryBarProps) 
           </span>
         </span>
         {ceiling > 0 ? (
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <span
               className={`h-3 w-[2px] rounded-full ${
                 exceedsCeiling ? 'bg-[var(--signal)]' : 'bg-[var(--text-primary)]'

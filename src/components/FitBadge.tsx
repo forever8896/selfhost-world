@@ -48,10 +48,10 @@ export function FitBadge({ status, size = 'sm', detail, className = '' }: FitBad
 
   const sizeClasses =
     size === 'xs'
-      ? 'px-2 py-0.5 text-[11px] gap-1.5'
+      ? 'px-2 py-1 text-[11px] gap-1'
       : size === 'md'
       ? 'px-3 py-1 text-xs gap-2'
-      : 'px-2.5 py-0.5 text-[11.5px] gap-1.5';
+      : 'px-3 py-1 text-xs gap-2';
 
   const dotSize = size === 'md' ? 'h-2 w-2 ring-2' : 'h-1.5 w-1.5 ring-2';
 
@@ -65,7 +65,7 @@ export function FitBadge({ status, size = 'sm', detail, className = '' }: FitBad
       />
       <span>{label}</span>
       {detail ? (
-        <span className="font-mono text-[10.5px] tabular-nums opacity-75 before:content-['·'] before:mr-1.5">
+        <span className="font-mono text-[11px] tabular-nums opacity-85 before:content-['·'] before:mr-1">
           {detail}
         </span>
       ) : null}

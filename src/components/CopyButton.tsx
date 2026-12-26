@@ -38,8 +38,8 @@ export function CopyButton({
       type="button"
       onClick={handleCopy}
       aria-label={copied ? 'Copied to clipboard' : `${label} command`}
-      className={`inline-flex items-center gap-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-sans font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer ${
-        size === 'xs' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+      className={`inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-sans font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer ${
+        size === 'xs' ? 'min-h-[32px] px-2 py-1 text-[11px]' : 'min-h-[36px] px-3 py-2 text-xs'
       } ${className}`}
     >
       {copied ? (

@@ -66,15 +66,15 @@ export function AtlasHeroPlate({
   stats,
 }: AtlasHeroPlateProps) {
   return (
-    <header className="dark relative isolate min-w-0 max-w-full overflow-hidden rounded-[24px] border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)] sm:rounded-[30px]">
+    <header className="dark relative isolate min-w-0 max-w-full overflow-hidden rounded-3xl border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)]">
       <CartographicArtwork patternId={patternId} />
-      <div className="relative z-10 px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-10 lg:px-12 lg:pt-12">
-        <div className="flex min-w-0 flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+      <div className="relative z-10 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 max-w-2xl">
-            <div className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ochre)] sm:text-[11px]">
+            <div className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ochre)]">
               {eyebrow}
             </div>
-            <h1 className="editorial-headline m-0 break-words text-3xl font-semibold text-[var(--text-primary)] sm:text-5xl lg:text-[54px]">
+            <h1 className="font-display m-0 break-words text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-[var(--text-primary)] sm:text-5xl">
               {title}
             </h1>
             {subtitle ? (
@@ -109,7 +109,7 @@ export function AtlasHeroPlate({
                 {value}
               </dd>
               <dt
-                className="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--text-muted)] sm:text-[10px]"
+                className="mt-1 truncate font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]"
                 title={label}
               >
                 {label}
