@@ -143,7 +143,7 @@ export function HardwarePage() {
 
   return (
     <div className="editorial-hero-wash min-w-0">
-      <div className="mx-auto min-w-0 max-w-7xl space-y-8 px-3 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-[1200px] min-w-0 space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:space-y-12 lg:px-8 lg:py-12">
         <AtlasHeroPlate
           patternId="hardware-hero-grid"
           eyebrow={
@@ -158,13 +158,13 @@ export function HardwarePage() {
             <>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                  <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                     Active hardware profile
                   </p>
                   <p className="m-0 mt-2 break-words text-sm font-semibold leading-snug text-[var(--text-primary)]">
                     {hardware.shortName}
                   </p>
-                  <p className="m-0 mt-1 break-words font-mono text-[10px] text-[var(--forest)]">
+                  <p className="m-0 mt-1 break-words font-mono text-[11px] tabular-nums text-[var(--forest)]">
                     {BACKEND_LABELS[hardware.backend]} · {hardware.systemRamGb} GB system RAM
                   </p>
                 </div>
@@ -176,16 +176,16 @@ export function HardwarePage() {
                 <button
                   type="button"
                   onClick={() => setHardwareModalOpen(true)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-2.5 py-2 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)] cursor-pointer"
                 >
                   <Cpu size={12} aria-hidden="true" />
-                  Switch profile
+                  Switch
                 </button>
                 <button
                   type="button"
                   disabled={isDetecting}
                   onClick={() => void runAutoDetect()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--signal)] px-2.5 py-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="ow-btn-primary inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
                 >
                   <Radar size={12} className={isDetecting ? 'animate-spin' : ''} aria-hidden="true" />
                   {isDetecting ? 'Detecting…' : 'Auto-detect'}
@@ -198,13 +198,13 @@ export function HardwarePage() {
 
         {/* Detection Result Banner (only shown when matching active profile or before manual override) */}
         {detectionResult && detectionResult.profile.id === hardware.id ? (
-          <section className="editorial-card rounded-2xl p-4 sm:p-5 space-y-3">
-            <div className="flex items-start gap-2.5 text-xs">
+          <section className="editorial-card rounded-2xl p-4 sm:p-6 space-y-4">
+            <div className="flex items-start gap-3 text-xs">
               <Info size={15} className="mt-0.5 shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
               <div className="space-y-1">
-                <p className="m-0 flex flex-wrap items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                <p className="m-0 flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
                   <span>Detected: {detectionResult.profile.name}</span>
-                  <span className="inline-block whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                  <span className="inline-block whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1 font-mono text-[11px] uppercase text-[var(--text-muted)]">
                     {detectionResult.confidence} confidence
                   </span>
                 </p>
@@ -215,36 +215,36 @@ export function HardwarePage() {
             </div>
 
             <dl className="grid grid-cols-2 gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
-                <dt className="text-[10.5px] text-[var(--text-muted)]">WebGPU</dt>
-                <dd className="m-0 mt-0.5 font-mono font-medium text-[var(--text-primary)]">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                <dt className="text-[11px] text-[var(--text-muted)]">WebGPU</dt>
+                <dd className="m-0 mt-1 font-mono font-medium text-[var(--text-primary)]">
                   {detectionResult.signals.webgpuAvailable ? 'Available' : 'Unavailable'}
                 </dd>
               </div>
-              <div className="col-span-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
-                <dt className="text-[10.5px] text-[var(--text-muted)]">GPU Renderer</dt>
+              <div className="col-span-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                <dt className="text-[11px] text-[var(--text-muted)]">GPU Renderer</dt>
                 <dd
-                  className="m-0 mt-0.5 truncate font-mono text-[11px] text-[var(--text-primary)]"
+                  className="m-0 mt-1 truncate font-mono text-[11px] text-[var(--text-primary)]"
                   title={detectionResult.signals.gpuRenderer || 'Hidden'}
                 >
                   {detectionResult.signals.gpuRenderer || 'Hidden by browser'}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
-                <dt className="text-[10.5px] text-[var(--text-muted)]">Cores</dt>
-                <dd className="m-0 mt-0.5 font-mono font-medium tabular-nums text-[var(--text-primary)]">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                <dt className="text-[11px] text-[var(--text-muted)]">Cores</dt>
+                <dd className="m-0 mt-1 font-mono font-medium tabular-nums text-[var(--text-primary)]">
                   {detectionResult.signals.hardwareConcurrency ?? 'Unknown'}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
-                <dt className="text-[10.5px] text-[var(--text-muted)]">OS</dt>
-                <dd className="m-0 mt-0.5 font-mono font-medium text-[var(--text-primary)]">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                <dt className="text-[11px] text-[var(--text-muted)]">OS</dt>
+                <dd className="m-0 mt-1 font-mono font-medium text-[var(--text-primary)]">
                   {OS_LABELS[detectionResult.signals.os]}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-2.5">
-                <dt className="text-[10.5px] text-[var(--text-muted)]">Memory Hint</dt>
-                <dd className="m-0 mt-0.5 font-mono font-medium tabular-nums text-[var(--text-primary)]">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                <dt className="text-[11px] text-[var(--text-muted)]">Memory Hint</dt>
+                <dd className="m-0 mt-1 font-mono font-medium tabular-nums text-[var(--text-primary)]">
                   {detectionResult.signals.maxBufferSizeGb
                     ? `${detectionResult.signals.maxBufferSizeGb} GB`
                     : detectionResult.signals.deviceMemoryGb
@@ -255,7 +255,7 @@ export function HardwarePage() {
             </dl>
 
             {detectionResult.suggestedPresetIds.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] text-[var(--text-muted)]">Closest presets:</span>
                 {detectionResult.suggestedPresetIds.map((pid) => {
                   const preset = getPresetById(pid);
@@ -266,9 +266,9 @@ export function HardwarePage() {
                       key={pid}
                       type="button"
                       onClick={() => setHardware(preset)}
-                      className={`rounded-full border px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                      className={`min-h-[32px] rounded-full border px-3 py-1 font-mono text-xs transition-colors cursor-pointer ${
                         active
-                          ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)] text-white'
+                          ? 'ow-btn-primary border-transparent'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                       }`}
                     >
@@ -284,11 +284,11 @@ export function HardwarePage() {
         {/* Clean 2-Column Workbench Grid */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           {/* Left: Live Machine Summary */}
-          <section className="editorial-card rounded-2xl p-5 sm:p-6 space-y-5 lg:col-span-5">
-            <div className="space-y-1 border-b border-[var(--border-hairline)] pb-3.5">
+          <section className="editorial-card rounded-2xl p-4 sm:p-6 space-y-6 lg:col-span-5">
+            <div className="space-y-1 border-b border-[var(--border-hairline)] pb-4">
               <div className="flex items-center gap-2">
                 <Cpu size={16} className="text-[var(--link-wiki)]" aria-hidden="true" />
-                <h2 className="m-0 font-serif text-xl font-semibold text-[var(--text-primary)]">
+                <h2 className="m-0 font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                   What Runs on This Device
                 </h2>
               </div>
@@ -303,8 +303,8 @@ export function HardwarePage() {
             </div>
 
             {/* 4 Clean Summary Tiles */}
-            <dl className="m-0 grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-[var(--forest)]/20 bg-[var(--forest)]/[0.07] p-3.5">
+            <dl className="m-0 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-[var(--forest)]/20 bg-[var(--forest)]/[0.07] p-4">
                 <dt className="text-[11px] font-medium text-[var(--forest)]">
                   Runs Great
                 </dt>
@@ -312,7 +312,7 @@ export function HardwarePage() {
                   {summary.counts['runs-great']}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[var(--ochre)]/20 bg-[var(--ochre)]/[0.07] p-3.5">
+              <div className="rounded-xl border border-[var(--ochre)]/20 bg-[var(--ochre)]/[0.07] p-4">
                 <dt className="text-[11px] font-medium text-[var(--ochre)]">
                   Tight Fit
                 </dt>
@@ -320,7 +320,7 @@ export function HardwarePage() {
                   {summary.counts['tight-fit']}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[var(--signal)]/20 bg-[var(--signal)]/[0.07] p-3.5">
+              <div className="rounded-xl border border-[var(--signal)]/20 bg-[var(--signal)]/[0.07] p-4">
                 <dt className="text-[11px] font-medium text-[var(--signal)]">
                   Partial Offload
                 </dt>
@@ -328,7 +328,7 @@ export function HardwarePage() {
                   {summary.counts['partial-offload']}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[var(--plum)]/20 bg-[var(--plum)]/[0.07] p-3.5">
+              <div className="rounded-xl border border-[var(--plum)]/20 bg-[var(--plum)]/[0.07] p-4">
                 <dt className="text-[11px] font-medium text-[var(--plum)]">
                   Won&apos;t Fit
                 </dt>
@@ -340,8 +340,8 @@ export function HardwarePage() {
 
             {/* Real-World Efficiency Note */}
             {benchmarkNote ? (
-              <div className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5">
-                <div className="flex items-center gap-1.5">
+              <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-4">
+                <div className="flex items-center gap-2">
                   <Gauge size={13} className="shrink-0 text-[var(--link-wiki)]" aria-hidden="true" />
                   <h3 className="m-0 text-xs font-semibold text-[var(--text-primary)]">
                     Real-World Notes
@@ -349,38 +349,38 @@ export function HardwarePage() {
                 </div>
 
                 <dl className="m-0 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5">
-                    <dt className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
-                      <Zap size={9} aria-hidden="true" />
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
+                    <dt className="flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                      <Zap size={10} aria-hidden="true" />
                       Load
                     </dt>
-                    <dd className="m-0 mt-0.5 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                    <dd className="m-0 mt-1 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
                       {benchmarkNote.typicalLoadWatts} W
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5">
-                    <dt className="text-[10px] text-[var(--text-muted)]">Idle</dt>
-                    <dd className="m-0 mt-0.5 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
+                    <dt className="text-[11px] text-[var(--text-muted)]">Idle</dt>
+                    <dd className="m-0 mt-1 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
                       {benchmarkNote.idleWatts} W
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5">
-                    <dt className="text-[10px] text-[var(--text-muted)]">Speed</dt>
-                    <dd className="m-0 mt-0.5 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
+                    <dt className="text-[11px] text-[var(--text-muted)]">Speed</dt>
+                    <dd className="m-0 mt-1 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
                       {benchmarkNote.memoryBandwidthGBs} GB/s
                     </dd>
                   </div>
                 </dl>
 
-                <p className="m-0 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                <p className="m-0 flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   <Volume2 size={12} className="mt-0.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                   <span>{benchmarkNote.acousticsAndThermals}</span>
                 </p>
-                <p className="m-0 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
                   <strong className="text-[var(--text-primary)]">Sweet spot:</strong>{' '}
                   {benchmarkNote.sweetSpotModels}
                 </p>
-                <p className="m-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 text-[11.5px] leading-relaxed text-[var(--text-primary)]">
+                <p className="m-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)]">
                   {benchmarkNote.verdict}
                 </p>
               </div>
@@ -388,7 +388,7 @@ export function HardwarePage() {
 
             <a
               href="#/library"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] no-underline transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] no-underline transition-opacity hover:opacity-90 sm:min-h-[40px]"
             >
               <span>Browse Model Library for {hardware.shortName}</span>
               <ArrowRight size={13} aria-hidden="true" />
@@ -396,31 +396,31 @@ export function HardwarePage() {
           </section>
 
           {/* Right: Clean Custom Rig Sliders */}
-          <section className="editorial-card rounded-2xl p-5 sm:p-6 space-y-5 lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3.5">
+          <section className="editorial-card rounded-2xl p-4 sm:p-6 space-y-6 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal size={16} className="text-[var(--link-wiki)]" aria-hidden="true" />
-                <h2 className="m-0 font-serif text-xl font-semibold text-[var(--text-primary)]">
+                <h2 className="m-0 font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                   Custom Rig
                 </h2>
               </div>
-              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
+              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 font-mono text-[11px] text-[var(--text-muted)]">
                 {hardware.id === 'custom' ? 'Custom Profile' : 'Preset Active'}
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--text-primary)]">
                   Operating System
                 </label>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   {OS_OPTIONS.map((os) => (
                     <button
                       key={os}
                       type="button"
                       onClick={() => updateCustomHardware({ os })}
-                      className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`min-h-[36px] flex-1 rounded-lg border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                         hardware.os === os
                           ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -432,7 +432,7 @@ export function HardwarePage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label htmlFor="custom-backend" className="block text-xs font-semibold text-[var(--text-primary)]">
                   Compute Backend
                 </label>
@@ -451,7 +451,7 @@ export function HardwarePage() {
                           : hardware.unifiedMemory,
                     });
                   }}
-                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
+                  className="min-h-[36px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
                 >
                   {BACKEND_OPTIONS.map((b) => (
                     <option key={b} value={b}>
@@ -463,7 +463,7 @@ export function HardwarePage() {
             </div>
 
             {hardware.backend !== 'cpu' ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 py-3">
                 <div>
                   <p className="m-0 text-xs font-semibold text-[var(--text-primary)]">
                     Unified Memory
@@ -485,17 +485,17 @@ export function HardwarePage() {
 
             {hardware.backend !== 'cpu' && !hardware.unifiedMemory ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <span className="block text-xs font-semibold text-[var(--text-primary)]">
                     GPU Count
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     {GPU_COUNT_OPTIONS.map((cnt) => (
                       <button
                         key={cnt}
                         type="button"
                         onClick={() => updateCustomHardware({ gpuCount: cnt })}
-                        className={`flex-1 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer ${
+                        className={`min-h-[36px] flex-1 rounded-lg border px-3 py-1 font-mono text-xs font-medium tabular-nums transition-colors cursor-pointer ${
                           hardware.gpuCount === cnt
                             ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                             : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -507,7 +507,7 @@ export function HardwarePage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <label htmlFor="vram-slider" className="font-semibold text-[var(--text-primary)]">
                       VRAM per GPU
@@ -531,7 +531,7 @@ export function HardwarePage() {
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <label htmlFor="ram-slider" className="font-semibold text-[var(--text-primary)]">
                     {hardware.unifiedMemory ? 'Unified RAM' : 'System RAM'}
@@ -552,7 +552,7 @@ export function HardwarePage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <label htmlFor="bw-slider" className="font-semibold text-[var(--text-primary)]">
                     Memory Bandwidth
@@ -582,7 +582,7 @@ export function HardwarePage() {
                 type="button"
                 onClick={() => setAdvancedOpen((v) => !v)}
                 aria-expanded={advancedOpen}
-                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)] cursor-pointer"
+                className="flex min-h-[40px] w-full items-center justify-between gap-2 px-4 py-2 text-left text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <span>Advanced memory settings (context &amp; KV cache)</span>
                 <ChevronDown
@@ -593,10 +593,10 @@ export function HardwarePage() {
               </button>
 
               {advancedOpen ? (
-                <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3.5">
+                <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <span className="block text-[11.5px] font-semibold text-[var(--text-primary)]">
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[var(--text-primary)]">
                         Context Length
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -605,7 +605,7 @@ export function HardwarePage() {
                             key={opt.value}
                             type="button"
                             onClick={() => updatePrefs({ contextLength: opt.value })}
-                            className={`rounded-md border px-2 py-1 font-mono text-xs cursor-pointer ${
+                            className={`min-h-[32px] rounded-lg border px-2 py-1 font-mono text-xs tabular-nums cursor-pointer ${
                               prefs.contextLength === opt.value
                                 ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                                 : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -617,8 +617,8 @@ export function HardwarePage() {
                       </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <span className="block text-[11.5px] font-semibold text-[var(--text-primary)]">
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[var(--text-primary)]">
                         KV Cache Quantization
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -628,7 +628,7 @@ export function HardwarePage() {
                             type="button"
                             onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
                             title={opt.hint}
-                            className={`rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer ${
+                            className={`min-h-[32px] rounded-lg border px-3 py-1 font-mono text-xs cursor-pointer ${
                               prefs.kvCacheQuant === opt.value
                                 ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
                                 : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -662,9 +662,9 @@ export function HardwarePage() {
 
             {/* Compact Top Picks Preview */}
             {summary.byModality.length > 0 ? (
-              <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-4">
+              <div className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                  <h3 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                     Top Fits by Category
                   </h3>
                   <a href="#/library" className="text-xs font-medium wiki-link">
@@ -679,16 +679,16 @@ export function HardwarePage() {
                       <a
                         key={modality.id}
                         href={`#/model/${top.model.slug}`}
-                        className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2.5 no-underline transition-colors hover:border-[var(--border-strong)]"
+                        className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-3 no-underline transition-colors hover:border-[var(--border-strong)]"
                       >
                         <div className="min-w-0">
-                          <span className="block truncate font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                          <span className="block truncate font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
                             {modality.shortLabel}
                           </span>
                           <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
                             {top.model.name}
                           </span>
-                          <span className="block truncate font-mono text-[10.5px] text-[var(--text-muted)]">
+                          <span className="block truncate font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                             {formatParams(top.model.totalParamsB, top.model.activeParamsB, top.model.architecture)} ·{' '}
                             {formatGb(top.pairing.bestQuant.memory.totalNeededGb)}
                           </span>
@@ -707,14 +707,14 @@ export function HardwarePage() {
         <section
           id="curated-stacks"
           aria-labelledby="curated-stacks-heading"
-          className="scroll-mt-20 space-y-5 border-t border-[var(--border-hairline)] pt-8"
+          className="scroll-mt-20 space-y-6 border-t border-[var(--border-hairline)] pt-8"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Layers size={16} className="text-[var(--link-wiki)]" aria-hidden="true" />
               <h2
                 id="curated-stacks-heading"
-                className="m-0 font-serif text-2xl font-semibold text-[var(--text-primary)]"
+                className="m-0 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)]"
               >
                 Curated Local Stacks
               </h2>
@@ -725,7 +725,7 @@ export function HardwarePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             {CURATED_STACKS.map((stack) => {
               const targetPreset = getPresetById(stack.targetPresetId);
               const isSelected = hardware.id === stack.targetPresetId;
@@ -733,22 +733,22 @@ export function HardwarePage() {
               return (
                 <article
                   key={stack.id}
-                  className="editorial-card flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5"
+                  className="editorial-card flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-4 sm:p-6"
                 >
                   <div className="min-w-0 space-y-3">
-                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-secondary)]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-secondary)]">
                             {RUNTIME_LABELS[stack.primaryRuntime]}
                           </span>
                           {targetPreset ? (
-                            <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
                               {targetPreset.shortName}
                             </span>
                           ) : null}
                         </div>
-                        <h3 className="m-0 font-serif text-xl font-semibold leading-snug text-[var(--text-primary)]">
+                        <h3 className="m-0 font-display text-xl font-bold tracking-[-0.02em] leading-snug text-[var(--text-primary)]">
                           {stack.title}
                         </h3>
                         <p className="m-0 text-xs text-[var(--text-secondary)]">
@@ -770,7 +770,7 @@ export function HardwarePage() {
                             );
                             setCartDrawerOpen(true);
                           }}
-                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--text-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+                          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 py-1 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
                         >
                           <Layers size={12} aria-hidden="true" />
                           <span>Load Stack into Cart</span>
@@ -780,7 +780,7 @@ export function HardwarePage() {
                           <button
                             type="button"
                             onClick={() => setHardware(targetPreset)}
-                            className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                            className={`inline-flex min-h-[36px] shrink-0 items-center justify-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                               isSelected
                                 ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
                                 : 'border-[var(--border-strong)] bg-[var(--bg-page)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
@@ -802,7 +802,7 @@ export function HardwarePage() {
                       </div>
                     </div>
 
-                    <p className="m-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                    <p className="m-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                       <strong className="text-[var(--text-primary)]">Memory budget:</strong>{' '}
                       {stack.totalVramNote}
                     </p>
@@ -813,13 +813,13 @@ export function HardwarePage() {
                         return (
                           <div
                             key={`${stack.id}-${slot.role}-${slot.modelSlug}`}
-                            className="space-y-0.5 px-3 py-2 text-xs"
+                            className="space-y-1 px-3 py-2 text-xs"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-medium text-[var(--text-primary)]">
                                 {slot.role}
                               </span>
-                              <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
                                 {model ? (
                                   <a
                                     href={`#/model/${model.slug}`}
@@ -832,7 +832,7 @@ export function HardwarePage() {
                                     {slot.modelSlug}
                                   </span>
                                 )}
-                                <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--text-muted)]">
+                                <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1 font-mono text-[11px] text-[var(--text-muted)]">
                                   {slot.quantHint}
                                 </span>
                               </div>
@@ -861,9 +861,9 @@ export function HardwarePage() {
         </section>
 
         {/* Hardware Presets Grid */}
-        <section className="space-y-5 border-t border-[var(--border-hairline)] pt-8">
+        <section className="space-y-6 border-t border-[var(--border-hairline)] pt-8">
           <div className="space-y-1">
-            <h2 className="m-0 font-serif text-2xl font-semibold text-[var(--text-primary)]">
+            <h2 className="m-0 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
               Hardware Presets
             </h2>
             <p className="m-0 text-xs text-[var(--text-secondary)]">
@@ -878,11 +878,11 @@ export function HardwarePage() {
               );
               if (presets.length === 0) return null;
               return (
-                <div key={group.id} className="space-y-2.5">
-                  <h3 className="m-0 font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                <div key={group.id} className="space-y-3">
+                  <h3 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                     {group.label}
                   </h3>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
                     {presets.map((preset) => {
                       const active = hardware.id === preset.id;
                       const presetVram = getUsableVramGb(preset, prefs);
@@ -891,7 +891,7 @@ export function HardwarePage() {
                           key={preset.id}
                           type="button"
                           onClick={() => setHardware(preset)}
-                          className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
+                          className={`flex min-h-[44px] flex-col justify-between rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
                             active
                               ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/8'
                               : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'

@@ -230,7 +230,7 @@ function ModelSelect({
       aria-label="Preview model"
       value={activeIdx}
       onChange={(e) => onSelect(Number(e.target.value))}
-      className="min-w-0 max-w-full rounded-md border bg-transparent px-2 py-1 text-xs text-[var(--text-primary)]"
+      className="min-w-0 max-w-full rounded-lg border bg-transparent px-2 py-1 text-xs text-[var(--text-primary)]"
       style={{ borderColor: accent }}
     >
       {models.length === 0 ? <option value={0}>No models in cart</option> : null}
@@ -295,12 +295,12 @@ function InterfacePreview(p: PreviewProps) {
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Type a message"
         aria-label="Preview message"
-        className="min-w-0 flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
+        className="min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
       />
       <button
         type="submit"
         aria-label="Send preview message"
-        className="inline-flex items-center rounded-md px-2.5 text-white"
+        className="inline-flex min-h-[36px] items-center rounded-lg px-3 text-white"
         style={{ background: accent }}
       >
         <Send size={13} aria-hidden="true" />
@@ -315,7 +315,7 @@ function InterfacePreview(p: PreviewProps) {
         <span className="h-2 w-2 rounded-full bg-[var(--text-muted)] opacity-50" />
         <span className="h-2 w-2 rounded-full bg-[var(--text-muted)] opacity-50" />
       </span>
-      <span className="min-w-0 flex-1 truncate rounded bg-[var(--bg-page)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
+      <span className="min-w-0 flex-1 truncate rounded bg-[var(--bg-page)] px-2 py-1 font-mono text-[11px] text-[var(--text-muted)]">
         {p.id === 'lm-studio' || p.id === 'anythingllm' ? 'Desktop app' : p.url}
       </span>
     </div>
@@ -324,7 +324,7 @@ function InterfacePreview(p: PreviewProps) {
   let body: React.ReactNode;
   if (p.id === 'opencode') {
     body = (
-      <div className="min-h-[220px] space-y-1.5 bg-[#111110] p-3 font-mono text-[11px] leading-relaxed text-[#d8d3c9]">
+      <div className="min-h-[220px] space-y-2 bg-[#111110] p-4 font-mono text-[11px] leading-relaxed text-[#d8d3c9]">
         <p className="m-0 text-[#3db893]">$ opencode</p>
         <p className="m-0 break-words text-[#8f8a81]">provider: ollama  model: {active?.tag ?? 'none'}</p>
         <p className="m-0 break-words">&gt; explain what src/index.ts does</p>
@@ -372,7 +372,7 @@ function InterfacePreview(p: PreviewProps) {
     body = (
       <div className="flex min-h-[260px]">
         <aside className="hidden w-[38%] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2 sm:block">
-          <p className="m-0 mb-2 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="m-0 mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
             <Icon size={12} aria-hidden="true" />
             {sidebarLabel}
           </p>
@@ -486,7 +486,7 @@ export function InterfaceBuilderPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto w-full max-w-[1200px] min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12 space-y-8 lg:space-y-12">
       <AtlasHeroPlate
         patternId="interface-hero-grid"
         eyebrow={
@@ -499,10 +499,10 @@ export function InterfaceBuilderPage() {
         subtitle="Choose the interface. Keep the weights local."
         rightSlot={
           <>
-            <p className="m-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+            <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               Live interface
             </p>
-            <div className="mt-2 flex min-w-0 items-center gap-2.5">
+            <div className="mt-2 flex min-w-0 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--signal)]/30 bg-[var(--signal)]/10 text-[var(--signal)]">
                 <IfaceIcon size={16} aria-hidden="true" />
               </span>
@@ -510,18 +510,18 @@ export function InterfaceBuilderPage() {
                 <p className="m-0 truncate text-sm font-semibold text-[var(--text-primary)]" title={iface.name}>
                   {iface.name}
                 </p>
-                <p className="m-0 mt-0.5 text-[11px] text-[var(--forest)]">
+                <p className="m-0 mt-1 text-[11px] tabular-nums text-[var(--forest)]">
                   {entries.length} models in stack
                 </p>
               </div>
             </div>
-            <p className="m-0 mt-3 truncate font-mono text-[10px] text-[var(--text-muted)]" title={hardware.shortName}>
+            <p className="m-0 mt-3 truncate font-mono text-[11px] text-[var(--text-muted)]" title={hardware.shortName}>
               {hardware.shortName}
             </p>
             <button
               type="button"
               onClick={() => setCartDrawerOpen(true)}
-              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)] cursor-pointer"
+              className="mt-4 inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)] cursor-pointer"
             >
               Edit stack
             </button>
@@ -535,11 +535,11 @@ export function InterfaceBuilderPage() {
       />
 
       {/* 1. Picker */}
-      <section className="mt-7" aria-labelledby="pick-h">
-        <h2 id="pick-h" className="m-0 mb-3 text-base font-semibold text-[var(--text-primary)]">
+      <section aria-labelledby="pick-h" className="space-y-4">
+        <h2 id="pick-h" className="m-0 font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
           1. App
         </h2>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {INTERFACE_CHOICES.map((c) => {
             const m = IFACE_META[c.id];
             const Icon = m.icon;
@@ -550,7 +550,7 @@ export function InterfaceBuilderPage() {
                 type="button"
                 onClick={() => setCartInterface(c.id)}
                 aria-pressed={on}
-                className={`min-w-0 space-y-1 rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                className={`min-h-[44px] min-w-0 space-y-1 rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
                   on
                     ? 'border-[var(--link-wiki)] bg-[var(--bg-subtle)] shadow-sm'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--link-wiki)]'
@@ -564,7 +564,7 @@ export function InterfaceBuilderPage() {
                   {on ? <Check size={14} className="shrink-0 text-[var(--forest)]" aria-hidden="true" /> : null}
                 </span>
                 <span className="block text-xs text-[var(--text-secondary)]">{c.tagline}</span>
-                <span className="block font-mono text-[10.5px] text-[var(--text-muted)]">{c.localUrl}</span>
+                <span className="block font-mono text-[11px] text-[var(--text-muted)]">{c.localUrl}</span>
               </button>
             );
           })}
@@ -572,8 +572,8 @@ export function InterfaceBuilderPage() {
       </section>
 
       {/* 2. Preview + customise */}
-      <section className="mt-10" aria-labelledby="prev-h">
-        <h2 id="prev-h" className="m-0 mb-4 text-lg font-semibold text-[var(--text-primary)]">
+      <section aria-labelledby="prev-h" className="space-y-4">
+        <h2 id="prev-h" className="m-0 font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
           2. Preview {iface.name} with your models
         </h2>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -590,24 +590,24 @@ export function InterfaceBuilderPage() {
             />
             <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
               <Users size={13} aria-hidden="true" />
-              {chatModels.length} chat model{chatModels.length === 1 ? '' : 's'} from your Stack Cart.
+              <span className="tabular-nums">{chatModels.length}</span> chat model{chatModels.length === 1 ? '' : 's'} from your Stack Cart.
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
-                className="font-medium text-[var(--link-wiki)] underline"
+                className="font-medium text-[var(--link-wiki)] underline cursor-pointer"
               >
                 Edit cart
               </button>
             </p>
           </div>
 
-          <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+          <div className="min-w-0 space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
             {!isCustom ? (
-              <p className="m-0 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--signal)]">
+              <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--signal)]">
                 Setup &amp; Download
               </p>
             ) : null}
-            <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <h3 className="m-0 flex items-center gap-2 font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               {isCustom ? (
                 <Palette size={15} className="text-[var(--link-wiki)]" aria-hidden="true" />
               ) : (
@@ -626,7 +626,7 @@ export function InterfaceBuilderPage() {
                     onChange={(e) => setTitle(e.target.value)}
                   />
                 </label>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <p className="m-0 text-xs font-medium text-[var(--text-secondary)]">Accent color</p>
                   <div className="flex flex-wrap gap-2">
                     {ACCENTS.map((a) => (
@@ -635,7 +635,7 @@ export function InterfaceBuilderPage() {
                         type="button"
                         onClick={() => setAccentId(a.id)}
                         aria-pressed={a.id === accentId}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+                        className={`inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3 py-1 text-xs cursor-pointer sm:min-h-[32px] ${
                           a.id === accentId
                             ? 'border-[var(--text-primary)] text-[var(--text-primary)]'
                             : 'border-[var(--border-hairline)] text-[var(--text-secondary)]'
@@ -676,7 +676,7 @@ export function InterfaceBuilderPage() {
                 ) : (
                   <p className="m-0 text-xs leading-relaxed text-[var(--text-muted)]">{systemPrompt}</p>
                 )}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <p className="m-0 text-xs font-medium text-[var(--text-secondary)]">Port</p>
                   <div className="flex gap-2">
                     {PORTS.map((n) => (
@@ -685,7 +685,7 @@ export function InterfaceBuilderPage() {
                         type="button"
                         onClick={() => setPort(n)}
                         aria-pressed={n === port}
-                        className={`rounded-md border px-3 py-1 font-mono text-xs ${
+                        className={`min-h-[36px] rounded-lg border px-3 py-1 font-mono text-xs tabular-nums cursor-pointer ${
                           n === port
                             ? 'border-[var(--link-wiki)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                             : 'border-[var(--border-hairline)] text-[var(--text-secondary)]'
@@ -700,19 +700,19 @@ export function InterfaceBuilderPage() {
             ) : (
               <>
                 <dl className="m-0 space-y-3">
-                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
-                    <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                    <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                       Interface
                     </dt>
-                    <dd className="m-0 mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    <dd className="m-0 mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                       {IFACE_META[cartInterface].looks}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
-                    <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3">
+                    <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                       Connection
                     </dt>
-                    <dd className="m-0 mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    <dd className="m-0 mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                       {IFACE_META[cartInterface].connects}
                     </dd>
                   </div>
@@ -722,7 +722,7 @@ export function InterfaceBuilderPage() {
                     href={setupLink.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--link-wiki)] px-4 py-2.5 text-xs font-semibold text-white no-underline transition-opacity hover:opacity-90"
+                    className="ow-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold no-underline sm:min-h-[40px]"
                   >
                     <ExternalLink size={14} aria-hidden="true" />
                     {setupLink.label}
@@ -738,11 +738,11 @@ export function InterfaceBuilderPage() {
       </section>
 
       {/* 3. Launch */}
-      <section className="mt-10" aria-labelledby="launch-h">
-        <h2 id="launch-h" className="m-0 mb-4 text-lg font-semibold text-[var(--text-primary)]">
+      <section aria-labelledby="launch-h" className="space-y-4">
+        <h2 id="launch-h" className="m-0 font-display text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
           3. Launch it
         </h2>
-        <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+        <div className="min-w-0 space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
               role="group"
@@ -755,7 +755,7 @@ export function InterfaceBuilderPage() {
                   type="button"
                   onClick={() => setOs(o.id)}
                   aria-pressed={o.id === os}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                  className={`min-h-[36px] rounded-full px-4 py-1 text-xs font-medium cursor-pointer ${
                     o.id === os
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-secondary)]'
@@ -765,20 +765,24 @@ export function InterfaceBuilderPage() {
                 </button>
               ))}
             </div>
-            <p className="m-0 text-xs text-[var(--text-muted)]">
+            <p className="m-0 text-xs tabular-nums text-[var(--text-muted)]">
               Total download ~{bundle.totalDownloadGb} GB, peak memory ~{bundle.peakMemoryGb} GB
             </p>
           </div>
           <p className="m-0 text-xs text-[var(--text-secondary)]">{bundle.verdictLabel}</p>
 
-          <div className="min-w-0 rounded-lg bg-[#111110] p-3">
+          <div className="min-w-0 rounded-xl bg-[#111110] p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-[#aaa59b]">
+              <span className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#aaa59b]">
                 <Terminal size={12} aria-hidden="true" /> One-line launch
               </span>
               <CopyButton text={bundle.oneLineCommand} />
             </div>
-            <pre className="m-0 max-w-full overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[#3db893]">
+            <pre
+              className="m-0 max-w-full overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[#3db893] focus-visible:outline-2 focus-visible:outline-[var(--link-wiki)]"
+              tabIndex={0}
+              aria-label="One-line launch command"
+            >
               {bundle.oneLineCommand}
             </pre>
           </div>
@@ -787,7 +791,7 @@ export function InterfaceBuilderPage() {
             <button
               type="button"
               onClick={() => downloadTextFile(bundle.downloadScript, bundle.scriptFilename)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--link-wiki)] px-4 py-2 text-sm font-semibold text-white"
+              className="ow-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer sm:min-h-[40px]"
             >
               <Download size={15} aria-hidden="true" /> Download Full Setup Script
             </button>
@@ -795,7 +799,7 @@ export function InterfaceBuilderPage() {
               <button
                 type="button"
                 onClick={() => downloadTextFile(customHtml, 'local-ai.html', 'text/html')}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--link-wiki)]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--link-wiki)] cursor-pointer sm:min-h-[40px]"
               >
                 <Globe size={15} aria-hidden="true" /> Download Custom local-ai.html
               </button>
@@ -810,7 +814,7 @@ export function InterfaceBuilderPage() {
                     'text/yaml'
                   )
                 }
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--link-wiki)]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--link-wiki)] cursor-pointer sm:min-h-[40px]"
               >
                 <Container size={15} aria-hidden="true" /> Download docker-compose.yml
               </button>
