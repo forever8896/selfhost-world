@@ -107,7 +107,7 @@ export function QuantizationDiagram() {
         viewBox="0 0 760 330"
         role="img"
         aria-label="Quantization memory compression from FP16 to IQ2_XS for an 8B model"
-        className="block h-auto w-full min-w-[640px]"
+        className="block h-auto w-full min-w-[680px]"
       >
         <g id="layer-grid">
           <rect
@@ -343,7 +343,7 @@ export function VramKvCacheDiagram() {
         viewBox="0 0 760 344"
         role="img"
         aria-label="24 GB VRAM allocation across model weights, KV cache at 8K vs 32K vs 128K context, and overhead"
-        className="block h-auto w-full min-w-[640px]"
+        className="block h-auto w-full min-w-[680px]"
       >
         <g id="layer-ceiling">
           <rect
@@ -538,7 +538,7 @@ export function VramKvCacheDiagram() {
                   textAnchor="middle"
                   fill={col.overflow ? 'var(--signal)' : 'var(--text-secondary)'}
                   fontFamily="var(--font-mono)"
-                  fontSize="12.5"
+                  fontSize="13"
                   fontWeight={col.overflow ? '700' : '400'}
                 >
                   {col.statusLabel}
