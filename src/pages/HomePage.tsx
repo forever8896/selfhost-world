@@ -403,93 +403,55 @@ function triggerTextDownload(filename: string, content: string, mimeType: string
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// A fixed seed keeps each ridgeline and its tree line identical across renders.
-function ridge(points: [number, number][], seed: number, trees = 0) {
-  function random() {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  }
-  let path = 'M' + points[0].join(' ');
-  function segment(x: number, y: number, end: number, height: number) {
-    const width = end - x;
-    if (width > 3) {
-      const mid = Math.round(x + width / 2);
-      const rise = (random() - 0.5) * Math.min(20, width * 0.42);
-      const peak = Math.round((y + height) / 2 + rise);
-      segment(x, y, mid, peak);
-      segment(mid, peak, end, height);
-      return;
-    }
-    if (trees && random() < 0.63) {
-      const h = Math.round((0.2 + random() ** 3) * trees);
-      path += `l1 -${h} 1 ${h}`;
-    }
-    path += `L${end} ${height}`;
-  }
-  points.slice(1).forEach(([x, y], i) => segment(...points[i], x, y));
-  return path + 'V430H0Z';
-}
+function AtlasHeroPanorama() {
+  const panoramaRef = useRef<HTMLDivElement>(null);
 
-const horizon = ridge([[0,121],[75,166],[171,151],[245,188],[325,192],[450,226],[507,208],[713,258],[879,215],[989,225],[1100,195],[1139,193],[1230,147],[1302,174],[1440,134]], 7);
-const foothills = ridge([[0,191],[104,229],[247,190],[309,217],[369,208],[498,250],[796,281],[997,240],[1120,231],[1250,188],[1370,199],[1440,176]], 867, 3);
-const forest = ridge([[0,184],[42,197],[185,247],[258,226],[469,293],[912,292],[1086,247],[1180,254],[1327,204],[1440,185]], 567, 9);
-const nearForest = ridge([[0,232],[60,254],[170,270],[281,308],[809,366],[1191,322],[1320,277],[1440,233]], 80, 19);
+  useEffect(() => {
+    const el = panoramaRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-const atlasPanorama = (
-  <div className="atlas-panorama" aria-hidden="true">
-    <div className="atlas-disc" />
-    <svg viewBox="0 0 1440 430" preserveAspectRatio="none" fill="none">
-      <defs>
-        <linearGradient id="distance">
-          <stop stopColor="var(--ridge)" />
-          <stop offset=".72" stopColor="var(--haze)" />
-          <stop offset="1" stopColor="var(--sunset)" />
-        </linearGradient>
-        <linearGradient id="valley" x2="0" y2="1">
-          <stop stopColor="var(--mtn)" />
-          <stop offset=".84" stopColor="var(--haze)" />
-        </linearGradient>
-        <linearGradient id="pinewood">
-          <stop stopColor="var(--fir)" />
-          <stop offset=".48" stopColor="var(--haze)" />
-          <stop offset="1" stopColor="var(--spruce)" />
-        </linearGradient>
-        <path id="pine" d="M0 0l-3 15 2 -1 -5 13 3 -2 -5 14 4 -2 -8 16 6 -2 -9 16 12 -3 -1 11h7l-1 -11 13 3 -10 -17 6 3 -8 -17 5 3 -6 -15 4 3 -5 -13 2 1Z" />
-        <g id="waypoint">
-          <circle r="13" fill="#fff" opacity=".23" />
-          <circle r="8" fill="#fff" />
-          <circle r="5.5" fill="#c84b28" />
-        </g>
-      </defs>
-      <g fill="currentColor" opacity=".52">
-        <path d="M0 86Q45 80 66 84L122 86ZM213 139L261 136 302 133 350 138ZM1087 158L1197 155 1225 159ZM1173 126L1275 118 1371 123ZM1335 99L1440 92V100Z" />
-      </g>
-      <path d={horizon} fill="url(#distance)" />
-      <path fill="url(#valley)" d="M0 159L63 193 86 177 102 172 149 108 163 120 170 120 201 156 207 153 228 179 242 183 266 167 272 168 292 147 318 183 326 182 347 201 443 237 615 296H0ZM967 266L1077 221 1129 194 1146 174 1157 181 1164 179 1201 208 1253 159 1263 161 1298 132 1312 144 1318 144 1347 173 1380 141 1390 144 1440 98V312H967Z" />
-      <path fill="var(--shade)" d="M0 159L63 193 86 177 102 172 149 108 133 155 142 154 92 214 0 240ZM219 203L266 167 272 168 292 147 264 206ZM1298 132L1312 144 1318 144 1347 173 1380 141 1390 144 1440 98V200L1392 183 1382 157 1337 208 1315 179Z" />
-      <path fill="var(--snow)" d="M102 172L149 108 163 120 170 120 201 156 207 153 228 179 193 159 183 143 179 145 161 129 173 151 158 141 147 118 137 145 131 142 124 157 125 149ZM242 183L266 167 272 168 292 147 318 176 299 166 293 155 281 178 275 174 253 184 266 171ZM1253 159L1263 161 1298 132 1312 144 1318 144 1347 173 1313 152 1309 156 1298 138 1292 154 1288 149 1258 175 1261 165 1234 179ZM1390 144L1440 98V116L1426 122 1428 116Z" />
-      <path d={foothills} fill="url(#valley)" />
-      <path d={forest} fill="url(#pinewood)" />
-      <path d={nearForest} fill="var(--near)" />
-      <g fill="var(--near)">
-        {[89,57,103,42,61,83,49,38,47,26,38,24,32].map((h,i) => (
-          <g key={i}>
-            <use href="#pine" transform={`translate(${i * 13} ${254 + i*4 - h}) scale(${h/70})`} />
-            <use href="#pine" transform={`translate(${1436 - i*14} ${265 + i*4 - h}) scale(${h/65})`} />
+    let frame: number | null = null;
+    const updateScroll = () => {
+      frame = null;
+      const y = Math.min(window.scrollY, 420);
+      el.style.setProperty('--hero-scroll', `${y}px`);
+    };
+    const handleScroll = () => {
+      if (frame === null) frame = window.requestAnimationFrame(updateScroll);
+    };
+
+    updateScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <div ref={panoramaRef} className="atlas-panorama" aria-hidden="true">
+      <img src="/art/hero/hero-light.webp" alt="" width={1344} height={756} decoding="async" fetchPriority="high" className="atlas-hero-img atlas-hero-img-light atlas-parallax-far" />
+      <img src="/art/hero/hero-dark.webp" alt="" width={1344} height={756} decoding="async" fetchPriority="high" className="atlas-hero-img atlas-hero-img-dark atlas-parallax-far" />
+      <img src="/art/hero/mid-ridge.webp" alt="" width={1344} height={756} decoding="async" className="atlas-hero-img atlas-hero-layer-mid atlas-parallax-mid" />
+      <img src="/art/hero/near-pines.webp" alt="" width={1344} height={756} decoding="async" className="atlas-hero-img atlas-hero-layer-near atlas-parallax-near" />
+      <svg className="atlas-route-overlay" viewBox="0 0 1440 430" preserveAspectRatio="none" fill="none">
+        <g className="atlas-route">
+          <path d="M-5 310C63 314 61 226 136 226S209 281 332 249 415 298 549 300M964 286C1045 282 1061 235 1164 251S1275 218 1343 210Q1413 202 1452 258" stroke="#fff" strokeWidth="1.8" strokeDasharray="4 6" strokeLinecap="round" />
+          <g transform="translate(136 226)">
+            <circle r="13" fill="#fff" opacity=".23" />
+            <circle r="8" fill="#fff" />
+            <circle r="5.5" fill="var(--signal)" />
           </g>
-        ))}
-      </g>
-      <g className="atlas-birds" transform="translate(-28 -18)" stroke="var(--bird)" strokeWidth="1.6" strokeLinecap="round">
-        <path d="M252 90q6 0 9 5 2-6 10-8M278 75q5 1 7 4 2-5 8-6M286 99q4 0 6 3 2-5 7-5" />
-      </g>
-      <g className="atlas-route">
-        <path d="M-5 310C63 314 61 226 136 226S209 281 332 249 415 298 549 300M964 286C1045 282 1061 235 1164 251S1275 218 1343 210Q1413 202 1452 258" stroke="#fff" strokeWidth="1.8" strokeDasharray="4 6" strokeLinecap="round" />
-        <use href="#waypoint" x="136" y="226" />
-        <use href="#waypoint" x="1343" y="210" />
-      </g>
-    </svg>
-  </div>
-);
+          <g transform="translate(1343 210)">
+            <circle r="13" fill="#fff" opacity=".23" />
+            <circle r="8" fill="#fff" />
+            <circle r="5.5" fill="var(--signal)" />
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 function CompassRose() {
   return (
@@ -693,7 +655,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     <div className="atlas">
       <section className="atlas-hero">
         <div className="atlas-cover">
-          {atlasPanorama}
+          <AtlasHeroPanorama />
           <div className="atlas-intro ow-animate-in">
             <CompassRose />
             <h1 className="font-display">The Open-Source <em>AI Atlas.</em></h1>
