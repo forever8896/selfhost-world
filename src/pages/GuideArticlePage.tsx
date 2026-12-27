@@ -16,6 +16,7 @@ import { useWiki } from '../context/WikiContext';
 import { CodeBlock } from '../components/CodeBlock';
 import { FitBadge } from '../components/FitBadge';
 import { formatParams } from '../components/formatters';
+import { GUIDE_COVER_PLATES, GuideTechnicalDiagram } from '../components/GuideDiagrams';
 
 interface GuideArticlePageProps {
   guide: GuideEntry;
@@ -43,6 +44,8 @@ export function GuideArticlePage({ guide }: GuideArticlePageProps) {
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  const coverPlate = GUIDE_COVER_PLATES[guide.slug];
 
   return (
     <div className="mx-auto w-full max-w-[800px] px-4 py-8 sm:px-6 sm:py-12 space-y-8">
@@ -79,6 +82,24 @@ export function GuideArticlePage({ guide }: GuideArticlePageProps) {
             {guide.subtitle}
           </p>
         </header>
+
+        {/* Editorial Cover Plate */}
+        {coverPlate ? (
+          <figure className="wiki-surface overflow-hidden rounded-2xl">
+            <img
+              src={coverPlate.src}
+              alt={coverPlate.alt}
+              width={1024}
+              height={576}
+              decoding="async"
+              loading="eager"
+              className="block aspect-video w-full object-cover"
+            />
+            <figcaption className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 font-mono text-[11px] text-[var(--text-muted)]">
+              PLATE {coverPlate.plateNo} · {coverPlate.caption}
+            </figcaption>
+          </figure>
+        ) : null}
 
         {/* Key Takeaways Summary Box */}
         {guide.keyTakeaways.length > 0 ? (
@@ -124,8 +145,9 @@ export function GuideArticlePage({ guide }: GuideArticlePageProps) {
 
         {/* Sections */}
         <div className="space-y-8">
-          {guide.sections.map((section) => (
-            <section key={section.id} id={section.id} className="space-y-4 scroll-mt-20">
+          {guide.sections.map((section, index) => (
+            <div key={section.id} className="space-y-8">
+              <section id={section.id} className="space-y-4 scroll-mt-20">
               <h2 className="border-b border-[var(--border-hairline)] pb-2 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                 {section.heading}
               </h2>
@@ -222,7 +244,9 @@ export function GuideArticlePage({ guide }: GuideArticlePageProps) {
                   code={section.codeBlock.code}
                 />
               ) : null}
-            </section>
+              </section>
+              {index === 0 ? <GuideTechnicalDiagram slug={guide.slug} /> : null}
+            </div>
           ))}
         </div>
 

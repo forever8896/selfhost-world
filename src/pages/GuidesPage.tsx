@@ -28,6 +28,7 @@ import { ALL_GUIDES } from '../data/guides';
 import { GLOSSARY_ENTRIES } from '../data/glossary';
 import { useWiki } from '../context/WikiContext';
 import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
+import { GUIDE_COVER_PLATES } from '../components/GuideDiagrams';
 
 type TierId = 'laptop' | 'mid' | 'creator' | 'workstation';
 type JobId = 'chat' | 'coding' | 'voice' | 'transcribe' | 'documents' | 'creative';
@@ -987,20 +988,36 @@ export function GuidesPage() {
             <ChevronDown size={16} className="shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4 sm:p-6">
-            <div className="grid gap-3 md:grid-cols-2">
-              {ALL_GUIDES.map((guide) => (
-                <a
-                  key={guide.slug}
-                  href={`#/guide/${guide.slug}`}
-                  className="group/link flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 no-underline transition-colors hover:border-[var(--signal)]/45"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold text-[var(--text-primary)] group-hover/link:text-[var(--signal)]">{guide.title}</span>
-                    <span className="mt-1 block truncate font-mono text-[11px] uppercase tracking-[0.08em] tabular-nums text-[var(--text-muted)]">{guide.category} · {guide.readingTimeMin} min</span>
-                  </span>
-                  <ArrowRight size={13} className="shrink-0 text-[var(--text-muted)] group-hover/link:text-[var(--signal)]" aria-hidden="true" />
-                </a>
-              ))}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {ALL_GUIDES.map((guide) => {
+                const plate = GUIDE_COVER_PLATES[guide.slug];
+                return (
+                  <a
+                    key={guide.slug}
+                    href={`#/guide/${guide.slug}`}
+                    className="group/link flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] no-underline transition-colors hover:border-[var(--signal)]/45"
+                  >
+                    {plate ? (
+                      <img
+                        src={plate.src}
+                        alt={plate.alt}
+                        width={1024}
+                        height={576}
+                        loading="lazy"
+                        decoding="async"
+                        className="block aspect-video w-full object-cover border-b border-[var(--border-hairline)]"
+                      />
+                    ) : null}
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-semibold text-[var(--text-primary)] group-hover/link:text-[var(--signal)]">{guide.title}</span>
+                        <span className="mt-1 block truncate font-mono text-[11px] uppercase tracking-[0.08em] tabular-nums text-[var(--text-muted)]">{guide.category} · {guide.readingTimeMin} min</span>
+                      </span>
+                      <ArrowRight size={13} className="shrink-0 text-[var(--text-muted)] group-hover/link:text-[var(--signal)]" aria-hidden="true" />
+                    </div>
+                  </a>
+                );
+              })}
             </div>
             <a href="#/glossary" className="mt-3 flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--forest)]/45 hover:text-[var(--forest)]">
               <span className="inline-flex items-center gap-2"><BookA size={14} aria-hidden="true" />Open the Glossary</span>
