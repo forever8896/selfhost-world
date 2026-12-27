@@ -146,6 +146,7 @@ export function HardwarePage() {
       <div className="mx-auto w-full max-w-[1200px] min-w-0 space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:space-y-12 lg:px-8 lg:py-12">
         <AtlasHeroPlate
           patternId="hardware-hero-grid"
+          variant="hardware"
           eyebrow={
             <span className="inline-flex items-center gap-2">
               <Cpu size={14} aria-hidden="true" />

@@ -169,6 +169,7 @@ export function ComparePage() {
       <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
         <AtlasHeroPlate
           patternId="compare-hero-grid"
+          variant="compare"
           eyebrow={
             <span className="inline-flex items-center gap-2 text-[var(--signal)]">
               <Scale size={14} aria-hidden="true" />

@@ -1,7 +1,16 @@
 import type { ReactNode } from 'react';
 
+export type AtlasHeroPlateVariant =
+  | 'library'
+  | 'hardware'
+  | 'guides'
+  | 'playbooks'
+  | 'compare'
+  | 'studio';
+
 interface AtlasHeroPlateProps {
   patternId: string;
+  variant?: AtlasHeroPlateVariant;
   eyebrow: ReactNode;
   title: string;
   subtitle?: string;
@@ -10,18 +19,47 @@ interface AtlasHeroPlateProps {
   stats?: Array<{ value: string; label: string }>;
 }
 
-function CartographicArtwork({ patternId }: { patternId: string }) {
+function CartographicArtwork({
+  patternId,
+  variant,
+}: {
+  patternId: string;
+  variant?: AtlasHeroPlateVariant;
+}) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at 84% 14%, rgba(200,75,40,.16), transparent 43%), radial-gradient(ellipse at 2% 94%, rgba(27,94,75,.2), transparent 47%)',
-        }}
-      />
+      {variant ? (
+        <>
+          <img
+            src={`/art/plates/${variant}.webp`}
+            alt=""
+            aria-hidden="true"
+            width={1200}
+            height={675}
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-right opacity-85"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(90deg, #161512 0%, rgba(22,21,18,0.90) 42%, rgba(22,21,18,0.28) 76%, rgba(22,21,18,0.40) 100%)',
+            }}
+          />
+        </>
+      ) : (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 84% 14%, rgba(200,75,40,.16), transparent 43%), radial-gradient(ellipse at 2% 94%, rgba(27,94,75,.2), transparent 47%)',
+          }}
+        />
+      )}
       <svg
-        className="absolute inset-0 h-full w-full text-[#d8cbb4] opacity-[0.13]"
+        className={`absolute inset-0 h-full w-full text-[#d8cbb4] ${
+          variant ? 'opacity-[0.09]' : 'opacity-[0.13]'
+        }`}
         viewBox="0 0 1200 430"
         preserveAspectRatio="xMidYMid slice"
         fill="none"
@@ -58,6 +96,7 @@ function CartographicArtwork({ patternId }: { patternId: string }) {
 
 export function AtlasHeroPlate({
   patternId,
+  variant,
   eyebrow,
   title,
   subtitle,
@@ -67,7 +106,7 @@ export function AtlasHeroPlate({
 }: AtlasHeroPlateProps) {
   return (
     <header className="dark relative isolate min-w-0 max-w-full overflow-hidden rounded-3xl border border-[#35322c] bg-[#161512] shadow-[0_28px_70px_-36px_rgba(22,21,18,0.8)]">
-      <CartographicArtwork patternId={patternId} />
+      <CartographicArtwork patternId={patternId} variant={variant} />
       <div className="relative z-10 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
         <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 max-w-2xl">

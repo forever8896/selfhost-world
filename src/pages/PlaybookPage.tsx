@@ -30,6 +30,7 @@ import { getGuideBySlug } from '../data/guides';
 import { evaluateModelPairing } from '../lib/pairing';
 import { useWiki } from '../context/WikiContext';
 import { CopyButton } from '../components/CopyButton';
+import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { NotFoundPage } from './NotFoundPage';
 import { PlaybookMiniGraphic } from '../components/VisualGraphics';
 
@@ -256,62 +257,80 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
           </span>
         </nav>
 
-        {/* Crisp 2026 Hero Header */}
-        <header className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {playbook.runsOnAlmostAnything ? (
-              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/10 px-3 py-1 text-[11px] font-medium text-[var(--forest)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" aria-hidden="true" />
-                <span>Runs on almost any laptop</span>
+        {/* Crisp 2026 Hero Plate */}
+        <AtlasHeroPlate
+          patternId="playbook-hero-grid"
+          variant="playbooks"
+          eyebrow={
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <Clock size={14} aria-hidden="true" />
+              <span>
+                {playbook.difficulty} Playbook · {playbook.setupMinutes} min setup
               </span>
-            ) : null}
-
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
-              <Clock size={11} aria-hidden="true" />
-              <span>{playbook.setupMinutes} min setup</span>
             </span>
+          }
+          title={playbook.title}
+          subtitle={playbook.hook}
+          leftExtra={
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {playbook.runsOnAlmostAnything ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/10 px-3 py-1 text-[11px] font-medium text-[var(--forest)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" aria-hidden="true" />
+                    <span>Runs on almost any laptop</span>
+                  </span>
+                ) : null}
 
-            <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
-              {playbook.difficulty}
-            </span>
-
-            <span className="inline-flex items-center rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/[0.08] px-3 py-1 text-[11px] font-semibold tabular-nums text-[var(--forest)]">
-              Saves {playbook.monthlySavings}
-            </span>
-          </div>
-
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs sm:h-14 sm:w-14">
-              <PlaybookMiniGraphic kind={playbook.icon} className="h-10 w-10 sm:h-11 sm:w-11" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-display text-2xl font-bold tracking-[-0.035em] leading-[1.08] text-[var(--text-primary)] sm:text-4xl">
-                {playbook.title}
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                {playbook.hook}
-              </p>
-            </div>
-          </div>
-
-          {/* Replaces pills */}
-          {playbook.replacesTools.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[var(--text-muted)]">
-              <span className="mr-1 font-medium">Replaces:</span>
-              {playbook.replacesTools.map((tool) => (
-                <span
-                  key={tool}
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]"
-                >
-                  {tool}
+                <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                  {playbook.difficulty}
                 </span>
-              ))}
-              <span className="ml-auto hidden text-xs text-[var(--text-muted)] sm:inline">
-                Minimum: {playbook.hardwareFloorLabel}
-              </span>
+
+                <span className="inline-flex items-center rounded-full border border-[var(--forest)]/20 bg-[var(--forest)]/[0.08] px-3 py-1 text-[11px] font-semibold tabular-nums text-[var(--forest)]">
+                  Saves {playbook.monthlySavings}
+                </span>
+              </div>
+
+              {playbook.replacesTools.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+                  <span className="font-medium">Replaces:</span>
+                  {playbook.replacesTools.map((tool) => (
+                    <span
+                      key={tool}
+                      className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      {tool}
+                    </span>
+                  ))}
+                  <span className="text-xs text-[var(--text-muted)]">
+                    Minimum: {playbook.hardwareFloorLabel}
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-3">
+                {relatedGuide ? (
+                  <a
+                    href={`#/guide/${playbook.relatedGuideSlug}`}
+                    className="ow-btn-primary inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold no-underline"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/15">
+                      <PlaybookMiniGraphic kind={playbook.icon} className="h-6 w-6" />
+                    </span>
+                    <span>Read full blueprint</span>
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </a>
+                ) : null}
+                <a
+                  href="#/"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/80 px-4 py-2 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--ochre)] hover:text-[var(--ochre)]"
+                >
+                  All playbooks
+                  <ChevronRight size={13} aria-hidden="true" />
+                </a>
+              </div>
             </div>
-          ) : null}
-        </header>
+          }
+        />
 
         {/* Live Compatibility Banner for Your Device */}
         {compatibility ? (
