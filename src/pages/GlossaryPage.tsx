@@ -67,6 +67,7 @@ export function GlossaryPage() {
       <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12 space-y-8 lg:space-y-12">
         <AtlasHeroPlate
           patternId="glossary-hero-grid"
+          variant="guides"
           eyebrow={
             <span className="inline-flex items-center gap-2">
               <BookA size={14} aria-hidden="true" />
