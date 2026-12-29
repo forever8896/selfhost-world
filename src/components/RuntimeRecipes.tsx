@@ -91,35 +91,27 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
     >
       {/* Section heading outside the terminal card for airy editorial hierarchy */}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-          <span>Run Locally</span>
+        <h2 className="m-0 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+          Run locally
         </h2>
         <span className="font-mono text-xs text-[var(--text-muted)]">
           {quant.format} · {OS_LABELS[hardware.os]} · {BACKEND_LABELS[hardware.backend]}
         </span>
       </div>
 
-      {/* Dark macOS-style terminal card */}
+      {/* Architectural dark terminal card */}
       <div className="min-w-0 overflow-hidden rounded-2xl ow-terminal-surface text-[#ece8df]">
-        {/* Chrome header + pill runtime tabs */}
-        <div className="border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* macOS window dots + label */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--signal)]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--ochre)]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--forest)]/80" />
-              </div>
-              <span className="inline-flex items-center gap-2 font-mono text-[11px] text-[#a8a196]">
-                <Terminal size={12} className="text-[#878075]" aria-hidden="true" />
-                <span>terminal</span>
-              </span>
-            </div>
+        {/* Clean runtime tab bar */}
+        <div className="border-b border-white/[0.08] bg-white/[0.02] px-4 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#9b958b]">
+              <Terminal size={12} className="text-[var(--forest)]" aria-hidden="true" />
+              <span>{activeRecipe.badge ? `${activeRecipe.label} · ${activeRecipe.badge}` : activeRecipe.label}</span>
+            </span>
 
-            {/* Pill runtime tabs */}
+            {/* Crisp runtime tabs */}
             <div
-              className="thin-scrollbar -mx-1 flex max-w-full items-center gap-1 overflow-x-auto px-1 pb-1 sm:pb-0"
+              className="thin-scrollbar -mx-1 flex max-w-full items-center gap-1 overflow-x-auto px-1"
               role="tablist"
               aria-label="Supported local runtimes"
             >
@@ -132,24 +124,13 @@ export function RuntimeRecipes({ model, quant, hardware, prefs }: RuntimeRecipes
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setSelectedRuntime(recipe.runtime)}
-                    className={`inline-flex min-h-[36px] sm:min-h-[32px] shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                    className={`inline-flex min-h-[32px] shrink-0 items-center rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
                       isActive
-                        ? 'border-white/20 bg-white/[0.14] text-white shadow-2xs'
+                        ? 'border-white/20 bg-white/[0.12] text-white'
                         : 'border-transparent bg-transparent text-[#a8a196] hover:bg-white/[0.06] hover:text-[#e2ddd2]'
                     }`}
                   >
-                    <span>{recipe.label}</span>
-                    {recipe.badge ? (
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-[11px] leading-tight ${
-                          isActive
-                            ? 'border border-[var(--forest)]/25 bg-[var(--forest)]/15 text-[var(--forest)]'
-                            : 'bg-white/[0.06] text-[#a8a196]'
-                        }`}
-                      >
-                        {recipe.badge}
-                      </span>
-                    ) : null}
+                    {recipe.label}
                   </button>
                 );
               })}
