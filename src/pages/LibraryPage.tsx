@@ -4,8 +4,6 @@ import {
   Check,
   ChevronDown,
   Cpu,
-  Download,
-  Gauge,
   Layers,
   LayoutGrid,
   List,
@@ -23,28 +21,54 @@ import {
 } from '../types/model';
 import type { FitStatus } from '../types/hardware';
 import { ALL_MODELS } from '../data/models';
-import { getModelBenchmarks } from '../data/modelBenchmarks';
-import { formatCompactDownloads, getLiveSignalForModel } from '../lib/liveSignals';
 import { searchModels, type ModelSearchFilters } from '../lib/search';
-import {
-  getFriendlyDownloadSize,
-  getFriendlyLicense,
-  getPlainModelPitch,
-} from '../lib/plainEnglish';
+import { getPlainModelPitch } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { FitBadge } from '../components/FitBadge';
 import {
   CONTEXT_OPTIONS,
   KV_OPTIONS,
-  RUNTIME_LABELS,
-  formatParams,
   getModalityMeta,
 } from '../components/formatters';
 
 type SortKey = 'best-match' | 'popular' | 'smallest-download' | 'newest';
 type ViewMode = 'grid' | 'list';
 type CapabilityId = 'all' | 'chat' | 'coding' | 'tts' | 'stt' | 'docs' | 'images' | 'video' | 'music';
+
+const MODALITY_ACCENT: Record<Modality, string> = {
+  llm: 'var(--signal)',
+  edge: 'var(--signal)',
+  coding: 'var(--forest)',
+  reasoning: 'var(--ochre)',
+  vision: 'var(--ultra)',
+  embedding: 'var(--ultra)',
+  audio: 'var(--ochre)',
+  image: 'var(--plum)',
+  video: 'var(--plum)',
+};
+
+function formatCompactSize(gb: number): string {
+  if (gb <= 0) return 'Tiny';
+  if (gb < 1) return `${Math.max(1, Math.round(gb * 1000))} MB`;
+  return `${gb < 10 ? Number(gb.toFixed(1)) : Math.round(gb)} GB`;
+}
+
+function getShortPace(status: FitStatus, tokPerSec: number, isTokenModel: boolean): string {
+  if (status === 'wont-fit') return 'Too large';
+  if (status === 'partial-offload') return 'Slower';
+  if (!isTokenModel) return 'Real-time';
+  if (tokPerSec >= 30) return 'Instant';
+  if (tokPerSec >= 12) return 'Fast';
+  return 'Smooth';
+}
+
+function getShortLicense(cat: LicenseCategory): string {
+  if (cat === 'permissive') return 'Commercial';
+  if (cat === 'community') return 'Open';
+  if (cat === 'non-commercial') return 'Personal';
+  return 'Research';
+}
 
 const CAPABILITY_FILTERS: Array<{ id: CapabilityId; label: string }> = [
   { id: 'all', label: 'All' },
@@ -123,46 +147,6 @@ const LICENSE_FILTER_OPTIONS: Array<{ value: LicenseCategory | 'all'; label: str
   { value: 'non-commercial', label: 'Non-Commercial' },
   { value: 'research', label: 'Research Only' },
 ];
-
-/** Relatable "what it is great at" pill, derived from the editorial benchmark profile. */
-function getStrengthLabel(slug: string, modality: Modality): string {
-  const bench = getModelBenchmarks(slug);
-  const creative: Partial<Record<Modality, string>> = {
-    audio: 'Studio-grade Speech & Audio',
-    image: 'Stunning Image Creation',
-    video: 'Smooth Video Generation',
-    vision: 'Understands Images & Documents',
-    embedding: 'Finds the Right Documents Fast',
-  };
-  if (!bench) return creative[modality] ?? 'Everyday AI Helper';
-  const { scores } = bench;
-  const candidates: Array<{ label: string; value: number }> = [];
-  if (scores.coding !== null) candidates.push({ label: 'Great at Coding & Debugging', value: scores.coding });
-  if (scores.reasoning !== null) candidates.push({ label: 'Strong Step-by-step Thinking', value: scores.reasoning });
-  if (scores.multimodalOrCreative !== null) {
-    candidates.push({
-      label: creative[modality] ?? 'Creative & Multimodal',
-      value: scores.multimodalOrCreative,
-    });
-  }
-  candidates.push({ label: 'Strong All-round Helper', value: scores.generalQuality - 1 });
-  candidates.sort((a, b) => b.value - a.value);
-  return candidates[0].label;
-}
-
-/** Plain-English feel on this device (no tok/s, no jargon). */
-function getFeelLabel(status: FitStatus, tokPerSec: number, tokenModel: boolean): string {
-  switch (status) {
-    case 'runs-great':
-      return tokenModel && tokPerSec >= 35 ? 'Instant' : 'Smooth';
-    case 'tight-fit':
-      return 'Tight fit';
-    case 'partial-offload':
-      return 'Slow';
-    case 'wont-fit':
-      return 'Too large';
-  }
-}
 
 const FEEL_COLOR: Record<FitStatus, string> = {
   'runs-great': 'text-[var(--forest)]',
@@ -425,13 +409,12 @@ export function LibraryPage({
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {staffPicks.map((pick) => {
                 const inCart = cartModelSlugs.includes(pick.model.slug);
-                const diskGb = pick.pairing.bestQuant.diskGb;
-                const sizeText = diskGb < 1 ? `~${Math.round(diskGb * 1000)} MB` : `~${diskGb < 10 ? Number(diskGb.toFixed(1)) : Math.round(diskGb)} GB`;
+                const sizeText = formatCompactSize(pick.pairing.bestQuant.diskGb);
                 return (
                   <article
                     key={pick.id}
-                    className="editorial-card flex flex-col justify-between rounded-2xl p-4"
-                    style={{ borderTop: `3px solid ${pick.accent}` }}
+                    className="editorial-card editorial-card-interactive group flex flex-col justify-between overflow-hidden rounded-2xl p-5 hover:-translate-y-0.5"
+                    style={{ borderTop: `2px solid ${pick.accent}` }}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -445,19 +428,19 @@ export function LibraryPage({
                           {sizeText}
                         </span>
                       </div>
-                      <h3 className="font-display m-0 mt-2 text-base font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                      <h3 className="font-display m-0 mt-2.5 text-[17px] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--text-primary)]">
                         <a
                           href={`#/model/${pick.model.slug}`}
-                          className="text-[var(--text-primary)] no-underline hover:text-[var(--signal)]"
+                          className="text-inherit no-underline transition-colors group-hover:text-[var(--signal)]"
                         >
                           {pick.model.name}
                         </a>
                       </h3>
-                      <p className="m-0 mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="m-0 mt-1.5 line-clamp-2 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
                         {getPlainModelPitch(pick.model)}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5">
                       <FitBadge status={pick.pairing.bestStatus} size="xs" inline />
                       <button
                         type="button"
@@ -467,7 +450,7 @@ export function LibraryPage({
                           inCart ? 'ow-btn-selected' : 'ow-btn-secondary'
                         }`}
                       >
-                        {inCart ? <Check size={12} /> : <Plus size={12} />}
+                        {inCart ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
                         <span>{inCart ? 'In Stack' : 'Add'}</span>
                       </button>
                     </div>
@@ -478,14 +461,14 @@ export function LibraryPage({
           </section>
         ) : null}
 
-        {/* Airy Filter Bar */}
+        {/* Sleek Architectural Filter Bar */}
         <section
           aria-label="Filter model library"
-          className="editorial-card rounded-2xl p-4 sm:p-6 space-y-4"
+          className="editorial-card rounded-2xl p-3.5 sm:p-4 space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div
-              className="thin-scrollbar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 pb-1"
+              className="thin-scrollbar -mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-0.5"
               role="group"
               aria-label="Filter by capability"
             >
@@ -497,10 +480,10 @@ export function LibraryPage({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setCapability(filter.id)}
-                    className={`inline-flex min-h-[36px] sm:min-h-[32px] shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[34px] sm:min-h-[32px] shrink-0 items-center rounded-[8px] border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {filter.label}
@@ -508,23 +491,40 @@ export function LibraryPage({
                 );
               })}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setFitsOnly((v) => !v)}
                 aria-pressed={fitsOnly}
-                className={`inline-flex min-h-[36px] items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                  fitsOnly
-                    ? 'border-[var(--forest)]/45 bg-[var(--forest)]/10 text-[var(--forest)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  fitsOnly ? 'ow-btn-selected' : 'ow-btn-secondary'
                 }`}
               >
-                {fitsOnly ? <Check size={13} aria-hidden="true" /> : null}
+                {fitsOnly ? <Check size={12} aria-hidden="true" /> : null}
                 <span>Fits my device</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => setTuningOpen((v) => !v)}
+                aria-expanded={tuningOpen}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  tuningOpen || license !== 'all' || runtime !== 'all'
+                    ? 'ow-btn-selected'
+                    : 'ow-btn-secondary'
+                }`}
+              >
+                <SlidersHorizontal size={12} aria-hidden="true" />
+                <span>Filters</span>
+                <ChevronDown
+                  size={12}
+                  className={`transition-transform ${tuningOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
               <div
-                className="inline-flex shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-1"
+                className="inline-flex shrink-0 rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-page)] p-0.5"
                 role="group"
                 aria-label="Layout view"
               >
@@ -533,7 +533,7 @@ export function LibraryPage({
                   onClick={() => setViewMode('grid')}
                   aria-pressed={viewMode === 'grid'}
                   aria-label="Grid view"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-[7px] transition-colors cursor-pointer ${
                     viewMode === 'grid'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -546,7 +546,7 @@ export function LibraryPage({
                   onClick={() => setViewMode('list')}
                   aria-pressed={viewMode === 'list'}
                   aria-label="List view"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-[7px] transition-colors cursor-pointer ${
                     viewMode === 'list'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -558,139 +558,133 @@ export function LibraryPage({
             </div>
           </div>
 
-          {/* Secondary Selects + Collapsible Memory Tuning */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={license}
-                onChange={(e) => setLicense(e.target.value as LicenseCategory | 'all')}
-                aria-label="Filter by license"
-                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
-              >
-                {LICENSE_FILTER_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={runtime}
-                onChange={(e) => setRuntime(e.target.value as RuntimeId | 'all')}
-                aria-label="Filter by runtime"
-                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
-              >
-                {RUNTIME_FILTER_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-                aria-label="Sort models"
-                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--link-wiki)] focus:outline-none"
-              >
-                <option value="best-match">Sort: Best Match</option>
-                <option value="popular">Sort: Popular</option>
-                <option value="smallest-download">Sort: Smallest Download</option>
-                <option value="newest">Sort: Newest</option>
-              </select>
-
+          {tag || hasActiveFilters ? (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               {tag ? (
                 <button
                   type="button"
                   onClick={() => setTag('')}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--link-wiki)]/40 bg-[var(--link-wiki)]/10 px-3 py-1 font-mono text-[11px] font-medium text-[var(--link-wiki)] cursor-pointer"
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-[7px] border border-[var(--signal)]/35 bg-[var(--signal)]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--signal)] cursor-pointer"
                 >
                   <span>#{tag}</span>
                   <X size={11} aria-hidden="true" />
                 </button>
               ) : null}
-            </div>
-
-            <div className="flex items-center gap-2">
               {hasActiveFilters ? (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-[7px] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  <RotateCcw size={12} aria-hidden="true" />
-                  <span>Reset</span>
+                  <RotateCcw size={11} aria-hidden="true" />
+                  <span>Reset filters</span>
                 </button>
               ) : null}
-
-              <button
-                type="button"
-                onClick={() => setTuningOpen((v) => !v)}
-                aria-expanded={tuningOpen}
-                className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <SlidersHorizontal size={12} aria-hidden="true" />
-                <span>Advanced memory tuning</span>
-                <ChevronDown
-                  size={13}
-                  className={`transition-transform ${tuningOpen ? 'rotate-180' : ''}`}
-                  aria-hidden="true"
-                />
-              </button>
             </div>
-          </div>
+          ) : null}
 
-          {/* Collapsible Advanced Memory Tuning (hidden by default) */}
+          {/* Collapsible Filters & Memory Tuning (tucked cleanly away by default) */}
           {tuningOpen ? (
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                  Target Context Length
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {ADVANCED_CONTEXT_OPTIONS.map((opt) => {
-                    const active = prefs.contextLength === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => updatePrefs({ contextLength: opt.value })}
-                        className={`min-h-[32px] rounded-lg border px-3 py-1 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                            : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
+            <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="space-y-1.5">
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">License</span>
+                  <select
+                    value={license}
+                    onChange={(e) => setLicense(e.target.value as LicenseCategory | 'all')}
+                    aria-label="Filter by license"
+                    className="min-h-[36px] w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
+                  >
+                    {LICENSE_FILTER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
                         {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">Runtime</span>
+                  <select
+                    value={runtime}
+                    onChange={(e) => setRuntime(e.target.value as RuntimeId | 'all')}
+                    aria-label="Filter by runtime"
+                    className="min-h-[36px] w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
+                  >
+                    {RUNTIME_FILTER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">Sort</span>
+                  <select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as SortKey)}
+                    aria-label="Sort models"
+                    className="min-h-[36px] w-full rounded-[9px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--signal)] focus:outline-none"
+                  >
+                    <option value="best-match">Best Match</option>
+                    <option value="popular">Most Popular</option>
+                    <option value="smallest-download">Smallest Download</option>
+                    <option value="newest">Newest</option>
+                  </select>
+                </label>
               </div>
 
-              <div className="space-y-2">
-                <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                  KV Cache Precision
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {KV_OPTIONS.map((opt) => {
-                    const active = prefs.kvCacheQuant === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
-                        title={opt.hint}
-                        className={`min-h-[32px] rounded-lg border px-3 py-1 font-mono text-xs transition-colors cursor-pointer ${
-                          active
-                            ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                            : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
+              <div className="grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    Target Context Length
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {ADVANCED_CONTEXT_OPTIONS.map((opt) => {
+                      const active = prefs.contextLength === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updatePrefs({ contextLength: opt.value })}
+                          className={`min-h-[32px] rounded-[8px] border px-3 py-1 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    KV Cache Precision
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {KV_OPTIONS.map((opt) => {
+                      const active = prefs.kvCacheQuant === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updatePrefs({ kvCacheQuant: opt.value })}
+                          title={opt.hint}
+                          className={`min-h-[32px] rounded-[8px] border px-3 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -743,95 +737,83 @@ export function LibraryPage({
               const isComparing = compareSlugs.includes(model.slug);
               const isInStack = cartModelSlugs.includes(model.slug);
               const modMeta = getModalityMeta(model.modality);
-              const friendlyLicense = getFriendlyLicense(model.licenseCategory, model.license);
-              const liveSig = getLiveSignalForModel(model.runtimeSpec.hfRepo);
+              const accent = MODALITY_ACCENT[model.modality];
 
               return (
                 <article
                   key={model.slug}
-                  className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:p-6 hover:-translate-y-0.5"
+                  className="editorial-card editorial-card-interactive group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-5 hover:-translate-y-0.5"
+                  style={{ borderTop: `2px solid ${accent}` }}
                 >
                   <div className="min-w-0 space-y-3">
-                    {/* Top Row: Quiet editorial category eyebrow + Swiss Fit Gauge */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                        {getStrengthLabel(model.slug, model.modality)}
+                    {/* Row 1: Quiet publisher + role | Crisp inline Swiss 4-bar Fit Gauge */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-medium text-[var(--text-muted)]">
+                        {model.publisher} · {modMeta.shortLabel}
                       </span>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-2">
                         {model.deprecatedNote ? (
                           <span
                             title={model.deprecatedNote}
-                            className="inline-flex items-center rounded-[6px] border border-[var(--plum)]/35 bg-[var(--plum)]/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
+                            className="font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
                           >
                             Retired
                           </span>
                         ) : null}
                         {pairing ? (
-                          <FitBadge status={pairing.bestStatus} size="xs" />
+                          <FitBadge status={pairing.bestStatus} size="xs" inline />
                         ) : null}
                       </div>
                     </div>
 
-                    {/* Title + What it gives you */}
-                    <div className="space-y-2">
-                      <h2 className="m-0 font-display text-lg font-semibold leading-snug text-[var(--text-primary)]">
+                    {/* Row 2: Sculptural Display Title + ONE crisp plain-English sentence */}
+                    <div className="space-y-1.5">
+                      <h2 className="m-0 font-display text-[19px] font-bold leading-[1.2] tracking-[-0.03em] text-[var(--text-primary)]">
                         <a
                           href={`#/model/${model.slug}`}
-                          className="text-inherit no-underline hover:text-[var(--link-wiki)]"
+                          className="text-inherit no-underline transition-colors group-hover:text-[var(--signal)]"
                         >
                           {model.name}
                         </a>
                       </h2>
-                      <p className="m-0 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {model.summary}
+                      <p className="m-0 line-clamp-2 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                        {getPlainModelPitch(model)}
                       </p>
                     </div>
-
-                    {/* Fit & feel + download */}
-                    {pairing ? (
-                      <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 py-3 text-xs">
-                        <div className={`flex items-center gap-2 font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
-                          <Gauge size={12} className="shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {getFeelLabel(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-                          <Download size={12} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                          <span className="truncate tabular-nums">{getFriendlyDownloadSize(pairing.bestQuant.diskGb)}</span>
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {/* Muted technical footer */}
-                    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                      <span>{model.publisher}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{modMeta.shortLabel}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}</span>
-                      {pairing ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{pairing.bestQuant.format}</span>
-                        </>
-                      ) : null}
-                      <span aria-hidden="true">·</span>
-                      <span className="font-sans">{friendlyLicense.label}</span>
-                      {liveSig && liveSig.downloads > 0 ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span title="30-day Hugging Face Hub pulls">
-                            {formatCompactDownloads(liveSig.downloads)} HF pulls
-                          </span>
-                        </>
-                      ) : null}
-                    </p>
                   </div>
 
-                  {/* Card Actions */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                    <div className="flex flex-wrap items-center gap-2">
+                  {/* Row 3 & 4: Clean 3-column Swiss spec strip + serene action footer */}
+                  <div className="mt-5 space-y-3.5">
+                    {pairing ? (
+                      <dl className="m-0 grid grid-cols-3 divide-x divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] py-2.5">
+                        <div className="pr-2">
+                          <dt className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                            Size
+                          </dt>
+                          <dd className="m-0 mt-0.5 truncate font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                            {formatCompactSize(pairing.bestQuant.diskGb)}
+                          </dd>
+                        </div>
+                        <div className="px-2.5">
+                          <dt className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                            Pace
+                          </dt>
+                          <dd className={`m-0 mt-0.5 truncate text-xs font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
+                            {getShortPace(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
+                          </dd>
+                        </div>
+                        <div className="pl-2.5">
+                          <dt className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                            License
+                          </dt>
+                          <dd className="m-0 mt-0.5 truncate text-xs font-medium text-[var(--text-secondary)]">
+                            {getShortLicense(model.licenseCategory)}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : null}
+
+                    <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => toggleCart(model.slug)}
@@ -848,42 +830,33 @@ export function LibraryPage({
                         ) : (
                           <>
                             <Plus size={12} aria-hidden="true" />
-                            <span>Add to Stack</span>
+                            <span>Add</span>
                           </>
                         )}
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleCompare(model.slug)}
-                        aria-pressed={isComparing}
-                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-[10px] border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                          isComparing
-                            ? 'border-[var(--signal)]/50 bg-[var(--signal)]/[0.08] text-[var(--signal)]'
-                            : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {isComparing ? (
-                          <>
-                            <Check size={12} aria-hidden="true" />
-                            <span>Comparing</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={12} aria-hidden="true" />
-                            <span>Compare</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(model.slug)}
+                          aria-pressed={isComparing}
+                          className={`text-xs font-medium transition-colors cursor-pointer ${
+                            isComparing
+                              ? 'text-[var(--signal)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {isComparing ? 'Comparing' : 'Compare'}
+                        </button>
+                        <a
+                          href={`#/model/${model.slug}`}
+                          className="inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:text-[var(--signal)]"
+                        >
+                          <span>Specs</span>
+                          <ArrowRight size={12} aria-hidden="true" />
+                        </a>
+                      </div>
                     </div>
-
-                    <a
-                      href={`#/model/${model.slug}`}
-                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold wiki-link"
-                    >
-                      <span>Details</span>
-                      <ArrowRight size={12} aria-hidden="true" />
-                    </a>
                   </div>
                 </article>
               );
@@ -894,7 +867,7 @@ export function LibraryPage({
               <button
                 type="button"
                 onClick={() => setShowAllModels(true)}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]"
+                className="ow-btn-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-2 px-6 py-2 text-xs font-semibold"
               >
                 Show all {filteredModels.length} models
               </button>
@@ -902,72 +875,72 @@ export function LibraryPage({
           ) : null}
           </div>
         ) : (
-          /* Minimalist 2026 List View (zero horizontal overflow on mobile) */
+          /* Refined Swiss List View */
           <div className="editorial-card divide-y divide-[var(--border-hairline)] overflow-hidden rounded-2xl">
             {filteredModels.map((model) => {
               const pairing = pairingMap[model.slug];
               const isComparing = compareSlugs.includes(model.slug);
               const isInStack = cartModelSlugs.includes(model.slug);
               const modMeta = getModalityMeta(model.modality);
-              const friendlyLicense = getFriendlyLicense(model.licenseCategory, model.license);
+              const accent = MODALITY_ACCENT[model.modality];
 
               return (
                 <article
                   key={model.slug}
-                  className="flex flex-col gap-3 p-4 sm:p-6 transition-colors hover:bg-[var(--bg-subtle)]/55 md:flex-row md:items-center md:justify-between md:gap-4"
+                  className="group flex flex-col gap-3 p-4 sm:px-6 sm:py-5 transition-colors hover:bg-[var(--bg-subtle)]/55 md:flex-row md:items-center md:justify-between md:gap-6"
+                  style={{ borderLeft: `2px solid ${accent}` }}
                 >
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="m-0 font-display text-lg font-semibold leading-snug text-[var(--text-primary)]">
-                        <a
-                          href={`#/model/${model.slug}`}
-                          className="text-inherit no-underline hover:text-[var(--link-wiki)]"
-                        >
-                          {model.name}
-                        </a>
-                      </h2>
-                      {pairing ? <FitBadge status={pairing.bestStatus} size="xs" /> : null}
-                      <span className="rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-2 py-1 text-[11px] font-semibold text-[var(--ultra)]">
-                        {getStrengthLabel(model.slug, model.modality)}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-xs font-medium text-[var(--text-muted)]">
+                        {model.publisher} · {modMeta.shortLabel}
                       </span>
+                      {model.deprecatedNote ? (
+                        <span
+                          title={model.deprecatedNote}
+                          className="font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
+                        >
+                          Retired
+                        </span>
+                      ) : null}
+                      {pairing ? <FitBadge status={pairing.bestStatus} size="xs" inline /> : null}
                     </div>
 
-                    <p className="m-0 line-clamp-2 text-xs text-[var(--text-primary)]">
-                      {model.summary}
+                    <h2 className="m-0 font-display text-[17px] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--text-primary)]">
+                      <a
+                        href={`#/model/${model.slug}`}
+                        className="text-inherit no-underline transition-colors group-hover:text-[var(--signal)]"
+                      >
+                        {model.name}
+                      </a>
+                    </h2>
+
+                    <p className="m-0 line-clamp-1 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                      {getPlainModelPitch(model)}
                     </p>
 
                     {pairing ? (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <span className={`font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
-                          {getFeelLabel(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs">
+                        <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                          {formatCompactSize(pairing.bestQuant.diskGb)}
                         </span>
-                        <span className="tabular-nums text-[var(--text-secondary)]">
-                          {getFriendlyDownloadSize(pairing.bestQuant.diskGb)}
+                        <span className={`font-semibold ${FEEL_COLOR[pairing.bestStatus]}`}>
+                          {getShortPace(pairing.bestStatus, pairing.bestQuant.estimatedTokPerSec, model.contextLength > 0)}
+                        </span>
+                        <span className="text-[var(--text-muted)]">
+                          {getShortLicense(model.licenseCategory)}
                         </span>
                       </div>
                     ) : null}
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                      <span>{model.publisher}</span>
-                      <span>{modMeta.shortLabel}</span>
-                      <span>{formatParams(model.totalParamsB, model.activeParamsB, model.architecture)}</span>
-                      {pairing ? <span>{pairing.bestQuant.format}</span> : null}
-                      <span className="font-sans">{friendlyLicense.label}</span>
-                      {model.runtimes.length > 0 ? (
-                        <span>{model.runtimes.slice(0, 3).map((r) => RUNTIME_LABELS[r]).join(', ')}</span>
-                      ) : null}
-                    </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-3">
                     <button
                       type="button"
                       onClick={() => toggleCart(model.slug)}
                       aria-pressed={isInStack}
-                      className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                        isInStack
-                          ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        isInStack ? 'ow-btn-selected' : 'ow-btn-secondary'
                       }`}
                     >
                       {isInStack ? (
@@ -977,8 +950,8 @@ export function LibraryPage({
                         </>
                       ) : (
                         <>
-                          <Layers size={12} aria-hidden="true" />
-                          <span>+ Add to Stack</span>
+                          <Plus size={12} aria-hidden="true" />
+                          <span>Add</span>
                         </>
                       )}
                     </button>
@@ -987,30 +960,20 @@ export function LibraryPage({
                       type="button"
                       onClick={() => toggleCompare(model.slug)}
                       aria-pressed={isComparing}
-                      className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`text-xs font-medium transition-colors cursor-pointer ${
                         isComparing
-                          ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          ? 'text-[var(--signal)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {isComparing ? (
-                        <>
-                          <Check size={12} aria-hidden="true" />
-                          <span>Comparing</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={12} aria-hidden="true" />
-                          <span>Compare</span>
-                        </>
-                      )}
+                      {isComparing ? 'Comparing' : 'Compare'}
                     </button>
 
                     <a
                       href={`#/model/${model.slug}`}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]"
+                      className="inline-flex min-h-[34px] items-center gap-1 text-xs font-semibold text-[var(--text-primary)] no-underline transition-colors hover:text-[var(--signal)]"
                     >
-                      <span>Read</span>
+                      <span>Specs</span>
                       <ArrowRight size={12} aria-hidden="true" />
                     </a>
                   </div>
