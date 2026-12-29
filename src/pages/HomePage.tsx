@@ -703,6 +703,10 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               </span>
             </div>
 
+            <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
+              Reads your GPU, memory, and OS so we only suggest models that actually fit your machine. Installs nothing.
+            </p>
+
             <div className="atlas-probe-preview" title={probeInfo.command}>
               <span className="select-none text-[var(--ochre)]" aria-hidden="true">
                 {activeProbeOs === 'windows' ? 'PS>' : '$'}
@@ -1233,6 +1237,10 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               </div>
 
               {/* Focused terminal block + ONE primary copy button */}
+              <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Installs {activeInterfaceMeta.name}, downloads the models above straight to your machine, and opens it ready to use.
+              </p>
+
               <div className="atlas-terminal !mt-0">
                 <div className="atlas-copy">
                   <span className="inline-flex items-center gap-2">
