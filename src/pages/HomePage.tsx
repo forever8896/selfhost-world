@@ -27,7 +27,6 @@ import {
 import type { Modality, ModelEntry } from '../types/model';
 import type { FitStatus, HostOS } from '../types/hardware';
 import { INTERFACE_CHOICES, type InterfaceChoiceId } from '../types/cart';
-import { LiveWorkspacePreview } from '../components/LiveWorkspacePreview';
 import { ALL_MODELS, MODEL_BY_SLUG, getModelsByModality } from '../data/models';
 import { useWiki } from '../context/WikiContext';
 import {
@@ -960,22 +959,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             </div>
           </div>
         </div>
-      </section>
-
-      {/* STEP 04: ENJOY */}
-      <section id="enjoy" className="atlas-wrap atlas-step" aria-label="Preview your local AI workspace">
-        <div className="atlas-step-head">
-          <div>
-            <span className="atlas-step-num font-mono">04 · Enjoy</span>
-            <h2 className="font-display">See what you get</h2>
-          </div>
-        </div>
-        <LiveWorkspacePreview
-          models={cartModels}
-          interfaceId={cartInterface}
-          hardware={hardware}
-          pairingMap={pairingMap}
-        />
       </section>
     </div>
   );
