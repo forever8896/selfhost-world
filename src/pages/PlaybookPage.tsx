@@ -34,6 +34,64 @@ import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { NotFoundPage } from './NotFoundPage';
 import { PlaybookMiniGraphic } from '../components/VisualGraphics';
 
+interface PlaybookCoverPlate {
+  src: string;
+  alt: string;
+  plateNo: string;
+  caption: string;
+}
+
+const PLAYBOOK_COVER_PLATES: Record<string, PlaybookCoverPlate> = {
+  'offline-meeting-transcripts': {
+    src: '/art/playbooks/offline-meeting-transcripts.webp',
+    alt: 'Editorial plate of a studio microphone converting acoustic waves into timestamped parchment transcripts.',
+    plateNo: 'P1',
+    caption: 'Local speech-to-text: turning recordings into clean timestamped transcripts with zero cloud upload.',
+  },
+  'natural-local-audiobooks': {
+    src: '/art/playbooks/natural-local-audiobooks.webp',
+    alt: 'Editorial plate of an open hardcover book radiating harmonic sound ribbons into studio headphones.',
+    plateNo: 'P2',
+    caption: 'Neural voice synthesis: converting articles and books into natural offline audio.',
+  },
+  'private-pdf-chat': {
+    src: '/art/playbooks/private-pdf-chat.webp',
+    alt: 'Editorial plate of an architectural archive cabinet illuminated by a local retrieval prism.',
+    plateNo: 'P3',
+    caption: 'Air-gapped document Q&A: grounded answers with citations from your own PDFs and notes.',
+  },
+  'offline-voice-dictation': {
+    src: '/art/playbooks/offline-voice-dictation.webp',
+    alt: 'Editorial plate of a matte mechanical keyboard with a vermilion hotkey emitting calm voice ripples.',
+    plateNo: 'P4',
+    caption: 'Push-to-talk local dictation: speak into any text field with near-zero latency.',
+  },
+  'private-everyday-chatgpt': {
+    src: '/art/playbooks/private-everyday-chatgpt.webp',
+    alt: 'Editorial plate of an alpine study desk with a laptop running a private offline assistant.',
+    plateNo: 'P5',
+    caption: 'Everyday offline assistant: writing, research, and brainstorming that stays on your machine.',
+  },
+  'scan-screenshots-and-receipts': {
+    src: '/art/playbooks/scan-screenshots-and-receipts.webp',
+    alt: 'Editorial plate of a brass rangefinder lens projecting an alignment grid over receipts and charts.',
+    plateNo: 'P6',
+    caption: 'Local vision and OCR: extract structured numbers, tables, and notes from screenshots and scans.',
+  },
+  'offline-coding-copilot': {
+    src: '/art/playbooks/offline-coding-copilot.webp',
+    alt: 'Editorial plate of twin drafting compasses assembling modular geometric code blocks.',
+    plateNo: 'P7',
+    caption: 'Private repository copilot: autocomplete and refactoring for confidential codebases.',
+  },
+  'unlimited-local-images': {
+    src: '/art/playbooks/unlimited-local-images.webp',
+    alt: 'Editorial plate of a Swiss lithograph printmaking roller pressing geometric mineral pigment prints.',
+    plateNo: 'P8',
+    caption: 'Local image generation: unlimited drafts, illustrations, and edits with zero per-image fees.',
+  },
+};
+
 interface PlaybookPageProps {
   slug: string;
 }
@@ -331,6 +389,24 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
             </div>
           }
         />
+
+        {/* Editorial Playbook Cover Plate */}
+        {PLAYBOOK_COVER_PLATES[playbook.slug] ? (
+          <figure className="wiki-surface overflow-hidden rounded-2xl">
+            <img
+              src={PLAYBOOK_COVER_PLATES[playbook.slug].src}
+              alt={PLAYBOOK_COVER_PLATES[playbook.slug].alt}
+              width={1280}
+              height={720}
+              decoding="async"
+              loading="eager"
+              className="block aspect-video w-full object-cover"
+            />
+            <figcaption className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 font-mono text-[11px] text-[var(--text-muted)]">
+              PLATE {PLAYBOOK_COVER_PLATES[playbook.slug].plateNo} · {PLAYBOOK_COVER_PLATES[playbook.slug].caption}
+            </figcaption>
+          </figure>
+        ) : null}
 
         {/* Live Compatibility Banner for Your Device */}
         {compatibility ? (
@@ -744,29 +820,43 @@ export function PlaybookPage({ slug }: PlaybookPageProps) {
             >
               {morePlaybooks.map((other) => {
                 const OtherIcon = getPlaybookIcon(other.icon);
+                const otherPlate = PLAYBOOK_COVER_PLATES[other.slug];
                 return (
                   <a
                     key={other.slug}
                     href={`#/playbook/${other.slug}`}
-                    className="editorial-card editorial-card-interactive group flex flex-col justify-between rounded-2xl p-4 no-underline"
+                    className="editorial-card editorial-card-interactive group flex flex-col justify-between overflow-hidden rounded-2xl no-underline"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
-                          <OtherIcon size={15} aria-hidden="true" />
-                        </span>
-                        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-2 py-1 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
-                          {other.setupMinutes} min
-                        </span>
+                      {otherPlate ? (
+                        <img
+                          src={otherPlate.src}
+                          alt={otherPlate.alt}
+                          width={1280}
+                          height={720}
+                          loading="lazy"
+                          decoding="async"
+                          className="block aspect-video w-full border-b border-[var(--border-hairline)] object-cover"
+                        />
+                      ) : null}
+                      <div className="p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
+                            <OtherIcon size={15} aria-hidden="true" />
+                          </span>
+                          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-2 py-1 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                            {other.setupMinutes} min
+                          </span>
+                        </div>
+                        <h3 className="m-0 mt-3 font-display text-sm font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                          {other.shortTitle}
+                        </h3>
+                        <p className="m-0 mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {other.hook}
+                        </p>
                       </div>
-                      <h3 className="m-0 mt-3 font-display text-sm font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                        {other.shortTitle}
-                      </h3>
-                      <p className="m-0 mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {other.hook}
-                      </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[11px]">
+                    <div className="mx-4 mb-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[11px]">
                       <span className="truncate font-medium tabular-nums text-[var(--forest)]">
                         Saves {other.monthlySavings}
                       </span>

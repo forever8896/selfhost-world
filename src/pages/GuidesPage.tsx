@@ -1002,8 +1002,8 @@ export function GuidesPage() {
                       <img
                         src={plate.src}
                         alt={plate.alt}
-                        width={1024}
-                        height={576}
+                        width={1440}
+                        height={810}
                         loading="lazy"
                         decoding="async"
                         className="block aspect-video w-full object-cover border-b border-[var(--border-hairline)]"

@@ -34,16 +34,16 @@ function CartographicArtwork({
             src={`/art/plates/${variant}.webp`}
             alt=""
             aria-hidden="true"
-            width={1200}
-            height={675}
+            width={2048}
+            height={878}
             decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-right opacity-85"
+            className="absolute inset-0 h-full w-full object-cover object-right opacity-90"
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(90deg, #161512 0%, rgba(22,21,18,0.90) 42%, rgba(22,21,18,0.28) 76%, rgba(22,21,18,0.40) 100%)',
+                'linear-gradient(90deg, #161512 0%, rgba(22,21,18,0.88) 40%, rgba(22,21,18,0.18) 72%, rgba(22,21,18,0.28) 100%)',
             }}
           />
         </>

@@ -89,8 +89,8 @@ export function GuideArticlePage({ guide }: GuideArticlePageProps) {
             <img
               src={coverPlate.src}
               alt={coverPlate.alt}
-              width={1024}
-              height={576}
+              width={1440}
+              height={810}
               decoding="async"
               loading="eager"
               className="block aspect-video w-full object-cover"

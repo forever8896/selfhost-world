@@ -20,8 +20,8 @@ export function HardwareIllustration({ family, className = 'h-16 w-24' }: Hardwa
       src={src}
       alt=""
       aria-hidden="true"
-      width={384}
-      height={288}
+      width={768}
+      height={576}
       decoding="async"
       className={`ow-hw-art object-contain select-none ${className}`}
     />

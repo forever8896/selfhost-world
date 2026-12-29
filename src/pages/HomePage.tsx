@@ -430,10 +430,12 @@ function AtlasHeroPanorama() {
 
   return (
     <div ref={panoramaRef} className="atlas-panorama" aria-hidden="true">
-      <img src="/art/hero/hero-light.webp" alt="" width={1344} height={756} decoding="async" fetchPriority="high" className="atlas-hero-img atlas-hero-img-light atlas-parallax-far" />
-      <img src="/art/hero/hero-dark.webp" alt="" width={1344} height={756} decoding="async" fetchPriority="high" className="atlas-hero-img atlas-hero-img-dark atlas-parallax-far" />
-      <img src="/art/hero/mid-ridge.webp" alt="" width={1344} height={756} decoding="async" className="atlas-hero-img atlas-hero-layer-mid atlas-parallax-mid" />
-      <img src="/art/hero/near-pines.webp" alt="" width={1344} height={756} decoding="async" className="atlas-hero-img atlas-hero-layer-near atlas-parallax-near" />
+      <img src="/art/hero/hero-far-light.webp" alt="" width={2880} height={1234} decoding="async" fetchPriority="high" className="atlas-hero-img atlas-hero-img-light atlas-parallax-far" />
+      <img src="/art/hero/hero-far-dark.webp" alt="" width={2880} height={1234} decoding="async" fetchPriority="high" className="atlas-hero-img atlas-hero-img-dark atlas-parallax-far" />
+      <img src="/art/hero/hero-mid-light.webp" alt="" width={2880} height={1234} decoding="async" className="atlas-hero-img atlas-hero-img-light atlas-hero-layer-mid atlas-parallax-mid" />
+      <img src="/art/hero/hero-mid-dark.webp" alt="" width={2880} height={1234} decoding="async" className="atlas-hero-img atlas-hero-img-dark atlas-hero-layer-mid atlas-parallax-mid" />
+      <img src="/art/hero/hero-near-light.webp" alt="" width={2880} height={1234} decoding="async" className="atlas-hero-img atlas-hero-img-light atlas-hero-layer-near atlas-parallax-near" />
+      <img src="/art/hero/hero-near-dark.webp" alt="" width={2880} height={1234} decoding="async" className="atlas-hero-img atlas-hero-img-dark atlas-hero-layer-near atlas-parallax-near" />
       <svg className="atlas-route-overlay" viewBox="0 0 1440 430" preserveAspectRatio="none" fill="none">
         <g className="atlas-route">
           <path d="M-5 310C63 314 61 226 136 226S209 281 332 249 415 298 549 300M964 286C1045 282 1061 235 1164 251S1275 218 1343 210Q1413 202 1452 258" stroke="#fff" strokeWidth="1.8" strokeDasharray="4 6" strokeLinecap="round" />
@@ -472,12 +474,12 @@ function CompassRose() {
   );
 }
 
-const PRESETS: Record<string, { title: string; caption: string; Icon: typeof MessageSquare }> = {
-  'everyday-complete': { title: 'Everyday AI', caption: 'Chat · Vision', Icon: MessagesSquare },
-  'coding-studio': { title: 'Coding Studio', caption: 'Code · Debug · Repo', Icon: Code2 },
-  'private-research': { title: 'Private Research', caption: 'PDFs · Notes · Citations', Icon: BookOpen },
-  'creator-multimodal': { title: 'Creative Studio', caption: 'Images · Audio · Voice', Icon: ImageIcon },
-  'build-your-own': { title: 'Custom Web App', caption: 'Local API · Custom UI', Icon: PanelsTopLeft },
+const PRESETS: Record<string, { title: string; caption: string; Icon: typeof MessageSquare; artSrc: string }> = {
+  'everyday-complete': { title: 'Everyday AI', caption: 'Chat · Vision', Icon: MessagesSquare, artSrc: '/art/stacks/everyday-complete.webp' },
+  'coding-studio': { title: 'Coding Studio', caption: 'Code · Debug · Repo', Icon: Code2, artSrc: '/art/stacks/coding-studio.webp' },
+  'private-research': { title: 'Private Research', caption: 'PDFs · Notes · Citations', Icon: BookOpen, artSrc: '/art/stacks/private-research.webp' },
+  'creator-multimodal': { title: 'Creative Studio', caption: 'Images · Audio · Voice', Icon: ImageIcon, artSrc: '/art/stacks/creator-multimodal.webp' },
+  'build-your-own': { title: 'Custom Web App', caption: 'Local API · Custom UI', Icon: PanelsTopLeft, artSrc: '/art/stacks/build-your-own.webp' },
 };
 
 function Contours() {
@@ -686,16 +688,31 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
         <div className="atlas-presets !gap-4 lg:!gap-6">
           {recommendedStacks.map(stack => {
             const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
-            const { title, caption, Icon } = PRESETS[stack.id] ?? {
-              title: stack.name, caption: stack.tagline, Icon: Layers,
-            };
+            const preset = PRESETS[stack.id];
+            const title = preset?.title ?? stack.name;
+            const caption = preset?.caption ?? stack.tagline;
+            const Icon = preset?.Icon ?? Layers;
+            const artSrc = preset?.artSrc;
             const total = stack.modelSlugs.reduce((sum, slug) => sum + (pairingMap[slug]?.bestQuant.diskGb ?? 0), 0);
             const iface = INTERFACE_CHOICES.find(i => i.id === stack.interfaceId);
             return (
               <article key={stack.id} className="atlas-preset !rounded-2xl !p-4 sm:!p-6" data-selected={active}>
                 <Contours />
                 <div className="atlas-preset-head">
-                  <span><Icon size={23} strokeWidth={1.8} /></span>
+                  {artSrc ? (
+                    <img
+                      src={artSrc}
+                      alt=""
+                      aria-hidden="true"
+                      width={512}
+                      height={384}
+                      loading="lazy"
+                      decoding="async"
+                      className="atlas-stack-art"
+                    />
+                  ) : (
+                    <span><Icon size={23} strokeWidth={1.8} /></span>
+                  )}
                   <small className="!text-xs font-mono tabular-nums"><Download size={13} /> {formatDownloadShort(total)}</small>
                 </div>
                 <h3 className="font-display">{title}</h3>
