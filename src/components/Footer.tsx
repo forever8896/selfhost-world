@@ -21,7 +21,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
               size={20}
               className="shrink-0 text-[var(--text-primary)] transition-transform duration-300 group-hover:rotate-12"
             />
-            <span>OpenWeights</span>
+            <span>selfhost.world</span>
           </a>
           <span className="text-[var(--border-strong)]" aria-hidden="true">
             ·

@@ -556,7 +556,7 @@ export function generateStackBundle(
 
   const header = isWindows
     ? [
-        '# OpenWeights Local AI Stack Installer (Windows PowerShell)',
+        '# selfhost.world Local AI Stack Installer (Windows PowerShell)',
         `# Run with: powershell -ExecutionPolicy Bypass -File .\\${scriptFilename}`,
         `# Target Device: ${hw.name}`,
         `# Interface: ${iface.name} (${interfaceTarget})`,
@@ -564,7 +564,7 @@ export function generateStackBundle(
     : [
         '#!/usr/bin/env bash',
         'set -euo pipefail',
-        '# OpenWeights Local AI Stack Installer',
+        '# selfhost.world Local AI Stack Installer',
         `# Run with: bash ${scriptFilename}`,
         `# Target Device: ${hw.name}`,
         `# Interface: ${iface.name} (${interfaceTarget})`,

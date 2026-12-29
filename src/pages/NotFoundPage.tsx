@@ -16,7 +16,7 @@ export function NotFoundPage({ missingPath }: NotFoundPageProps) {
 
       <div className="space-y-2">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-          OpenWeights · 404
+          selfhost.world · 404
         </p>
         <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-[var(--text-primary)]">
           Page Not Found

@@ -399,26 +399,26 @@ export function LibraryPage({
             </>
           }
           stats={[
-            { value: String(ALL_MODELS.length), label: 'Live catalog' },
-            { value: String(hardwareFitCount), label: 'Fit your device' },
-            { value: String(filteredModels.length), label: 'In current view' },
+            { value: String(ALL_MODELS.length), label: 'Models' },
+            { value: String(hardwareFitCount), label: 'Fit yours' },
+            { value: String(filteredModels.length), label: 'Showing' },
           ]}
         />
 
-        {/* Hardware-calibrated Staff Picks shelf */}
+        {/* Hardware-matched Top Picks shelf */}
         {showStaffPicks && staffPicks.length > 0 ? (
-          <section aria-label="Staff picks for your hardware" className="space-y-4">
+          <section aria-label="Top picks for your hardware" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--signal)]">
-                  Staff Picks
+                  Top Picks
                 </p>
                 <h2 className="font-display m-0 mt-1 text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
                   Best starting models for your {hardware.shortName}
                 </h2>
               </div>
               <span className="text-xs text-[var(--text-muted)]">
-                Curated for everyday quality, speed, and zero setup friction
+                Matched to your hardware for quality and speed
               </span>
             </div>
 

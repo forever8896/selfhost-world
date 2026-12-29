@@ -83,7 +83,7 @@ export function Header({ currentPath }: HeaderProps) {
         >
           <BrandMark />
           <span className="font-display text-[13px] font-bold tracking-[-0.03em] sm:text-base">
-            OpenWeights
+            selfhost.world
           </span>
         </a>
 

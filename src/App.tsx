@@ -60,7 +60,7 @@ function RouterView() {
   }, []);
 
   // Resolve route content + page title
-  let pageTitle = 'OpenWeights — The Open-Source AI Atlas';
+  let pageTitle = 'selfhost.world — The Open-Source AI Atlas';
   let pageContent: React.ReactNode;
 
   if (route.path === '/') {
@@ -76,55 +76,55 @@ function RouterView() {
     const initialModality: Modality | 'all' = VALID_MODALITIES.has(modParam)
       ? (modParam as Modality)
       : 'all';
-    pageTitle = 'Model Library — OpenWeights';
+    pageTitle = 'Models — selfhost.world';
     pageContent = <LibraryPage initialTag={tag} initialModality={initialModality} />;
   } else if (route.path.startsWith('/playbook/')) {
     const slug = decodeURIComponent(route.path.slice('/playbook/'.length));
     const playbook = getPlaybookBySlug(slug);
     if (playbook) {
-      pageTitle = `${playbook.title} — OpenWeights`;
+      pageTitle = `${playbook.title} — selfhost.world`;
       pageContent = <PlaybookPage slug={slug} />;
     } else {
-      pageTitle = 'Playbook Not Found — OpenWeights';
+      pageTitle = 'Playbook Not Found — selfhost.world';
       pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
     }
   } else if (route.path.startsWith('/model/')) {
     const slug = decodeURIComponent(route.path.slice('/model/'.length));
     const model = getModelBySlug(slug);
     if (model) {
-      pageTitle = `${model.name} — OpenWeights`;
+      pageTitle = `${model.name} — selfhost.world`;
       pageContent = <ModelArticlePage model={model} />;
     } else {
-      pageTitle = 'Article Not Found — OpenWeights';
+      pageTitle = 'Article Not Found — selfhost.world';
       pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
     }
   } else if (route.path === '/hardware') {
-    pageTitle = 'Hardware — OpenWeights';
+    pageTitle = 'Hardware — selfhost.world';
     pageContent = <HardwarePage />;
   } else if (route.path === '/compare') {
-    pageTitle = 'Compare Models — OpenWeights';
+    pageTitle = 'Compare Models — selfhost.world';
     pageContent = <ComparePage />;
   } else if (route.path === '/guides') {
-    pageTitle = 'Blueprints — OpenWeights';
+    pageTitle = 'Guides — selfhost.world';
     pageContent = <GuidesPage />;
   } else if (route.path === '/interface') {
-    pageTitle = 'Interface Studio — OpenWeights';
+    pageTitle = 'Interface Studio — selfhost.world';
     pageContent = <InterfaceBuilderPage />;
   } else if (route.path === '/glossary') {
-    pageTitle = 'Glossary — OpenWeights';
+    pageTitle = 'Glossary — selfhost.world';
     pageContent = <GlossaryPage />;
   } else if (route.path.startsWith('/guide/')) {
     const slug = decodeURIComponent(route.path.slice('/guide/'.length));
     const guide = getGuideBySlug(slug);
     if (guide) {
-      pageTitle = `${guide.title} — OpenWeights`;
+      pageTitle = `${guide.title} — selfhost.world`;
       pageContent = <GuideArticlePage guide={guide} />;
     } else {
-      pageTitle = 'Article Not Found — OpenWeights';
+      pageTitle = 'Article Not Found — selfhost.world';
       pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
     }
   } else {
-    pageTitle = 'Article Not Found — OpenWeights';
+    pageTitle = 'Article Not Found — selfhost.world';
     pageContent = <NotFoundPage missingPath={`#${route.path}`} />;
   }
 

@@ -481,6 +481,35 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   useEffect(() => setPreviewOs(hardware.os), [hardware.os]);
 
+  // Keep the sticky step rail accurately synced to whichever unlocked stage is in view
+  useEffect(() => {
+    if (maxStage < 2 || typeof IntersectionObserver === 'undefined') return;
+    const entries: Array<[RitualStage, HTMLElement | null]> = [
+      [1, stage1Ref.current],
+      [2, stage2Ref.current],
+      [3, stage3Ref.current],
+      [4, stage4Ref.current],
+    ];
+    const observer = new IntersectionObserver(
+      (obsEntries) => {
+        let best: { stage: RitualStage; ratio: number } | null = null;
+        for (const entry of obsEntries) {
+          if (!entry.isIntersecting) continue;
+          const match = entries.find(([, el]) => el === entry.target);
+          if (match && (!best || entry.intersectionRatio > best.ratio)) {
+            best = { stage: match[0], ratio: entry.intersectionRatio };
+          }
+        }
+        if (best) setActiveStage(best.stage);
+      },
+      { threshold: [0.35, 0.55, 0.75] }
+    );
+    for (const [, el] of entries) {
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [maxStage]);
+
   const recommendedStacks = useMemo(
     () => getRecommendedStacksForHardware(hardware, ALL_MODELS, prefs),
     [hardware, prefs]
@@ -676,7 +705,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
           <div className="atlas-intro">
             <CompassRose />
             <h1 className="font-display">The Open-Source <em>AI Atlas.</em></h1>
-            <p>Run private AI on your computer in 60 seconds.</p>
+            <p>Match open-source AI to your machine and install in one command.</p>
           </div>
 
           <div className="atlas-check-card">

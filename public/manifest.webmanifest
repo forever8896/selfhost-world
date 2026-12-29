@@ -1,7 +1,7 @@
 {
-  "name": "OpenWeights — The Open-Source AI Atlas",
-  "short_name": "OpenWeights",
-  "description": "Match open-weights AI models to your exact hardware, assemble your local stack, and launch in one command.",
+  "name": "selfhost.world — The Open-Source AI Atlas",
+  "short_name": "selfhost.world",
+  "description": "Match open-source AI models to your exact hardware and install in one command.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f3ee",
