@@ -57,19 +57,12 @@ export function Header({ currentPath }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const primaryNav = [
-    { label: 'Atlas', href: '#/', match: (p: string) => p === '/' },
+    { label: 'Setup', href: '#/', match: (p: string) => p === '/' },
     {
-      label: 'Library',
+      label: 'Models',
       href: '#/library',
       match: (p: string) => p === '/library' || p.startsWith('/model/'),
     },
-    { label: 'Interface', href: '#/interface', match: (p: string) => p === '/interface' },
-    {
-      label: 'Blueprints',
-      href: '#/guides',
-      match: (p: string) => p === '/guides' || p.startsWith('/guide/') || p === '/glossary',
-    },
-    { label: 'Hardware', href: '#/hardware', match: (p: string) => p === '/hardware' },
   ];
 
   const showCompareInDesktop = compareSlugs.length > 0 || currentPath === '/compare';
@@ -245,18 +238,16 @@ export function Header({ currentPath }: HeaderProps) {
           <div className="flex flex-col gap-1">
             {[
               ...primaryNav,
-              {
-                label: 'Glossary',
-                href: '#/glossary',
-                match: (p: string) => p === '/glossary',
-                badge: 0,
-              },
-              {
-                label: 'Compare',
-                href: '#/compare',
-                match: (p: string) => p === '/compare',
-                badge: compareSlugs.length,
-              },
+              ...(compareSlugs.length > 0 || currentPath === '/compare'
+                ? [
+                    {
+                      label: 'Compare',
+                      href: '#/compare',
+                      match: (p: string) => p === '/compare',
+                      badge: compareSlugs.length,
+                    },
+                  ]
+                : []),
             ].map((item) => {
               const active = item.match(currentPath);
               const badge = 'badge' in item ? item.badge : 0;

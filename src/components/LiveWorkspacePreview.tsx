@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   AudioLines,
   BookOpen,
   Brain,
@@ -416,20 +415,7 @@ export function LiveWorkspacePreview({
   };
 
   return (
-    <section className="atlas-preview-workspace mt-6 min-w-0 max-w-full space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6" aria-labelledby="atlas-live-preview-title">
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <div className="min-w-0">
-          <p className="m-0 mb-1 font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--signal)]">Simulated Preview</p>
-          <h3 id="atlas-live-preview-title" className="m-0 font-display">Your result, before you install</h3>
-        </div>
-        <a href="#/interface" className="inline-flex max-w-full items-center gap-2 text-[11px] font-semibold text-[var(--signal)] hover:underline hover:underline-offset-4">
-          Customize in Interface Studio <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
-        </a>
-      </div>
-      <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-        Simulated preview — paced to your hardware estimate.
-      </p>
-
+    <section className="atlas-preview-workspace min-w-0 max-w-full space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6" aria-label="Sample local output preview">
       <div className={`min-w-0 max-w-full overflow-hidden rounded-xl border shadow-sm ${isDarkWorkspace ? 'border-[#383631] bg-[#111110]' : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'}`}>
         <div className={`flex min-w-0 items-center gap-2 border-b px-3 py-2 ${isDarkWorkspace ? 'border-[#383631] bg-[#1a1917]' : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]'}`}>
           <span className="flex shrink-0 gap-1" aria-hidden="true">

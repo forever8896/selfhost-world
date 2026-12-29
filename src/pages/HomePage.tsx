@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
   ArrowRight,
   ChevronDown,
   MessagesSquare,
@@ -21,30 +20,24 @@ import {
   Monitor,
   Plus,
   Search,
+  SlidersHorizontal,
   Terminal,
-  Trash2,
-  Lock,
-  Palette,
   X,
 } from 'lucide-react';
 import type { Modality, ModelEntry } from '../types/model';
 import type { FitStatus, HostOS } from '../types/hardware';
 import { INTERFACE_CHOICES, type InterfaceChoiceId } from '../types/cart';
-import { getModelBenchmarks } from '../data/modelBenchmarks';
 import { LiveWorkspacePreview } from '../components/LiveWorkspacePreview';
 import { ALL_MODELS, MODEL_BY_SLUG, getModelsByModality } from '../data/models';
 import { useWiki } from '../context/WikiContext';
 import {
   generateStackBundle,
-  getModelWorkspaceRole,
   getRecommendedStacksForHardware,
   type StackPresetRecommendation,
 } from '../lib/stackScript';
 import { searchModels } from '../lib/search';
 import { CopyButton } from '../components/CopyButton';
-import { ConciergeWidget } from '../components/ConciergeWidget';
 import { DeviceWizard } from '../components/DeviceWizard';
-import { LiveHuggingFacePulse } from '../components/LiveHuggingFacePulse';
 
 type CatalogCategoryId =
   | 'llm'
@@ -55,8 +48,6 @@ type CatalogCategoryId =
   | 'image'
   | 'embedding'
   | 'video';
-
-type LaunchTabId = 'setup' | 'custom-ui';
 
 interface HomePageProps {
   initialTag?: string;
@@ -503,7 +494,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     removeFromCart,
     setCartInterface,
     loadStackIntoCart,
-    clearCart,
   } = useWiki();
 
   const [activeCategory, setActiveCategory] = useState<CatalogCategoryId>(() => {
@@ -514,7 +504,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     return 'llm';
   });
 
-  const [launchTab, setLaunchTab] = useState<LaunchTabId>('setup');
+  const [customizeOpen, setCustomizeOpen] = useState(() => Boolean(initialTag) || initialModality !== 'all');
   const [previewOs, setPreviewOs] = useState<HostOS>(hardware.os);
   const [searchQuery, setSearchQuery] = useState(initialTag);
   const [downloadedKey, setDownloadedKey] = useState<'script' | 'html' | null>(null);
@@ -621,9 +611,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     return searchModels(ALL_MODELS, trimmedSearch);
   }, [trimmedSearch]);
 
-  const activeCategoryMeta =
-    CATALOG_CATEGORIES.find((c) => c.id === activeCategory) ?? CATALOG_CATEGORIES[0];
-
   const handleDownloadInstaller = () => {
     triggerTextDownload(
       stackBundle.scriptFilename,
@@ -646,27 +633,22 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
     downloadTimerRef.current = window.setTimeout(() => setDownloadedKey(null), 1800);
   };
 
-  const openCart = () => {
-    requestAnimationFrame(() => document.getElementById('atlas-cart')?.scrollIntoView());
-  };
   const results = trimmedSearch
     ? searchResults.map(model => ({ model, pairing: pairingMap[model.slug] }))
     : categoryModels;
 
+  const activeInterfaceMeta = INTERFACE_CHOICES.find(c => c.id === cartInterface) ?? INTERFACE_CHOICES[0];
+
   return (
-    <div className="atlas">
+    <div className="atlas atlas-simple">
+      {/* STEP 01: DETECT */}
       <section className="atlas-hero">
         <div className="atlas-cover">
           <AtlasHeroPanorama />
           <div className="atlas-intro ow-animate-in">
             <CompassRose />
             <h1 className="font-display">The Open-Source <em>AI Atlas.</em></h1>
-            <p>Local AI matched to your machine.</p>
-            <ul className="atlas-preview-promise" aria-label="What you can do locally">
-              <li style={{ ['--tone' as string]: 'var(--signal)' }}><Lock size={15} aria-hidden="true" />Private Chat &amp; Docs</li>
-              <li style={{ ['--tone' as string]: 'var(--forest)' }}><Code2 size={15} aria-hidden="true" />Autonomous Coding</li>
-              <li style={{ ['--tone' as string]: 'var(--ochre)' }}><Palette size={15} aria-hidden="true" />Offline Voice, Vision &amp; Art</li>
-            </ul>
+            <p>Auto-detect your machine, pick a setup, run one command.</p>
           </div>
         </div>
         <div className="atlas-device">
@@ -674,18 +656,19 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
         </div>
       </section>
 
-      <section id="advisor" className="atlas-wrap atlas-advisor" aria-label="Interactive advisor">
-        <ConciergeWidget variant="inline" />
-      </section>
-
-      <section id="stack-builder" className="atlas-wrap" aria-label="Local stack builder">
-        <div className="atlas-heading">
-          <h2 className="font-display">Starter stacks</h2>
-          <button type="button" className="atlas-link" onClick={() => document.getElementById('atlas-models')?.scrollIntoView()}>
-            Pick models yourself <ArrowDown size={16} />
-          </button>
+      {/* STEP 02: CHOOSE */}
+      <section id="stack-builder" className="atlas-wrap atlas-step" aria-label="Choose your local AI setup">
+        <div className="atlas-step-head">
+          <div>
+            <span className="atlas-step-num font-mono">02 · Choose</span>
+            <h2 className="font-display">Pick what you want to run</h2>
+          </div>
+          <a href="#/library" className="atlas-link">
+            All {ALL_MODELS.length} models <ArrowRight size={15} />
+          </a>
         </div>
-        <div className="atlas-presets !gap-4 lg:!gap-6">
+
+        <div className="atlas-presets !gap-4">
           {recommendedStacks.map(stack => {
             const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
             const preset = PRESETS[stack.id];
@@ -694,9 +677,18 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             const Icon = preset?.Icon ?? Layers;
             const artSrc = preset?.artSrc;
             const total = stack.modelSlugs.reduce((sum, slug) => sum + (pairingMap[slug]?.bestQuant.diskGb ?? 0), 0);
-            const iface = INTERFACE_CHOICES.find(i => i.id === stack.interfaceId);
+            const modelNames = stack.modelSlugs
+              .map(slug => MODEL_BY_SLUG[slug]?.name)
+              .filter((n): n is string => Boolean(n));
             return (
-              <article key={stack.id} className="atlas-preset !rounded-2xl !p-4 sm:!p-6" data-selected={active}>
+              <button
+                key={stack.id}
+                type="button"
+                className="atlas-preset atlas-preset-card !rounded-2xl !p-4 sm:!p-5 text-left"
+                data-selected={active}
+                aria-pressed={active}
+                onClick={() => loadStackIntoCart(stack.modelSlugs, stack.interfaceId)}
+              >
                 <Contours />
                 <div className="atlas-preset-head">
                   {artSrc ? (
@@ -711,57 +703,61 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       className="atlas-stack-art"
                     />
                   ) : (
-                    <span><Icon size={23} strokeWidth={1.8} /></span>
+                    <span><Icon size={22} strokeWidth={1.8} /></span>
                   )}
-                  <small className="!text-xs font-mono tabular-nums"><Download size={13} /> {formatDownloadShort(total)}</small>
+                  <small className="!text-xs font-mono tabular-nums">
+                    <Download size={12} /> {formatDownloadShort(total)}
+                  </small>
                 </div>
                 <h3 className="font-display">{title}</h3>
                 <p>{caption}</p>
-                <details>
-                  <summary className="tabular-nums">{stack.modelSlugs.length} models <ChevronDown size={13} /></summary>
-                  {stack.modelSlugs.map(slug => (
-                    <a key={slug} href={`#/model/${slug}`}>{MODEL_BY_SLUG[slug].name}</a>
-                  ))}
-                </details>
-                <span className="atlas-app"><PanelsTopLeft size={14} /> {iface?.name}</span>
-                <button
-                  type="button"
-                  className="!min-h-[44px] sm:!min-h-10"
-                  aria-pressed={active}
-                  title={cartModels.length && !active ? 'Replace the current stack' : undefined}
-                  onClick={() => {
-                    loadStackIntoCart(stack.modelSlugs, stack.interfaceId);
-                    openCart();
-                  }}
-                >
-                  {active ? <Check size={15} /> : <Plus size={15} />}
-                  {active ? 'In Stack' : cartModels.length ? 'Switch stack' : 'Load stack'}
-                </button>
-              </article>
+                <div className="atlas-preset-models">
+                  {modelNames.slice(0, 2).join(' · ')}
+                  {modelNames.length > 2 ? ` +${modelNames.length - 2}` : ''}
+                </div>
+                <span className="atlas-preset-state" data-active={active}>
+                  {active ? <><Check size={14} /> Selected</> : <><Plus size={14} /> Select</>}
+                </span>
+              </button>
             );
           })}
         </div>
 
-        <div className="atlas-workbench !mt-6 !gap-4 !pt-6 lg:!gap-6">
-          <div className="min-w-0" id="atlas-models">
-            <div className="atlas-panel !rounded-2xl !p-4 sm:!p-6">
-              <div className="atlas-heading">
-                <h2 className="font-display">Choose models</h2>
-                <a href="#/library" className="atlas-link">
-                  Explore All {ALL_MODELS.length} Models <ArrowRight size={15} />
+        {/* Optional quiet model customizer (collapsed by default) */}
+        <div className="mt-4">
+          <button
+            type="button"
+            aria-expanded={customizeOpen}
+            onClick={() => setCustomizeOpen(v => !v)}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>Customize models ({cartModels.length} selected)</span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={`transition-transform duration-150 ${customizeOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {customizeOpen ? (
+            <div className="atlas-panel mt-4 !rounded-2xl !p-4 sm:!p-6" id="atlas-models">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <label className="atlas-search !mb-0 flex-1 min-w-[220px]">
+                  <Search size={16} />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={event => setSearchQuery(event.target.value)}
+                    aria-label="Search all models in the Atlas"
+                    className="!min-h-[40px]"
+                    placeholder={`Search ${ALL_MODELS.length} models by name or task`}
+                  />
+                </label>
+                <a href="#/library" className="atlas-link shrink-0">
+                  Full catalog <ArrowRight size={14} />
                 </a>
               </div>
-              <label className="atlas-search">
-                <Search size={18} />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={event => setSearchQuery(event.target.value)}
-                  aria-label="Search all models in the Atlas"
-                  className="!min-h-[44px] sm:!min-h-10"
-                  placeholder={`Search ${ALL_MODELS.length} models by name or task`}
-                />
-              </label>
               <div role="group" aria-label="Model categories" className="atlas-categories">
                 {CATALOG_CATEGORIES.map(({ id, label, Icon }) => (
                   <button
@@ -771,20 +767,13 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     className="!min-h-[36px] !text-xs"
                     onClick={() => { setActiveCategory(id); setSearchQuery(''); }}
                   >
-                    <Icon size={16} />
+                    <Icon size={15} />
                     {label}
                     {cartCountByCategory[id] > 0 && <sup>{cartCountByCategory[id]}</sup>}
                   </button>
                 ))}
               </div>
-              <p className="atlas-caption" role="status">
-                {trimmedSearch
-                  ? results.length
-                    ? `${results.length} ${results.length === 1 ? 'match' : 'matches'} across all categories`
-                    : 'No matches. Try a model family like DeepSeek or Qwen.'
-                  : activeCategoryMeta.description}
-              </p>
-              <div className="atlas-results !gap-4 lg:!gap-6" key={trimmedSearch}>
+              <div className="atlas-results mt-4 !gap-4" key={trimmedSearch}>
                 {results.map(({ model, pairing }) => {
                   const inCart = cartSlugSet.has(model.slug);
                   const cartFull = !inCart && cartModelSlugs.length >= 8;
@@ -799,181 +788,195 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       </div>
                       <h3 className="font-display"><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
                       <p>{getPlainBlurb(model)}</p>
-                      {(() => {
-                        const sc = getModelBenchmarks(model.slug)?.scores;
-                        if (!sc) return null;
-                        const rows = ([
-                          ['Coding Help', sc.coding, 'var(--forest)'],
-                          ['Reasoning', sc.reasoning, 'var(--ochre)'],
-                          ['Voice, Vision & Art', sc.multimodalOrCreative, 'var(--plum)'],
-                          ['Writing & Clarity', sc.generalQuality, 'var(--signal)'],
-                          ['Everyday Speed', sc.efficiency, 'var(--signal)'],
-                        ] as Array<[string, number | null, string]>)
-                          .filter((r): r is [string, number, string] => r[1] !== null)
-                          .sort((a, b) => b[1] - a[1])
-                          .slice(0, 2);
-                        return (
-                          <div className="atlas-preview-bars" aria-label="Top capabilities">
-                            {rows.map(([label, value, color]) => (
-                              <div key={label} className="atlas-preview-bar" style={{ ['--tone' as string]: color }}>
-                                <span className="tabular-nums">{label} {value}</span>
-                                <i role="img" aria-label={`${label} ${value} out of 100`}><b style={{ width: `${value}%` }} /></i>
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      })()}
                       <div className="atlas-fit">
                         <span className={fit.textClass}>
                           <span className={fit.dotClass} />{fit.label}
                         </span>
                         <button
                           type="button"
-                          className="!min-h-[44px] sm:!min-h-10"
+                          className="!min-h-[40px]"
                           disabled={cartFull}
                           onClick={() => toggleCart(model.slug)}
                           aria-pressed={inCart}
                         >
                           {inCart ? <Check size={14} /> : !cartFull && <Plus size={14} />}
-                          {inCart ? 'In Stack' : cartFull ? 'Stack full' : 'Add to Stack'}
+                          {inCart ? 'Selected' : cartFull ? 'Full' : 'Add'}
                         </button>
                       </div>
                     </article>
                   );
                 })}
               </div>
-              <div className="atlas-more">
-                <a href="#/compare" className="atlas-link">Compare models <ArrowRight size={14} /></a>
-                <button type="button" className="atlas-link" onClick={openCart}>Stack cart ({cartModels.length}) <ArrowDown size={14} /></button>
-              </div>
+              {trimmedSearch && results.length === 0 ? (
+                <p className="mt-3 text-xs text-[var(--text-muted)]" role="status">
+                  No matches. Try a model family like DeepSeek, Qwen, or Whisper.
+                </p>
+              ) : null}
             </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* STEP 03: INSTALL */}
+      <section id="atlas-cart" className="atlas-wrap atlas-step" aria-label="Install your local AI setup">
+        <div className="atlas-step-head">
+          <div>
+            <span className="atlas-step-num font-mono">03 · Install</span>
+            <h2 className="font-display">Run one command</h2>
           </div>
-          <aside id="atlas-cart" aria-label="Your local AI stack cart" className="atlas-panel !rounded-2xl !p-4 sm:!p-6">
-            <div className="atlas-heading">
-              <h2 className="font-display"><Layers size={22} /> Stack cart <small className="font-mono tabular-nums">{cartModels.length} / 8</small></h2>
-              {cartModels.length > 0 && (
-                <button type="button" className="atlas-link" onClick={clearCart}>
-                  <Trash2 size={14} /> Clear
+          <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+            {cartModels.length ? `${formatDownloadShort(stackBundle.totalDownloadGb)} · ${stackBundle.verdictLabel}` : 'Pick a setup above'}
+          </span>
+        </div>
+
+        <div className="atlas-panel atlas-install-card !rounded-2xl !p-4 sm:!p-6">
+          {/* Selected models + compact app switcher */}
+          <div className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {cartModels.length === 0 ? (
+                <button
+                  type="button"
+                  className="atlas-link"
+                  onClick={() => {
+                    const first = recommendedStacks[0];
+                    if (first) loadStackIntoCart(first.modelSlugs, first.interfaceId);
+                  }}
+                >
+                  <Plus size={14} /> Load Everyday AI
                 </button>
-              )}
-            </div>
-            {cartModels.length === 0 ? (
-              <div className="atlas-empty">
-                <p>Add a model or start with a recommended stack.</p>
-                <button type="button" className="atlas-link" onClick={() => {
-                  const first = recommendedStacks[0];
-                  loadStackIntoCart(first.modelSlugs, first.interfaceId);
-                }}>
-                  <Plus size={15} /> Load Everyday AI
-                </button>
-              </div>
-            ) : (
-              <ul>
-                {cartModels.map(model => {
+              ) : (
+                cartModels.map(model => {
                   const pairing = pairingMap[model.slug];
                   const fit = getFitIndicator(pairing.bestStatus);
-                  const role = getModelWorkspaceRole(model, cartInterface);
                   return (
-                    <li key={model.slug}>
-                      <span className={fit.dotClass} title={fit.label} />
-                      <div className="min-w-0 flex-1">
-                        <a className="font-display" href={`#/model/${model.slug}`}>{model.name}</a>
-                        <div className="text-xs" style={{ color: role.wiredInUi ? 'var(--forest)' : 'var(--text-muted)' }}>
-                          {role.label}
-                        </div>
-                      </div>
-                      <small className="font-mono text-xs tabular-nums">{formatDownloadShort(pairing.bestQuant.diskGb)}</small>
-                      <button type="button" onClick={() => removeFromCart(model.slug)} aria-label={`Remove ${model.name} from stack`}
-                        className="!h-9 !w-9">
-                        <X size={15} />
+                    <span
+                      key={model.slug}
+                      className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] pl-3 pr-1.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                    >
+                      <span className={fit.dotClass} aria-hidden="true" />
+                      <a href={`#/model/${model.slug}`} className="text-[var(--text-primary)] no-underline hover:underline">
+                        {model.name}
+                      </a>
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                        {formatDownloadShort(pairing.bestQuant.diskGb)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(model.slug)}
+                        aria-label={`Remove ${model.name}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <X size={12} />
                       </button>
-                    </li>
+                    </span>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Clean horizontal App & OS pills */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Choose your app">
+                {INTERFACE_CHOICES.map(choice => {
+                  const Icon = INTERFACE_ICON_MAP[choice.id];
+                  const selected = cartInterface === choice.id;
+                  return (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setCartInterface(choice.id)}
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        selected
+                          ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_10%,var(--bg-surface))] text-[var(--signal)]'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon size={13} aria-hidden="true" />
+                      <span>{choice.name}</span>
+                    </button>
                   );
                 })}
-              </ul>
-            )}
-            <div className="atlas-readiness" role="status" data-tone={cartModels.length ? stackBundle.verdictTone : 'empty'}>
-              <strong>Total download <span className="font-mono tabular-nums">{cartModels.length ? formatDownloadShort(stackBundle.totalDownloadGb) : '0 GB'}</span></strong>
-              <p>{stackBundle.verdictLabel}</p>
-            </div>
-            <fieldset className="atlas-interfaces">
-              <legend>Choose your interface</legend>
-              {INTERFACE_CHOICES.map(choice => {
-                const Icon = INTERFACE_ICON_MAP[choice.id];
-                return (
-                  <label key={choice.id}>
-                    <Icon size={18} />
-                    <span><strong>{choice.name}</strong>{choice.tagline}</span>
-                    <input
-                      type="radio"
-                      name="atlas-interface"
-                      value={choice.id}
-                      checked={cartInterface === choice.id}
-                      onChange={() => setCartInterface(choice.id)}
-                    />
-                  </label>
-                );
-              })}
-            </fieldset>
-            <a href="#/interface" className="atlas-builder !min-h-[44px] sm:!min-h-10">
-              Build &amp; Preview Your Interface <ArrowRight size={16} />
-            </a>
-            <LiveWorkspacePreview models={cartModels} interfaceId={cartInterface} hardware={hardware} pairingMap={pairingMap} />
-            <div className="atlas-terminal">
-              <div role="group" aria-label="Launch output">
-                <button type="button" aria-pressed={launchTab === 'setup'} onClick={() => setLaunchTab('setup')}>
-                  One-Command Setup
-                </button>
-                <button type="button" aria-pressed={launchTab === 'custom-ui'} onClick={() => setLaunchTab('custom-ui')}>
-                  Build Your Own UI
-                </button>
               </div>
-              <div role="group" aria-label="Target operating system">
-                <Terminal size={16} />
+
+              <div className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5" role="group" aria-label="Target operating system">
                 {OS_OPTIONS.map(opt => (
                   <button
                     key={opt.id}
                     type="button"
                     aria-pressed={previewOs === opt.id}
                     onClick={() => setPreviewOs(opt.id)}
+                    className={`min-h-[32px] rounded-full px-3 text-xs font-medium transition-colors cursor-pointer ${
+                      previewOs === opt.id
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
                   >
                     {opt.label}
                   </button>
                 ))}
               </div>
-              {launchTab === 'setup' ? (
-                <>
-                  <div className="atlas-copy">
-                    {previewOs === 'windows' ? 'PowerShell' : 'Shell'}
-                    <CopyButton text={stackBundle.oneLineCommand} label="Copy" size="xs" />
-                  </div>
-                  <code tabIndex={0} aria-label="Setup command"><span aria-hidden="true">{previewOs === 'windows' ? 'PS> ' : '$ '}</span>{renderHighlightedCommand(stackBundle.oneLineCommand)}</code>
-                  <button type="button" className="!min-h-[44px] sm:!min-h-10" onClick={handleDownloadInstaller}>
-                    {downloadedKey === 'script' ? <Check size={16} /> : <Download size={16} />}
-                    {downloadedKey === 'script' ? 'Downloaded' : 'Download Installer'}
-                  </button>
-                  <p>Next: <strong>{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong></p>
-                </>
-              ) : (
-                <>
-                  <div className="atlas-copy">
-                    Local API
-                    <CopyButton text={stackBundle.apiSnippet} label="Copy" size="xs" />
-                  </div>
-                  <code tabIndex={0} aria-label="Local API command">{renderHighlightedCommand(stackBundle.apiSnippet)}</code>
-                  <button type="button" className="!min-h-[44px] sm:!min-h-10" onClick={handleDownloadStarterHtml}>
-                    {downloadedKey === 'html' ? <Check size={16} /> : <Download size={16} />}
-                    {downloadedKey === 'html' ? 'Downloaded' : 'Download'} local-ai.html
-                  </button>
-                  <p>Run Ollama locally before opening your chat page.</p>
-                </>
-              )}
             </div>
-          </aside>
+          </div>
+
+          {/* Focused terminal block */}
+          <div className="atlas-terminal !mt-4">
+            <div className="atlas-copy">
+              <span className="inline-flex items-center gap-2">
+                <Terminal size={14} aria-hidden="true" />
+                {previewOs === 'windows' ? 'PowerShell' : 'Terminal'} · {activeInterfaceMeta.name}
+              </span>
+              <CopyButton text={stackBundle.oneLineCommand} label="Copy command" size="xs" />
+            </div>
+            <code tabIndex={0} aria-label="Setup command">
+              <span aria-hidden="true">{previewOs === 'windows' ? 'PS> ' : '$ '}</span>
+              {renderHighlightedCommand(stackBundle.oneLineCommand)}
+            </code>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="!m-0 text-xs text-[#d8d3c9]">
+                Next: <strong className="text-white">{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadInstaller}
+                  className="!mt-0 !inline-flex !w-auto !flex-row !items-center !gap-1.5 !whitespace-nowrap !rounded-lg !bg-white/10 !px-3 !py-2 !text-xs !font-medium !text-[#ece8df] hover:!bg-white/20"
+                >
+                  {downloadedKey === 'script' ? <Check size={13} /> : <Download size={13} />}
+                  <span>{downloadedKey === 'script' ? 'Saved' : 'Download script'}</span>
+                </button>
+                {cartInterface === 'custom-web-ui' ? (
+                  <button
+                    type="button"
+                    onClick={handleDownloadStarterHtml}
+                    className="!mt-0 !inline-flex !w-auto !flex-row !items-center !gap-1.5 !whitespace-nowrap !rounded-lg !bg-white/10 !px-3 !py-2 !text-xs !font-medium !text-[#ece8df] hover:!bg-white/20"
+                  >
+                    {downloadedKey === 'html' ? <Check size={13} /> : <Download size={13} />}
+                    <span>{downloadedKey === 'html' ? 'Saved' : 'local-ai.html'}</span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <LiveHuggingFacePulse />
+      {/* STEP 04: ENJOY */}
+      <section id="enjoy" className="atlas-wrap atlas-step" aria-label="Preview your local AI workspace">
+        <div className="atlas-step-head">
+          <div>
+            <span className="atlas-step-num font-mono">04 · Enjoy</span>
+            <h2 className="font-display">See what you get</h2>
+          </div>
+        </div>
+        <LiveWorkspacePreview
+          models={cartModels}
+          interfaceId={cartInterface}
+          hardware={hardware}
+          pairingMap={pairingMap}
+        />
+      </section>
     </div>
   );
 }

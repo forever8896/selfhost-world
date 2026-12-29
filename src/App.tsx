@@ -9,7 +9,6 @@ import { Footer } from './components/Footer';
 import { HardwareModal } from './components/HardwareModal';
 import { SearchModal } from './components/SearchModal';
 import { StackCartDrawer } from './components/StackCartDrawer';
-import { ConciergeWidget } from './components/ConciergeWidget';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ToastBanner } from './components/ToastBanner';
@@ -164,7 +163,6 @@ function RouterView() {
       <SearchModal />
       <StackCartDrawer />
       <ToastBanner />
-      {route.path !== '/' ? <ConciergeWidget variant="floating" /> : null}
     </div>
   );
 }

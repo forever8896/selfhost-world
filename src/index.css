@@ -1381,3 +1381,87 @@ footer svg { color: var(--text-muted); }
   .atlas-pulse-grid { grid-template-columns: minmax(0, 1fr); }
   .atlas-advisor h2 { font-size: 20px; }
 }
+
+@media (max-width: 639px) {
+  .atlas-panorama::before {
+    background: radial-gradient(
+      ellipse 95% 72% at 50% 24%,
+      rgba(245, 243, 238, 0.96) 0%,
+      rgba(245, 243, 238, 0.86) 52%,
+      rgba(245, 243, 238, 0) 88%
+    );
+  }
+  .dark .atlas-panorama::before {
+    background: radial-gradient(
+      ellipse 95% 72% at 50% 24%,
+      rgba(22, 21, 18, 0.95) 0%,
+      rgba(22, 21, 18, 0.84) 52%,
+      rgba(22, 21, 18, 0) 88%
+    );
+  }
+}
+
+/* Streamlined 4-step flow (Detect -> Choose -> Install -> Enjoy) */
+.atlas-simple .atlas-wrap {
+  max-width: 1040px;
+}
+.atlas-step {
+  margin-top: var(--space-12);
+}
+.atlas-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.atlas-step-head h2 {
+  margin: var(--space-1) 0 0;
+  font-size: clamp(22px, 2.4vw, 28px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.atlas-step-num {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--signal);
+}
+.atlas-preset-card {
+  cursor: pointer;
+  width: 100%;
+  appearance: none;
+  font: inherit;
+  color: inherit;
+}
+.atlas-preset-card[data-selected=true] {
+  border-color: var(--forest);
+  outline: 1.5px solid var(--forest);
+  background: color-mix(in srgb, var(--forest) 4%, var(--bg-surface));
+}
+.atlas-preset-models {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-hairline);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.atlas-preset-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.atlas-preset-state[data-active=true] {
+  color: var(--forest);
+}
+.atlas-install-card .atlas-terminal {
+  margin-top: var(--space-4);
+}

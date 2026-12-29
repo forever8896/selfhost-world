@@ -139,7 +139,12 @@ async function run() {
     }
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'probe-receipt-desktop.png'), fullPage: false });
 
-    // Search test
+    // Search test (expand Customize models on streamlined 4-step Home)
+    const customizeBtn = page.getByRole('button', { name: /Customize models/i }).first();
+    if (await customizeBtn.isVisible().catch(() => false)) {
+      await customizeBtn.click();
+      await page.waitForTimeout(200);
+    }
     const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     await searchInput.fill('DeepSeek');
