@@ -438,6 +438,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   const [probeOsOverride, setProbeOsOverride] = useState<HostOS | null>(null);
   const [probeCopied, setProbeCopied] = useState(false);
+  const [showProbeCommand, setShowProbeCommand] = useState(false);
   const [probeInput, setProbeInput] = useState('');
   const [probeError, setProbeError] = useState('');
   const [receipt, setReceipt] = useState<ExactProbeReceipt | null>(null);
@@ -452,6 +453,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
   const [searchQuery, setSearchQuery] = useState(initialTag);
 
   const [showAppOverride, setShowAppOverride] = useState(false);
+  const [showInstallCommand, setShowInstallCommand] = useState(false);
   const [previewOs, setPreviewOs] = useState<HostOS>(hardware.os);
   const [installCopied, setInstallCopied] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
@@ -687,21 +689,40 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   </button>
                 ))}
               </div>
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                Read-only · Zero install
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  Read-only · Zero install
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowProbeCommand((v) => !v)}
+                  aria-expanded={showProbeCommand}
+                  className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-mono text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <span>{showProbeCommand ? 'Hide command' : 'Inspect'}</span>
+                  <ChevronDown
+                    size={12}
+                    className={`transition-transform duration-150 ${showProbeCommand ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
 
             <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
               Reads your GPU, memory, and OS so we only suggest models that actually fit your machine. Installs nothing.
             </p>
 
-            <div className="atlas-probe-preview" title={probeInfo.command}>
-              <span className="select-none text-[var(--ochre)]" aria-hidden="true">
-                {activeProbeOs === 'windows' ? 'PS>' : '$'}
-              </span>
-              <code className="truncate">{probeInfo.command}</code>
-            </div>
+            {showProbeCommand ? (
+              <div className="atlas-probe-preview ow-animate-in">
+                <span className="select-none shrink-0 text-[var(--ochre)]" aria-hidden="true">
+                  {activeProbeOs === 'windows' ? 'PS>' : '$'}
+                </span>
+                <code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-[#ece8df]">
+                  {probeInfo.command}
+                </code>
+              </div>
+            ) : null}
 
             <button
               type="button"
@@ -1218,31 +1239,63 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 </ul>
               </div>
 
-              {/* Focused terminal block + ONE primary copy button */}
-              <p className="m-0 text-xs leading-relaxed text-[var(--text-secondary)]">
-                Installs {activeInterfaceMeta.name}, downloads the models above straight to your machine, and opens it ready to use.
-              </p>
-
-              <div className="atlas-terminal !mt-0">
-                <div className="atlas-copy">
-                  <span className="inline-flex items-center gap-2">
-                    <Terminal size={14} aria-hidden="true" />
-                    {previewOs === 'windows' ? 'PowerShell' : 'Terminal'} · {activeInterfaceMeta.name}
+              {/* Clean, calm install block — human-readable summary by default, full formatted script on demand */}
+              <div className="atlas-terminal !mt-0 space-y-4">
+                <div className="atlas-copy flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#b4aea3]">
+                    <Terminal size={13} className="text-[var(--forest)]" aria-hidden="true" />
+                    <span>{previewOs === 'windows' ? 'PowerShell' : 'Terminal'} · {activeInterfaceMeta.name}</span>
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowInstallCommand((v) => !v)}
+                    aria-expanded={showInstallCommand}
+                    className="!m-0 !inline-flex !min-h-[28px] !w-auto !items-center !gap-1.5 !rounded-lg !border !border-white/10 !bg-white/[0.05] !px-2.5 !py-1 !font-mono !text-[11px] !font-medium !text-[#d8d3c9] hover:!border-white/20 hover:!bg-white/[0.1] hover:!text-white cursor-pointer"
+                  >
+                    <span>{showInstallCommand ? 'Hide full command' : 'Inspect command'}</span>
+                    <ChevronDown
+                      size={12}
+                      className={`transition-transform duration-150 ${showInstallCommand ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
                 </div>
-                <code tabIndex={0} aria-label="Install command">
-                  <span aria-hidden="true">{previewOs === 'windows' ? 'PS> ' : '$ '}</span>
-                  {renderHighlightedCommand(stackBundle.oneLineCommand)}
-                </code>
+
+                <ol className="m-0 list-none space-y-2 rounded-xl border border-white/[0.07] bg-black/30 p-3.5 text-xs text-[#e2ddd2]">
+                  <li className="flex items-baseline gap-3">
+                    <span className="font-mono text-[11px] text-[#3db893]">01</span>
+                    <span>Install <strong className="font-semibold text-white">{activeInterfaceMeta.name}</strong> and local model runner if not already present</span>
+                  </li>
+                  <li className="flex items-baseline gap-3">
+                    <span className="font-mono text-[11px] text-[#3db893]">02</span>
+                    <span>
+                      Download <strong className="font-semibold text-white">{cartModels.map((m) => m.name).join(', ')}</strong>{' '}
+                      <span className="font-mono text-[11px] text-[#a8a196]">({formatDownloadShort(stackBundle.totalDownloadGb)})</span>
+                    </span>
+                  </li>
+                  <li className="flex items-baseline gap-3">
+                    <span className="font-mono text-[11px] text-[#3db893]">03</span>
+                    <span>Configure local settings so it is ready to run offline</span>
+                  </li>
+                </ol>
+
+                {showInstallCommand ? (
+                  <code tabIndex={0} aria-label="Install command" className="thin-scrollbar ow-animate-in">
+                    <span aria-hidden="true">{previewOs === 'windows' ? 'PS> ' : '$ '}</span>
+                    {renderHighlightedCommand(stackBundle.oneLineCommand.replace(/ && /g, ' &&\n  '))}
+                  </code>
+                ) : null}
+
                 <button
                   type="button"
                   onClick={handleCopyInstall}
-                  className="ow-btn-terminal-primary !mt-2 !inline-flex !min-h-[48px] !w-full !flex-row !items-center !justify-center !gap-2 !text-sm !font-semibold"
+                  className="ow-btn-terminal-primary !mt-0 !inline-flex !min-h-[48px] !w-full !flex-row !items-center !justify-center !gap-2 !text-sm !font-semibold"
                 >
                   {installCopied ? <Check size={16} /> : <Copy size={16} />}
                   <span>{installCopied ? 'Copied! Paste into your terminal' : 'Copy install command'}</span>
                 </button>
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p className="!m-0 text-xs text-[#d8d3c9]">
                     When done: <strong className="text-white">{stackBundle.openTarget}{cartInterface === 'custom-web-ui' && '/local-ai.html'}</strong>
                   </p>
@@ -1250,7 +1303,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                     <button
                       type="button"
                       onClick={handleDownloadInstaller}
-                      className="!mt-0 !inline-flex !w-auto !flex-row !items-center !gap-1.5 !whitespace-nowrap !rounded-lg !bg-white/10 !px-3 !py-1.5 !text-xs !font-medium !text-[#ece8df] hover:!bg-white/20"
+                      className="!mt-0 !inline-flex !w-auto !flex-row !items-center !gap-1.5 !whitespace-nowrap !rounded-lg !border !border-white/10 !bg-white/[0.06] !px-3 !py-1.5 !text-xs !font-medium !text-[#ece8df] hover:!bg-white/[0.14]"
                     >
                       {downloadedKey === 'script' ? <Check size={13} /> : <Download size={13} />}
                       <span>{downloadedKey === 'script' ? 'Saved' : 'Download script'}</span>
@@ -1259,7 +1312,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       <button
                         type="button"
                         onClick={handleDownloadStarterHtml}
-                        className="!mt-0 !inline-flex !w-auto !flex-row !items-center !gap-1.5 !whitespace-nowrap !rounded-lg !bg-white/10 !px-3 !py-1.5 !text-xs !font-medium !text-[#ece8df] hover:!bg-white/20"
+                        className="!mt-0 !inline-flex !w-auto !flex-row !items-center !gap-1.5 !whitespace-nowrap !rounded-lg !border !border-white/10 !bg-white/[0.06] !px-3 !py-1.5 !text-xs !font-medium !text-[#ece8df] hover:!bg-white/[0.14]"
                       >
                         {downloadedKey === 'html' ? <Check size={13} /> : <Download size={13} />}
                         <span>{downloadedKey === 'html' ? 'Saved' : 'local-ai.html'}</span>

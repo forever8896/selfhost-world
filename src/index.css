@@ -89,6 +89,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* OpenWeights Editorial Atlas Dark Mode — Warm Espresso Charcoal & Luminous Mineral Pigments */
   --bg-page: #111110;
   --bg-surface: #1a1917;
@@ -405,6 +406,7 @@ input[type="range"].wiki-range {
 
 /* Warm charcoal editorial terminal chrome (works in both light & dark modes) */
 .ow-terminal-surface {
+  color-scheme: dark;
   background: linear-gradient(180deg, #1b1a18 0%, #131210 100%);
   border: 1px solid #2e2c28;
   box-shadow:
@@ -1195,9 +1197,10 @@ footer svg { color: var(--text-muted); }
 .atlas-builder { margin-top: var(--space-4); background: var(--text-primary); color: var(--bg-surface); border: none; }
 .atlas-builder:hover:not(:disabled) { background: var(--forest); }
 .atlas-terminal {
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: #161513;
+  color-scheme: dark;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #1b1a18 0%, #131210 100%);
   color: #eeeae2;
   border: 1px solid #2e2c28;
   margin-top: var(--space-4);
@@ -1215,21 +1218,27 @@ footer svg { color: var(--text-muted); }
     &:first-child [aria-pressed=true] { color: #1a1917; background: #eeeae2; }
   }
   .atlas-copy {
-    padding: var(--space-2) 0;
-    border-top: 1px solid #423e38;
-    button { background: #302f2c; border-color: #494640; color: #fff; }
+    padding: 0;
+    border-top: 0;
   }
   code {
     display: block;
+    color-scheme: dark;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
-    background: #111110;
-    border-radius: var(--radius-sm);
-    padding: var(--space-3);
-    max-height: 240px;
+    background: #100f0e;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-4);
+    max-height: 220px;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
     > span:first-child { color: #83ceb5; }
   }
+  code::-webkit-scrollbar { width: 6px; height: 6px; }
+  code::-webkit-scrollbar-track { background: transparent; }
+  code::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
   p { margin-top: var(--space-3); color: #c9c4b8; font: 12px/1.5 var(--font-sans); overflow-wrap: anywhere; }
 }
 .atlas-terminal > button, .atlas-preview > button {
@@ -1629,8 +1638,9 @@ footer svg { color: var(--text-muted); }
   box-shadow: 0 28px 70px -28px rgba(0, 0, 0, 0.72);
 }
 .atlas-probe-preview {
+  color-scheme: dark;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
