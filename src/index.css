@@ -1465,3 +1465,123 @@ footer svg { color: var(--text-muted); }
 .atlas-install-card .atlas-terminal {
   margin-top: var(--space-4);
 }
+
+/* Zero-scroll 4-stage guided ritual (Check -> Paste -> Choose -> Install) */
+.atlas-ritual {
+  position: relative;
+}
+.atlas-stage {
+  position: relative;
+  min-height: calc(100dvh - 64px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+  scroll-margin-top: 64px;
+}
+.atlas-stage-hero {
+  isolation: isolate;
+  min-height: calc(100dvh - 122px);
+  overflow: clip;
+  padding-block: var(--space-6);
+}
+.atlas-stage-hero .atlas-intro {
+  text-align: center;
+}
+.atlas-stage-hero .atlas-intro p {
+  margin-inline: auto;
+}
+.atlas-panorama-full {
+  z-index: 0;
+  height: 100%;
+  inset: 0;
+  mask-image: linear-gradient(black 82%, transparent 100%);
+}
+.atlas-stage-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-inline: auto;
+}
+.atlas-stage-hero-inner {
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+}
+.atlas-check-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-hairline);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 24px 60px -30px rgba(20, 19, 17, 0.22);
+}
+.dark .atlas-check-card {
+  box-shadow: 0 28px 70px -28px rgba(0, 0, 0, 0.72);
+}
+.atlas-probe-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: #141311;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font: 12px/1.5 var(--font-mono);
+  color: #ece8df;
+  overflow: hidden;
+}
+.atlas-stage-rail {
+  position: sticky;
+  top: 72px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  width: fit-content;
+  margin: var(--space-3) auto calc(var(--space-3) * -1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: color-mix(in srgb, var(--bg-surface) 90%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
+}
+.atlas-stage-dot {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.atlas-stage-dot:hover {
+  color: var(--text-primary);
+}
+.atlas-stage-dot[data-active=true] {
+  background: var(--signal-fill);
+  color: #fff;
+}
+@media (max-width: 639px) {
+  .atlas-stage {
+    padding: var(--space-6) var(--space-4);
+  }
+  .atlas-check-card {
+    padding: var(--space-4);
+  }
+  .atlas-stage-rail {
+    top: 68px;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+  }
+}

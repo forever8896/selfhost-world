@@ -121,30 +121,40 @@ async function run() {
       throw new Error('Unknown model route did not display a clean not-found message');
     }
 
-    // Test interactive search, modality filter & dark mode on Home
+    // Test full zero-scroll 4-stage ritual on Home
     await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(300);
 
-    // Test unified Option B exact hardware probe paste -> Verified Exact Hardware Receipt
-    const probeToggle = page.locator('button').filter({ hasText: /Option B|Exact hardware/i }).first();
-    await probeToggle.click();
-    await page.waitForTimeout(200);
+    // Stage 1: zero-scroll check on 1440x900 desktop before starting ritual
+    const stage1Height = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+    }));
+    if (stage1Height.scrollHeight > stage1Height.innerHeight + 8) {
+      throw new Error(
+        `Stage 1 should fit in one viewport without scroll: scrollHeight=${stage1Height.scrollHeight} > innerHeight=${stage1Height.innerHeight}`
+      );
+    }
+
+    // Click Copy hardware check -> unlocks Stage 2 (Paste)
+    await page.getByRole('button', { name: /Copy hardware check/i }).first().click();
+    await page.waitForTimeout(250);
     const probeArea = page.locator('#exact-probe-input').first();
+    await probeArea.waitFor({ state: 'visible', timeout: 5000 });
     await probeArea.fill('Linux | NVIDIA GeForce RTX 4090, 24564 MiB | 64 GB RAM | 16 cores');
     await page.getByRole('button', { name: 'Apply typed text' }).click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600);
     const afterProbeText = await page.evaluate(() => document.body.innerText);
     if (!afterProbeText.includes('RTX 4090') || !afterProbeText.includes('Verified Exact Hardware Receipt')) {
       throw new Error('Applying Linux RTX 4090 probe output did not render Verified Exact Hardware Receipt');
     }
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'probe-receipt-desktop.png'), fullPage: false });
 
-    // Search test (expand Customize models on streamlined 4-step Home)
+    // Stage 3: verify model search inside Customize models + pick Everyday AI -> Stage 4 Install
     const customizeBtn = page.getByRole('button', { name: /Customize models/i }).first();
-    if (await customizeBtn.isVisible().catch(() => false)) {
-      await customizeBtn.click();
-      await page.waitForTimeout(200);
-    }
+    await customizeBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await customizeBtn.click();
+    await page.waitForTimeout(200);
     const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     await searchInput.fill('DeepSeek');
@@ -154,7 +164,13 @@ async function run() {
       throw new Error('Search for "DeepSeek" did not show DeepSeek models');
     }
     await searchInput.fill('');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(150);
+    await page.getByRole('button', { name: /Everyday AI/i }).first().click();
+    await page.waitForTimeout(350);
+    const stage4Visible = await page.locator('#stage-install').isVisible();
+    if (!stage4Visible) {
+      throw new Error('Selecting Everyday AI did not unlock Stage 4 (#stage-install)');
+    }
 
     // Dark mode toggle test (scroll back to top first so dark hero screenshot is un-scrolled!)
     await page.evaluate(() => window.scrollTo(0, 0));

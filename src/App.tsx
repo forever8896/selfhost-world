@@ -158,7 +158,7 @@ function RouterView() {
           {pageContent}
         </Suspense>
       </main>
-      <Footer />
+      <Footer compact={route.path === '/'} />
       <HardwareModal />
       <SearchModal />
       <StackCartDrawer />
