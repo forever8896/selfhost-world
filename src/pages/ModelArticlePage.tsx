@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -237,9 +238,9 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
   }, [bench]);
 
   return (
-    <div className="mx-auto w-full max-w-[880px] space-y-10 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
-      {/* Quiet back navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+    <div className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+      {/* Quiet back navigation — tightly coupled (16px) to header */}
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs text-[var(--text-muted)]">
         <a
           href="#/library"
           className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--text-primary)]"
@@ -258,8 +259,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         </a>
       </nav>
 
-      {/* Iconic Split Header: Title & pitch left, SINGLE unified action bar right */}
-      <header className="flex flex-col gap-6 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      {/* Iconic Split Header: exact 32px breathing room above & below hairline */}
+      <header className="flex flex-col gap-6 border-b border-[var(--border-hairline)] pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-muted)]">
             <span className="font-medium text-[var(--text-secondary)]">{model.publisher}</span>
@@ -375,6 +376,8 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         </div>
       </header>
 
+      {/* Uniform 32px vertical rhythm for every section below the header */}
+      <div className="mt-8 space-y-8">
       {/* Calm Hardware Verdict & 4-Column Architectural Spec Strip */}
       <section
         id="on-your-hardware"
@@ -625,43 +628,45 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         prefs={prefs}
       />
 
-      {/* Best For & Keep In Mind — shown ONCE, clean airy editorial columns */}
-      <section aria-label="Strengths and trade-offs" className="grid grid-cols-1 gap-8 border-t border-[var(--border-hairline)] pt-8 md:grid-cols-2">
-        <div className="space-y-3">
-          <h2 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--forest)]">
-            Best for
-          </h2>
-          <ul className="m-0 list-none space-y-2.5 pl-0 text-sm leading-relaxed text-[var(--text-primary)]">
-            {model.goodFor.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <Check size={14} className="mt-1 shrink-0 text-[var(--forest)]" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* Best For & Keep In Mind — exact 24px inset aligned to cards above & below */}
+      <section
+        aria-label="Strengths and trade-offs"
+        className="editorial-card overflow-hidden rounded-2xl"
+      >
+        <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] md:grid-cols-2 md:divide-x md:divide-y-0">
+          <div className="space-y-4 p-5 sm:p-6">
+            <h2 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--forest)]">
+              Best for
+            </h2>
+            <ul className="m-0 list-none space-y-3 pl-0 text-[13px] leading-[1.6] text-[var(--text-primary)]">
+              {model.goodFor.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <Check size={14} className="mt-[3px] shrink-0 text-[var(--forest)]" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <div className="space-y-3">
-          <h2 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ochre)]">
-            Keep in mind
-          </h2>
-          <ul className="m-0 list-none space-y-2.5 pl-0 text-sm leading-relaxed text-[var(--text-secondary)]">
-            {model.tradeOffs.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <span
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ochre)]"
-                  aria-hidden="true"
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-4 p-5 sm:p-6">
+            <h2 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ochre)]">
+              Keep in mind
+            </h2>
+            <ul className="m-0 list-none space-y-3 pl-0 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+              {model.tradeOffs.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <AlertCircle size={14} className="mt-[3px] shrink-0 text-[var(--ochre)]" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
       {/* Benchmarks — calm, scannable, hairline-divided */}
       {bench ? (
-        <section id="benchmarks" className="space-y-4 border-t border-[var(--border-hairline)] pt-8 scroll-mt-20">
+        <section id="benchmarks" className="space-y-4 scroll-mt-20">
           <div className="space-y-1">
             <h2 className="m-0 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
               Capabilities &amp; benchmarks
@@ -741,7 +746,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
       ) : null}
 
       {/* Collapsible Deep Technical Reference (keeps page serene while preserving 100% of specs) */}
-      <section aria-label="Technical reference" className="space-y-3 border-t border-[var(--border-hairline)] pt-8">
+      <section aria-label="Technical reference" className="space-y-3">
         <details id="quantization-matrix" className="editorial-card group overflow-hidden rounded-2xl scroll-mt-20">
           <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-sm font-semibold text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
             <span>Quantization &amp; memory table ({model.quants.length} formats)</span>
@@ -896,9 +901,9 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
         </details>
       </section>
 
-      {/* Related Models — matching the serene LibraryPage cards */}
+      {/* Related Models — generous 3-col cards with zero metadata collision */}
       {relatedModels.length > 0 ? (
-        <section aria-label="Related models" className="space-y-4 border-t border-[var(--border-hairline)] pt-8">
+        <section aria-label="Related models" className="space-y-4">
           <h2 className="m-0 font-display text-lg font-bold tracking-[-0.025em] text-[var(--text-primary)]">
             Related models
           </h2>
@@ -911,28 +916,30 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
                 <a
                   key={rel.slug}
                   href={`#/model/${rel.slug}`}
-                  className="editorial-card editorial-card-interactive group flex flex-col justify-between overflow-hidden rounded-2xl p-5 no-underline hover:-translate-y-0.5"
+                  className="editorial-card editorial-card-interactive group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-5 no-underline hover:-translate-y-0.5"
                   style={{ borderTop: `2px solid ${accent}` }}
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-medium text-[var(--text-muted)]">
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                      <span className="truncate font-medium">
                         {rel.publisher} · {relMeta.shortLabel}
                       </span>
-                      {relPair ? <FitBadge status={relPair.bestStatus} size="xs" inline /> : null}
+                      {relPair ? (
+                        <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                          {formatCompactSize(relPair.bestQuant.diskGb)}
+                        </span>
+                      ) : null}
                     </div>
-                    <h3 className="m-0 font-display text-[17px] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--signal)]">
+                    <h3 className="m-0 mt-2.5 font-display text-[17px] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--signal)]">
                       {rel.name}
                     </h3>
-                    <p className="m-0 line-clamp-2 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                    <p className="m-0 mt-2 line-clamp-2 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
                       {getPlainModelPitch(rel)}
                     </p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-xs">
-                    <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
-                      {relPair ? formatCompactSize(relPair.bestQuant.diskGb) : ''}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] transition-colors group-hover:text-[var(--signal)]">
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5 text-xs">
+                    {relPair ? <FitBadge status={relPair.bestStatus} size="xs" inline /> : <span />}
+                    <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--text-primary)] transition-colors group-hover:text-[var(--signal)]">
                       <span>Specs</span>
                       <ArrowRight size={12} aria-hidden="true" />
                     </span>
@@ -943,6 +950,7 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           </div>
         </section>
       ) : null}
+      </div>
     </div>
   );
 }

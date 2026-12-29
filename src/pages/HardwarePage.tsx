@@ -708,7 +708,7 @@ export function HardwarePage() {
         <section
           id="curated-stacks"
           aria-labelledby="curated-stacks-heading"
-          className="scroll-mt-20 space-y-6 border-t border-[var(--border-hairline)] pt-8"
+          className="scroll-mt-20 space-y-6 border-t border-[var(--border-hairline)] pt-12"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -862,7 +862,7 @@ export function HardwarePage() {
         </section>
 
         {/* Hardware Presets Grid */}
-        <section className="space-y-6 border-t border-[var(--border-hairline)] pt-8">
+        <section className="space-y-6 border-t border-[var(--border-hairline)] pt-12">
           <div className="space-y-1">
             <h2 className="m-0 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
               Hardware Presets

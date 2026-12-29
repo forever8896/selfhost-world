@@ -658,34 +658,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
   return (
     <div className="atlas atlas-ritual">
-      {/* Quiet floating progress pill once the ritual starts */}
-      {maxStage >= 2 ? (
-        <nav className="atlas-stage-rail" aria-label="Setup steps">
-          {(
-            [
-              [1, '01 Check'],
-              [2, '02 Paste'],
-              [3, '03 Choose'],
-              [4, '04 Install'],
-            ] as Array<[RitualStage, string]>
-          ).map(([num, label]) => {
-            const unlocked = num <= maxStage;
-            if (!unlocked) return null;
-            return (
-              <button
-                key={num}
-                type="button"
-                onClick={() => advanceTo(num)}
-                data-active={activeStage === num}
-                className="atlas-stage-dot font-mono"
-              >
-                {label}
-              </button>
-            );
-          })}
-        </nav>
-      ) : null}
-
       {/* ── STAGE 1: LAND & COPY HARDWARE CHECK (ZERO SCROLL) ── */}
       <section ref={stage1Ref} id="stage-check" className="atlas-stage atlas-stage-hero" aria-label="Check your hardware">
         <AtlasHeroPanorama />

@@ -516,7 +516,7 @@ export function ComparePage() {
                             <pre
                               tabIndex={0}
                               aria-label={`${m.name} run command`}
-                              className="thin-scrollbar m-0 max-w-[260px] overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--text-primary)]"
+                              className="thin-scrollbar m-0 w-full overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-[var(--text-primary)]"
                             >
                               <code>{primary.cmd}</code>
                             </pre>

@@ -691,7 +691,8 @@ export function LibraryPage({
           ) : null}
         </section>
 
-        {/* Results Meta */}
+        {/* Results section: count tightly coupled (16px) to cards */}
+        <section aria-label="Model results" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
           <span>
             Showing{' '}
@@ -747,23 +748,21 @@ export function LibraryPage({
                 >
                   <div className="min-w-0 space-y-3">
                     {/* Row 1: Quiet publisher + role | Crisp inline Swiss 4-bar Fit Gauge */}
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-3">
                       <span className="truncate text-xs font-medium text-[var(--text-muted)]">
                         {model.publisher} · {modMeta.shortLabel}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-2">
                         {model.deprecatedNote ? (
                           <span
                             title={model.deprecatedNote}
-                            className="font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
+                            className="ml-1.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
                           >
-                            Retired
+                            · Retired
                           </span>
                         ) : null}
-                        {pairing ? (
-                          <FitBadge status={pairing.bestStatus} size="xs" inline />
-                        ) : null}
-                      </div>
+                      </span>
+                      {pairing ? (
+                        <FitBadge status={pairing.bestStatus} size="xs" inline />
+                      ) : null}
                     </div>
 
                     {/* Row 2: Sculptural Display Title + ONE crisp plain-English sentence */}
@@ -982,6 +981,7 @@ export function LibraryPage({
             })}
           </div>
         )}
+        </section>
       </div>
     </div>
   );
