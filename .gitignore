@@ -11,3 +11,4 @@ dist-ssr/
 *.log
 .DS_Store
 .qa-screenshots/
+.wrangler/
