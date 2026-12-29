@@ -5,68 +5,95 @@ interface FitBadgeProps {
   status: FitStatus;
   size?: 'xs' | 'sm' | 'md';
   detail?: string;
+  inline?: boolean;
   className?: string;
 }
 
-const STATUS_STYLES: Record<
+const STATUS_META: Record<
   FitStatus,
   {
-    container: string;
-    dot: string;
-    ring: string;
+    bars: number;
+    tone: string;
+    labelClass: string;
   }
 > = {
   'runs-great': {
-    container:
-      'bg-[var(--forest)]/[0.09] text-[var(--forest)] border-[var(--forest)]/25',
-    dot: 'bg-[var(--forest)]',
-    ring: 'ring-[var(--forest)]/25',
+    bars: 4,
+    tone: 'var(--forest)',
+    labelClass: 'text-[var(--text-primary)]',
   },
   'tight-fit': {
-    container:
-      'bg-[var(--ochre)]/[0.10] text-[var(--ochre)] border-[var(--ochre)]/30',
-    dot: 'bg-[var(--ochre)]',
-    ring: 'ring-[var(--ochre)]/25',
+    bars: 3,
+    tone: 'var(--ochre)',
+    labelClass: 'text-[var(--text-primary)]',
   },
   'partial-offload': {
-    container:
-      'bg-[var(--signal)]/[0.10] text-[var(--signal)] border-[var(--signal)]/30',
-    dot: 'bg-[var(--signal)]',
-    ring: 'ring-[var(--signal)]/25',
+    bars: 2,
+    tone: 'var(--signal)',
+    labelClass: 'text-[var(--text-secondary)]',
   },
   'wont-fit': {
-    container:
-      'bg-[var(--plum)]/[0.09] text-[var(--plum)] border-[var(--plum)]/25',
-    dot: 'bg-[var(--plum)]',
-    ring: 'ring-[var(--plum)]/25',
+    bars: 0,
+    tone: 'var(--plum)',
+    labelClass: 'text-[var(--plum)]',
   },
 };
 
-export function FitBadge({ status, size = 'sm', detail, className = '' }: FitBadgeProps) {
-  const { container, dot, ring } = STATUS_STYLES[status];
+const BAR_HEIGHTS = [5, 7, 10, 13];
+
+/**
+ * Precision Swiss 4-bar hardware fit gauge — colorblind-safe, border-clean,
+ * and free of generic translucent SaaS pill bubbles.
+ */
+export function FitBadge({
+  status,
+  size = 'sm',
+  detail,
+  inline = false,
+  className = '',
+}: FitBadgeProps) {
+  const { bars, tone, labelClass } = STATUS_META[status];
   const label = formatFitLabel(status);
 
-  const sizeClasses =
-    size === 'xs'
-      ? 'px-2 py-1 text-[11px] gap-1'
-      : size === 'md'
-      ? 'px-3 py-1 text-xs gap-2'
-      : 'px-3 py-1 text-xs gap-2';
+  const scale = size === 'xs' ? 0.85 : size === 'md' ? 1.05 : 0.95;
+  const textSize = size === 'xs' ? 'text-[11px]' : 'text-xs';
 
-  const dotSize = size === 'md' ? 'h-2 w-2 ring-2' : 'h-1.5 w-1.5 ring-2';
+  const chrome = inline
+    ? 'gap-1.5'
+    : size === 'xs'
+    ? 'gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2 py-1'
+    : 'gap-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1';
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-medium tracking-[-0.01em] leading-tight whitespace-nowrap ${container} ${sizeClasses} ${className}`}
+      className={`inline-flex items-center font-medium tracking-[-0.01em] leading-none whitespace-nowrap ${chrome} ${textSize} ${labelClass} ${className}`}
+      title={`${label}${detail ? ` (${detail})` : ''}`}
     >
       <span
-        className={`shrink-0 rounded-full ${dotSize} ${dot} ${ring}`}
+        className="inline-flex items-end gap-[2px] shrink-0"
         aria-hidden="true"
-      />
-      <span>{label}</span>
+        style={{ height: `${Math.round(13 * scale)}px` }}
+      >
+        {BAR_HEIGHTS.map((h, i) => {
+          const active = i < bars;
+          return (
+            <span
+              key={i}
+              style={{
+                width: `${size === 'xs' ? 2.5 : 3}px`,
+                height: `${Math.round(h * scale)}px`,
+                borderRadius: '1px',
+                backgroundColor: active ? tone : 'var(--border-strong)',
+                opacity: active ? 1 : status === 'wont-fit' ? 0.38 : 0.42,
+              }}
+            />
+          );
+        })}
+      </span>
+      <span className="font-semibold">{label}</span>
       {detail ? (
-        <span className="font-mono text-[11px] tabular-nums opacity-85 before:content-['·'] before:mr-1">
-          {detail}
+        <span className="font-mono text-[11px] font-normal tabular-nums text-[var(--text-muted)]">
+          · {detail}
         </span>
       ) : null}
     </span>

@@ -458,15 +458,13 @@ export function LibraryPage({
                       </p>
                     </div>
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                      <FitBadge status={pick.pairing.bestStatus} size="sm" />
+                      <FitBadge status={pick.pairing.bestStatus} size="xs" inline />
                       <button
                         type="button"
                         onClick={() => toggleCart(pick.model.slug)}
                         aria-pressed={inCart}
-                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                          inCart
-                            ? 'border-[var(--forest)] bg-[color-mix(in_srgb,var(--forest)_10%,var(--bg-surface))] text-[var(--forest)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]'
+                        className={`inline-flex min-h-[32px] items-center gap-1 px-2.5 text-xs font-semibold cursor-pointer ${
+                          inCart ? 'ow-btn-selected' : 'ow-btn-secondary'
                         }`}
                       >
                         {inCart ? <Check size={12} /> : <Plus size={12} />}
@@ -754,16 +752,16 @@ export function LibraryPage({
                   className="editorial-card editorial-card-interactive flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:p-6 hover:-translate-y-0.5"
                 >
                   <div className="min-w-0 space-y-3">
-                    {/* Top Row: Strength pill + Retired/Fit Badge */}
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <span className="inline-flex max-w-full items-center rounded-full border border-[var(--ultra)]/30 bg-[var(--ultra)]/[0.07] px-3 py-1 text-[11px] font-semibold text-[var(--ultra)]">
-                        <span className="truncate">{getStrengthLabel(model.slug, model.modality)}</span>
+                    {/* Top Row: Quiet editorial category eyebrow + Swiss Fit Gauge */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                        {getStrengthLabel(model.slug, model.modality)}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         {model.deprecatedNote ? (
                           <span
                             title={model.deprecatedNote}
-                            className="inline-flex items-center rounded-full border border-[var(--plum)]/35 bg-[var(--plum)]/10 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
+                            className="inline-flex items-center rounded-[6px] border border-[var(--plum)]/35 bg-[var(--plum)]/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--plum)]"
                           >
                             Retired
                           </span>
@@ -838,10 +836,8 @@ export function LibraryPage({
                         type="button"
                         onClick={() => toggleCart(model.slug)}
                         aria-pressed={isInStack}
-                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                          isInStack
-                            ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--link-wiki)] hover:text-[var(--link-wiki)]'
+                        className={`inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                          isInStack ? 'ow-btn-selected' : 'ow-btn-secondary'
                         }`}
                       >
                         {isInStack ? (
@@ -851,8 +847,8 @@ export function LibraryPage({
                           </>
                         ) : (
                           <>
-                            <Layers size={12} aria-hidden="true" />
-                            <span>+ Add to Stack</span>
+                            <Plus size={12} aria-hidden="true" />
+                            <span>Add to Stack</span>
                           </>
                         )}
                       </button>
@@ -861,10 +857,10 @@ export function LibraryPage({
                         type="button"
                         onClick={() => toggleCompare(model.slug)}
                         aria-pressed={isComparing}
-                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-[10px] border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                           isComparing
-                            ? 'border-[var(--link-wiki)] bg-[var(--link-wiki)]/10 text-[var(--link-wiki)]'
-                            : 'border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                            ? 'border-[var(--signal)]/50 bg-[var(--signal)]/[0.08] text-[var(--signal)]'
+                            : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         {isComparing ? (

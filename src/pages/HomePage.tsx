@@ -49,6 +49,7 @@ import { buildStackShareUrl } from '../lib/shareUrl';
 import { getPlainModelPitch } from '../lib/plainEnglish';
 import { searchModels } from '../lib/search';
 import { HardwareIllustration, type HardwareIllustrationFamily } from '../components/VisualGraphics';
+import { FitBadge } from '../components/FitBadge';
 import { OS_LABELS } from '../components/formatters';
 
 type CatalogCategoryId =
@@ -284,19 +285,6 @@ function formatDownloadShort(gb: number): string {
   if (gb < 1) return `~${Math.round(gb * 1000)} MB`;
   if (gb < 10) return `~${gb.toFixed(1).replace(/\.0$/, '')} GB`;
   return `~${Math.round(gb)} GB`;
-}
-
-function getFitIndicator(status: FitStatus): { label: string; dotClass: string; textClass: string } {
-  switch (status) {
-    case 'runs-great':
-      return { label: 'Runs great', dotClass: 'h-2 w-2 rounded-full bg-[var(--forest)]', textClass: 'text-[var(--forest)]' };
-    case 'tight-fit':
-      return { label: 'Tight fit', dotClass: 'h-2 w-2 rounded-full bg-[var(--ochre)]', textClass: 'text-[var(--ochre)]' };
-    case 'partial-offload':
-      return { label: 'Slower', dotClass: 'h-2 w-2 rounded-full bg-[var(--ochre)]', textClass: 'text-[var(--ochre)]' };
-    default:
-      return { label: 'Too large', dotClass: 'h-2 w-2 rounded-full bg-[var(--plum)]', textClass: 'text-[var(--plum)]' };
-  }
 }
 
 function fitRank(status: FitStatus): number {
@@ -746,7 +734,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
             <button
               type="button"
               onClick={handleCopyHardwareCheck}
-              className="ow-btn-primary flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold cursor-pointer"
+              className="ow-btn-primary flex min-h-[48px] w-full items-center justify-center gap-2 px-5 text-sm font-semibold cursor-pointer"
             >
               {probeCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               <span>{probeCopied ? 'Copied. Scrolling to paste' : 'Copy hardware check'}</span>
@@ -849,7 +837,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
               <button
                 type="button"
                 onClick={handlePasteFromClipboard}
-                className="ow-btn-primary flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold cursor-pointer"
+                className="ow-btn-primary flex min-h-[48px] w-full items-center justify-center gap-2 px-5 text-sm font-semibold cursor-pointer"
               >
                 <ClipboardPaste size={16} aria-hidden="true" />
                 <span>Paste from clipboard</span>
@@ -881,7 +869,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   <button
                     type="button"
                     onClick={() => applyProbeText(probeInput)}
-                    className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--forest)] hover:text-[var(--forest)] cursor-pointer"
+                    className="ow-btn-secondary flex min-h-[40px] w-full items-center justify-center gap-2 px-4 text-xs font-semibold cursor-pointer"
                   >
                     <Check size={14} aria-hidden="true" />
                     <span>Apply typed text</span>
@@ -1027,7 +1015,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 type="button"
                 aria-expanded={customizeOpen}
                 onClick={() => setCustomizeOpen((v) => !v)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="ow-btn-secondary inline-flex min-h-[38px] items-center gap-2 px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
                 <SlidersHorizontal size={14} aria-hidden="true" />
                 <span>Customize models ({cartModels.length})</span>
@@ -1086,7 +1074,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                   {customizerResults.map(({ model, pairing }) => {
                     const inCart = cartSlugSet.has(model.slug);
                     const cartFull = !inCart && cartModelSlugs.length >= 8;
-                    const fit = getFitIndicator(pairing.bestStatus);
                     return (
                       <article key={model.slug} className="!rounded-xl" data-selected={inCart}>
                         <div className="atlas-meta">
@@ -1096,17 +1083,15 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                         <h3 className="font-display"><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
                         <p>{getPlainModelPitch(model)}</p>
                         <div className="atlas-fit">
-                          <span className={fit.textClass}>
-                            <span className={fit.dotClass} />{fit.label}
-                          </span>
+                          <FitBadge status={pairing.bestStatus} size="xs" inline />
                           <button
                             type="button"
-                            className="!min-h-[40px]"
+                            className={`!min-h-[36px] ${inCart ? 'ow-btn-selected' : 'ow-btn-secondary'}`}
                             disabled={cartFull}
                             onClick={() => toggleCart(model.slug)}
                             aria-pressed={inCart}
                           >
-                            {inCart ? <Check size={14} /> : !cartFull && <Plus size={14} />}
+                            {inCart ? <Check size={13} /> : !cartFull && <Plus size={13} />}
                             {inCart ? 'Selected' : cartFull ? 'Full' : 'Add'}
                           </button>
                         </div>
@@ -1218,12 +1203,6 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
 
                   {cartModels.map((model) => {
                     const pairing = pairingMap[model.slug];
-                    const fit = getFitIndicator(pairing.bestStatus);
-                    const tps = pairing.bestQuant.estimatedTokPerSec;
-                    const speedFeel =
-                      pairing.bestStatus === 'runs-great'
-                        ? tps >= 30 ? 'Feels instant' : tps >= 12 ? 'Smooth & fast' : 'Fits comfortably'
-                        : fit.label;
                     return (
                       <li
                         key={model.slug}
@@ -1231,19 +1210,21 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={fit.dotClass} aria-hidden="true" />
                             <a
                               href={`#/model/${model.slug}`}
                               className="text-xs font-semibold text-[var(--text-primary)] no-underline hover:text-[var(--signal)] hover:underline"
                             >
                               {model.name}
                             </a>
-                            <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                            <span className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
                               {ROLE_LABELS[model.modality]}
                             </span>
-                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                              {formatDownloadShort(pairing.bestQuant.diskGb)} · {speedFeel}
-                            </span>
+                            <FitBadge
+                              status={pairing.bestStatus}
+                              size="xs"
+                              detail={formatDownloadShort(pairing.bestQuant.diskGb)}
+                              inline
+                            />
                           </div>
                           <p className="m-0 mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                             {getPlainModelPitch(model)}
@@ -1254,7 +1235,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                             type="button"
                             onClick={() => removeFromCart(model.slug)}
                             aria-label={`Remove ${model.name}`}
-                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                           >
                             <X size={13} />
                           </button>
@@ -1284,7 +1265,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 <button
                   type="button"
                   onClick={handleCopyInstall}
-                  className="!mt-2 !inline-flex !min-h-[48px] !w-full !flex-row !items-center !justify-center !gap-2 !rounded-xl !bg-[var(--signal-fill)] !text-sm !font-semibold !text-white hover:!bg-[var(--signal-hover)]"
+                  className="ow-btn-terminal-primary !mt-2 !inline-flex !min-h-[48px] !w-full !flex-row !items-center !justify-center !gap-2 !text-sm !font-semibold"
                 >
                   {installCopied ? <Check size={16} /> : <Copy size={16} />}
                   <span>{installCopied ? 'Copied! Paste into your terminal' : 'Copy install command'}</span>
@@ -1321,7 +1302,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 <button
                   type="button"
                   onClick={handleShareSetup}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-1.5 font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] cursor-pointer"
+                  className="ow-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 font-semibold cursor-pointer"
                 >
                   {shareCopied ? <Check size={13} className="text-[var(--forest)]" /> : <Share2 size={13} />}
                   <span>{shareCopied ? 'Setup link copied!' : `Share my ${hardware.shortName} setup`}</span>
