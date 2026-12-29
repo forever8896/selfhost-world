@@ -29,6 +29,7 @@ import { searchModels, type ModelSearchFilters } from '../lib/search';
 import {
   getFriendlyDownloadSize,
   getFriendlyLicense,
+  getPlainModelPitch,
 } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
@@ -223,6 +224,42 @@ export function LibraryPage({
     [pairingMap]
   );
 
+  // Curated Staff Picks tailored to the visitor's active hardware
+  const staffPicks = useMemo(() => {
+    const slots: Array<{
+      id: string;
+      badge: string;
+      accent: string;
+      predicate: (m: ModelEntry) => boolean;
+    }> = [
+      { id: 'chat', badge: 'Everyday Chat', accent: 'var(--signal)', predicate: (m) => m.modality === 'llm' || m.modality === 'edge' },
+      { id: 'coding', badge: 'Coding & Repos', accent: 'var(--forest)', predicate: (m) => m.modality === 'coding' },
+      { id: 'vision', badge: 'Vision & Scans', accent: 'var(--ultra)', predicate: (m) => m.modality === 'vision' },
+      { id: 'audio', badge: 'Voice & Audio', accent: 'var(--ochre)', predicate: (m) => m.modality === 'audio' },
+    ];
+    const used = new Set<string>();
+    return slots
+      .map((slot) => {
+        const candidates = ALL_MODELS.filter((m) => !m.deprecatedNote && !used.has(m.slug) && slot.predicate(m))
+          .map((model) => ({ model, pairing: pairingMap[model.slug] }))
+          .filter((x) => Boolean(x.pairing))
+          .sort((a, b) => {
+            const rankA = a.pairing.bestStatus === 'runs-great' ? 3 : a.pairing.bestStatus === 'tight-fit' ? 2 : 1;
+            const rankB = b.pairing.bestStatus === 'runs-great' ? 3 : b.pairing.bestStatus === 'tight-fit' ? 2 : 1;
+            if (rankB !== rankA) return rankB - rankA;
+            if (b.pairing.fitScore !== a.pairing.fitScore) return b.pairing.fitScore - a.pairing.fitScore;
+            return (a.model.popularity ?? 999) - (b.model.popularity ?? 999);
+          });
+        const winner = candidates[0];
+        if (!winner) return null;
+        used.add(winner.model.slug);
+        return { ...slot, ...winner };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [pairingMap]);
+
+  const showStaffPicks = !query.trim() && capability === 'all' && license === 'all' && runtime === 'all';
+
   const filteredModels = useMemo(() => {
     const filters: ModelSearchFilters = {};
     if (modality !== 'all') filters.modality = modality;
@@ -367,6 +404,81 @@ export function LibraryPage({
             { value: String(filteredModels.length), label: 'In current view' },
           ]}
         />
+
+        {/* Hardware-calibrated Staff Picks shelf */}
+        {showStaffPicks && staffPicks.length > 0 ? (
+          <section aria-label="Staff picks for your hardware" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--signal)]">
+                  Staff Picks
+                </p>
+                <h2 className="font-display m-0 mt-1 text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+                  Best starting models for your {hardware.shortName}
+                </h2>
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">
+                Curated for everyday quality, speed, and zero setup friction
+              </span>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {staffPicks.map((pick) => {
+                const inCart = cartModelSlugs.includes(pick.model.slug);
+                const diskGb = pick.pairing.bestQuant.diskGb;
+                const sizeText = diskGb < 1 ? `~${Math.round(diskGb * 1000)} MB` : `~${diskGb < 10 ? Number(diskGb.toFixed(1)) : Math.round(diskGb)} GB`;
+                return (
+                  <article
+                    key={pick.id}
+                    className="editorial-card flex flex-col justify-between rounded-2xl p-4"
+                    style={{ borderTop: `3px solid ${pick.accent}` }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em]"
+                          style={{ color: pick.accent }}
+                        >
+                          {pick.badge}
+                        </span>
+                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                          {sizeText}
+                        </span>
+                      </div>
+                      <h3 className="font-display m-0 mt-2 text-base font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                        <a
+                          href={`#/model/${pick.model.slug}`}
+                          className="text-[var(--text-primary)] no-underline hover:text-[var(--signal)]"
+                        >
+                          {pick.model.name}
+                        </a>
+                      </h3>
+                      <p className="m-0 mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {getPlainModelPitch(pick.model)}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                      <FitBadge status={pick.pairing.bestStatus} size="sm" />
+                      <button
+                        type="button"
+                        onClick={() => toggleCart(pick.model.slug)}
+                        aria-pressed={inCart}
+                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                          inCart
+                            ? 'border-[var(--forest)] bg-[color-mix(in_srgb,var(--forest)_10%,var(--bg-surface))] text-[var(--forest)]'
+                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]'
+                        }`}
+                      >
+                        {inCart ? <Check size={12} /> : <Plus size={12} />}
+                        <span>{inCart ? 'In Stack' : 'Add'}</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {/* Airy Filter Bar */}
         <section

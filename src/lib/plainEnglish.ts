@@ -246,3 +246,46 @@ export function getOneLineRunCommand(
     command: `huggingface-cli download ${model.runtimeSpec.hfRepo}`,
   };
 }
+
+const CURATED_MODEL_PITCHES: Record<string, string> = {
+  'llama-3-2-3b': 'Fast everyday chat, email drafts, summaries, and Q&A that starts replying in seconds on any laptop.',
+  'qwen3-4b': 'Compact all-rounder for writing, step-by-step logic, and quick tasks on laptops and Macs.',
+  'qwen3-8b': 'Sharp everyday assistant for writing, research summaries, translation, and quick coding.',
+  'qwen3-30b-a3b': 'Fast mixture-of-experts assistant with big-model writing and reasoning quality at lightweight speed.',
+  'qwen3-32b': 'Flagship local generalist people use as a daily private ChatGPT replacement for deep writing and analysis.',
+  'qwen3-235b-a22b': 'Frontier open assistant built for workstation rigs handling complex research, strategy, and coding.',
+  'gemma-3-4b': 'Compact Google assistant that handles both everyday chat and understanding screenshots or photos.',
+  'gemma-3-12b': 'Balanced daily assistant for writing, study notes, and reading charts or images offline.',
+  'gemma-3-27b': 'Crisp flagship Google model used for high-quality writing, research, and image understanding.',
+  'qwen2-5-vl-7b': 'Reads screenshots, receipts, handwritten notes, charts, and scanned PDFs completely offline.',
+  'qwen2-5-coder-7b': 'Lightweight local coding assistant for autocomplete, bug fixes, and explaining unfamiliar code.',
+  'qwen2-5-coder-14b': 'Sweet-spot local coder for writing functions, refactoring modules, and debugging across languages.',
+  'qwen2-5-coder-32b': 'Top-tier open coding model used as a private repo copilot for refactoring, tests, and architecture.',
+  'qwen3-coder-30b-a3b': 'High-speed agentic coding model built for tool-calling terminal editors like OpenCode.',
+  'phi-4-reasoning-plus': 'Compact math, logic, and code reasoning specialist that punches far above its download size.',
+  'qwq-32b': 'Deep step-by-step problem solver used for tricky debugging, math proofs, and planning.',
+  'deepseek-r1-distill-qwen-14b': 'Step-by-step reasoning model great for complex logic, math, and technical breakdowns.',
+  'deepseek-r1-distill-qwen-32b': 'Heavyweight local thinker for hard engineering problems, math, and structured analysis.',
+  'nomic-embed-text-v1-5': 'Indexes your PDFs, markdown notes, and folders so local chat apps can cite exact passages.',
+  'qwen3-embedding-8b': 'High-accuracy multilingual document indexer for searching large private PDF libraries.',
+  'bge-m3': 'Multilingual semantic search engine for retrieving relevant paragraphs across 100+ languages.',
+  'whisper-large-v3-turbo': 'Turns meetings, interviews, podcasts, and voice memos into clean timestamped transcripts offline.',
+  'kokoro-82m': 'Converts articles, notes, and ebooks into natural-sounding local speech faster than real time.',
+  'qwen3-tts-1-7b': 'Expressive local voice synthesis for narration, accessibility, and custom audio workflows.',
+  'flux-1-schnell': 'Generates crisp artwork, thumbnails, and visual drafts offline in just a few steps.',
+  'sdxl-1-0': 'Versatile offline image generator for illustrations, concepts, and photo edits on modest GPUs.',
+};
+
+/**
+ * Returns a single plain-English sentence explaining what a model is capable of
+ * and what people actually use it for (zero parameter/quant jargon).
+ */
+export function getPlainModelPitch(model: ModelEntry): string {
+  const curated = CURATED_MODEL_PITCHES[model.slug];
+  if (curated) return curated;
+  const firstGoodFor = model.goodFor?.[0]?.trim();
+  if (firstGoodFor && firstGoodFor.length >= 24 && firstGoodFor.length <= 150) {
+    return firstGoodFor.endsWith('.') ? firstGoodFor : `${firstGoodFor}.`;
+  }
+  return model.summary;
+}

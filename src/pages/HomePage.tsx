@@ -46,6 +46,7 @@ import {
   type StackPresetRecommendation,
 } from '../lib/stackScript';
 import { buildStackShareUrl } from '../lib/shareUrl';
+import { getPlainModelPitch } from '../lib/plainEnglish';
 import { searchModels } from '../lib/search';
 import { HardwareIllustration, type HardwareIllustrationFamily } from '../components/VisualGraphics';
 import { OS_LABELS } from '../components/formatters';
@@ -230,6 +231,14 @@ const ROLE_LABELS: Record<Modality, string> = {
   video: 'Video',
   embedding: 'PDFs / RAG',
   edge: 'Compact',
+};
+
+const RUNNER_PLAIN_DESC: Record<InterfaceChoiceId, string> = {
+  'lm-studio': 'Clean native desktop chat app with its own built-in Discover tab & Staff Picks catalog.',
+  opencode: 'Lightweight terminal coding agent wired directly to your local Ollama models.',
+  anythingllm: 'Private desktop workspace built for dropping in PDFs, folders, and notes with citations.',
+  'open-webui': 'Browser-based ChatGPT-style interface running locally on 127.0.0.1:8080.',
+  'custom-web-ui': 'Zero-dependency single local-ai.html chat page talking directly to your local Ollama API.',
 };
 
 const PRESETS: Record<string, { title: string; caption: string; runnerNote: string; Icon: typeof MessageSquare; artSrc: string }> = {
@@ -1052,7 +1061,7 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                           <span className="font-mono tabular-nums">{formatDownloadShort(pairing.bestQuant.diskGb)}</span>
                         </div>
                         <h3 className="font-display"><a href={`#/model/${model.slug}`}>{model.name}</a></h3>
-                        <p>{model.summary}</p>
+                        <p>{getPlainModelPitch(model)}</p>
                         <div className="atlas-fit">
                           <span className={fit.textClass}>
                             <span className={fit.dotClass} />{fit.label}
@@ -1114,77 +1123,114 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 </div>
               </div>
 
-              {/* Selected models + quiet single-runner badge (override hidden behind 1 click) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--border-hairline)] py-3">
-                <div className="flex flex-wrap items-center gap-2">
+              {/* Clear "What gets installed" breakdown: runner + each model's plain-English capability */}
+              <div className="space-y-3 border-y border-[var(--border-hairline)] py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                    What gets installed
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAppOverride((v) => !v)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <span>App: <strong className="text-[var(--text-primary)]">{activeInterfaceMeta.name}</strong></span>
+                    <ChevronDown size={13} className={`transition-transform ${showAppOverride ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+
+                {showAppOverride ? (
+                  <div className="ow-animate-in flex flex-wrap gap-2 pb-1" role="radiogroup" aria-label="Switch app runner">
+                    {INTERFACE_CHOICES.map((choice) => {
+                      const Icon = INTERFACE_ICON_MAP[choice.id];
+                      const selected = cartInterface === choice.id;
+                      return (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            setCartInterface(choice.id);
+                            setShowAppOverride(false);
+                          }}
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                            selected
+                              ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_10%,var(--bg-surface))] text-[var(--signal)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                          }`}
+                        >
+                          <Icon size={13} aria-hidden="true" />
+                          <span>{choice.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                <ul className="m-0 list-none space-y-2 p-0">
+                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-xs font-semibold text-[var(--text-primary)]">{activeInterfaceMeta.name}</strong>
+                        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                          App
+                        </span>
+                      </div>
+                      <p className="m-0 mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {RUNNER_PLAIN_DESC[cartInterface]}
+                      </p>
+                    </div>
+                  </li>
+
                   {cartModels.map((model) => {
                     const pairing = pairingMap[model.slug];
                     const fit = getFitIndicator(pairing.bestStatus);
+                    const tps = pairing.bestQuant.estimatedTokPerSec;
+                    const speedFeel =
+                      pairing.bestStatus === 'runs-great'
+                        ? tps >= 30 ? 'Feels instant' : tps >= 12 ? 'Smooth & fast' : 'Fits comfortably'
+                        : fit.label;
                     return (
-                      <span
+                      <li
                         key={model.slug}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] pl-2.5 pr-1 py-1 text-xs font-medium text-[var(--text-primary)]"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5"
                       >
-                        <span className={fit.dotClass} aria-hidden="true" />
-                        <a href={`#/model/${model.slug}`} className="text-[var(--text-primary)] no-underline hover:underline">
-                          {model.name}
-                        </a>
-                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                          {formatDownloadShort(pairing.bestQuant.diskGb)}
-                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={fit.dotClass} aria-hidden="true" />
+                            <a
+                              href={`#/model/${model.slug}`}
+                              className="text-xs font-semibold text-[var(--text-primary)] no-underline hover:text-[var(--signal)] hover:underline"
+                            >
+                              {model.name}
+                            </a>
+                            <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                              {ROLE_LABELS[model.modality]}
+                            </span>
+                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                              {formatDownloadShort(pairing.bestQuant.diskGb)} · {speedFeel}
+                            </span>
+                          </div>
+                          <p className="m-0 mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {getPlainModelPitch(model)}
+                          </p>
+                        </div>
                         {cartModels.length > 1 ? (
                           <button
                             type="button"
                             onClick={() => removeFromCart(model.slug)}
                             aria-label={`Remove ${model.name}`}
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                           >
-                            <X size={11} />
+                            <X size={13} />
                           </button>
                         ) : null}
-                      </span>
+                      </li>
                     );
                   })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowAppOverride((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <span>App: <strong className="text-[var(--text-primary)]">{activeInterfaceMeta.name}</strong></span>
-                  <ChevronDown size={13} className={`transition-transform ${showAppOverride ? 'rotate-180' : ''}`} />
-                </button>
+                </ul>
               </div>
-
-              {showAppOverride ? (
-                <div className="ow-animate-in flex flex-wrap gap-2" role="radiogroup" aria-label="Switch app runner">
-                  {INTERFACE_CHOICES.map((choice) => {
-                    const Icon = INTERFACE_ICON_MAP[choice.id];
-                    const selected = cartInterface === choice.id;
-                    return (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => {
-                          setCartInterface(choice.id);
-                          setShowAppOverride(false);
-                        }}
-                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                          selected
-                            ? 'border-[var(--signal)] bg-[color-mix(in_srgb,var(--signal)_10%,var(--bg-surface))] text-[var(--signal)]'
-                            : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                        }`}
-                      >
-                        <Icon size={13} aria-hidden="true" />
-                        <span>{choice.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
 
               {/* Focused terminal block + ONE primary copy button */}
               <div className="atlas-terminal !mt-0">
