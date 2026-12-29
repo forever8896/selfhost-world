@@ -283,6 +283,18 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(owui.downloadScript).toContain('astral.sh/uv/install.ps1');
   });
 
+  it('creates .lmstudio/.internal/temp and stops headless lms daemon before launching LM Studio Desktop', () => {
+    const models = [MODEL_BY_SLUG['llama-3-2-3b']];
+    for (const hw of [linuxCpu, mac16]) {
+      const b = generateStackBundle(models, 'lm-studio', hw);
+      expect(b.oneLineCommand).toContain('mkdir -p "$HOME/.lmstudio/.internal/temp"');
+      expect(b.oneLineCommand).toContain('lms daemon down');
+    }
+    const win = generateStackBundle(models, 'lm-studio', { ...rtx4090, os: 'windows' });
+    expect(win.oneLineCommand).toContain('.lmstudio\\.internal\\temp');
+    expect(win.oneLineCommand).toContain('lms daemon down');
+  });
+
   it('produces valid bash syntax across all 5 interfaces on Linux and macOS', () => {
     const recommended = getRecommendedStacksForHardware(rtx4090, ALL_MODELS);
     const carts = [mixedCart, ...recommended.map((s) => s.modelSlugs.map((slug) => MODEL_BY_SLUG[slug])), []];

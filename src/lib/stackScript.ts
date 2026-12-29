@@ -422,6 +422,8 @@ export function generateStackBundle(
       note('# Download every model in your stack into LM Studio (full HF URL required by lms get)');
       both(...repos.map((r) => `lms get https://huggingface.co/${r} -y`));
       both(
+        'New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\\.lmstudio\\.internal\\temp" | Out-Null',
+        'try { lms daemon down | Out-Null } catch { }',
         '$lmApp = "$env:LOCALAPPDATA\\Programs\\LM Studio\\LM Studio.exe"; if (Test-Path $lmApp) { Start-Process $lmApp }'
       );
     } else {
@@ -442,10 +444,11 @@ export function generateStackBundle(
       );
       note('# Download every model in your stack into LM Studio (full HF URL required by lms get)');
       both(...repos.map((r) => `lms get https://huggingface.co/${r} -y`));
+      both('mkdir -p "$HOME/.lmstudio/.internal/temp"');
       both(
         isMac
-          ? 'open -a "LM Studio"'
-          : 'if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then nohup "$HOME/Applications/LM-Studio.AppImage" --appimage-extract-and-run >/dev/null 2>&1 & else lms chat; fi'
+          ? '{ lms daemon down >/dev/null 2>&1 || true; } && open -a "LM Studio"'
+          : 'if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then { lms daemon down >/dev/null 2>&1 || true; }; nohup "$HOME/Applications/LM-Studio.AppImage" --appimage-extract-and-run >/dev/null 2>&1 & else lms chat; fi'
       );
     }
   } else if (interfaceId === 'anythingllm') {
