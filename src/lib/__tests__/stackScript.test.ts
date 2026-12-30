@@ -4,6 +4,7 @@ import { ALL_MODELS, MODEL_BY_SLUG } from '../../data/models';
 import { HARDWARE_PRESETS, getPresetById } from '../hardwarePresets';
 import { buildLocalAiHtml } from '../localAiHtml';
 import { generateStackBundle, getModelWorkspaceRole, getRecommendedStacksForHardware } from '../stackScript';
+import { isThinkingByDefault } from '../plainEnglish';
 import type { InterfaceChoiceId } from '../../types/cart';
 import type { HostOS } from '../../types/hardware';
 
@@ -39,14 +40,14 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     }
   });
 
-  it('picks smaller models on 8 GB Mac, non-thinking fast models on CPU, and 32B models on RTX 4090', () => {
+  it('picks smaller models on 8 GB Mac, non-thinking fast models on CPU, and large non-thinking models on RTX 4090', () => {
     const mac8Stacks = getRecommendedStacksForHardware(mac8, ALL_MODELS);
     const cpuStacks = getRecommendedStacksForHardware(cpu16, ALL_MODELS);
     const rtxStacks = getRecommendedStacksForHardware(rtx4090, ALL_MODELS);
     expect(mac8Stacks[0].modelSlugs).not.toContain('qwen3-32b');
     expect(cpuStacks[0].modelSlugs).toContain('llama-3-2-3b');
     expect(cpuStacks[0].modelSlugs).not.toContain('qwen3-4b');
-    expect(rtxStacks[0].modelSlugs).toContain('qwen3-32b');
+    expect(rtxStacks[0].modelSlugs).toContain('gemma-3-27b');
   });
 
   it('only uses Ollama-tagged vision candidates (no internvl3 / pixtral)', () => {
@@ -260,15 +261,33 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(getModelWorkspaceRole(MODEL_BY_SLUG['nomic-embed-text-v1-5'], 'opencode').wiredInUi).toBe(false);
   });
 
-  it('OpenCode skips non-tool Ollama models (like Gemma 3) and pulls a tool-capable coding fallback', () => {
+  it('OpenCode skips non-tool Ollama models (like Gemma 3) and pulls a snappy tool-capable coding fallback', () => {
     const gemmaOnly = [MODEL_BY_SLUG['gemma-3-12b']];
-    const mac24 = { ...mac16, systemRamGb: 24 };
-    const bundle = generateStackBundle(gemmaOnly, 'opencode', mac24);
-    expect(bundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:14b');
-    expect(bundle.oneLineCommand).toContain('ollama create qwen2.5-coder-14b-ctx32k -f');
-    expect(bundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-14b-ctx32k"');
-    expect(bundle.oneLineCommand).not.toContain('gemma3-12b-ctx');
-    expect(bundle.oneLineCommand).not.toContain('opencode -m ');
+    const macAir24 = { ...mac16, systemRamGb: 24, memoryBandwidthGBs: 120 };
+    const airBundle = generateStackBundle(gemmaOnly, 'opencode', macAir24);
+    expect(airBundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:7b');
+    expect(airBundle.oneLineCommand).toContain('ollama create qwen2.5-coder-7b-ctx32k -f');
+    expect(airBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-7b-ctx32k"');
+    expect(airBundle.oneLineCommand).not.toContain('gemma3-12b-ctx');
+    expect(airBundle.oneLineCommand).not.toContain('opencode -m ');
+
+    const macPro24 = getPresetById('apple-m4-pro-24gb')!;
+    const proBundle = generateStackBundle(gemmaOnly, 'opencode', macPro24);
+    expect(proBundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:14b');
+    expect(proBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-14b-ctx32k"');
+  });
+
+  it('Default Chat and Coding stacks avoid thinking-by-default models across hardware tiers', () => {
+    const macAir24 = { ...mac16, id: 'apple-air-24gb', systemRamGb: 24, memoryBandwidthGBs: 120 };
+    for (const hw of [cpu16, mac8, mac16, macAir24, getPresetById('apple-m4-pro-24gb')!, rtx4090]) {
+      const stacks = getRecommendedStacksForHardware(hw, ALL_MODELS);
+      for (const id of ['everyday-complete', 'coding-studio', 'private-research']) {
+        const s = stacks.find((x) => x.id === id)!;
+        for (const slug of s.modelSlugs) {
+          expect(isThinkingByDefault(MODEL_BY_SLUG[slug]), `${hw.id} ${id} should not default to thinking model ${slug}`).toBe(false);
+        }
+      }
+    }
   });
 
   it('generates reliable Windows PowerShell (Stop on error, PATH refresh, readiness loop, run hint)', () => {

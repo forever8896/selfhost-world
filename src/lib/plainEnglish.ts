@@ -9,6 +9,24 @@ import { evaluateModelPairing } from './pairing';
 
 const TOKEN_MODALITIES = new Set<Modality>(['llm', 'coding', 'reasoning', 'vision', 'edge']);
 
+/**
+ * True for models that emit a hidden/visible <think> chain-of-thought monologue
+ * by default before answering (great for hard math/debugging, slow for casual chat).
+ */
+export function isThinkingByDefault(model: ModelEntry): boolean {
+  if (model.modality === 'reasoning') return true;
+  const slug = model.slug.toLowerCase();
+  if (
+    slug.startsWith('qwen3-') &&
+    !slug.startsWith('qwen3-coder') &&
+    !slug.startsWith('qwen3-embedding') &&
+    !slug.startsWith('qwen3-tts')
+  ) {
+    return true;
+  }
+  return slug.includes('deepseek-r1') || slug.startsWith('qwq') || slug.includes('reasoning');
+}
+
 function formatApproxGb(gb: number): string {
   if (gb < 10) return String(Number(gb.toFixed(1)));
   return String(Math.round(gb));

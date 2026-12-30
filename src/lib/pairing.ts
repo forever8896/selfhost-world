@@ -290,6 +290,18 @@ export function evaluateQuantFit(
 
   const speed = formatSpeedEstimate(model, quant, hw, memory, status);
 
+  // Do not oversell slow (< 12 tok/s) dense models on low-bandwidth Apple Silicon / integrated GPUs as "Runs Great".
+  if (
+    !isNonToken &&
+    hw.backend !== 'cpu' &&
+    hw.memoryBandwidthGBs <= 150 &&
+    status === 'runs-great' &&
+    speed.tokPerSec < 12
+  ) {
+    status = 'tight-fit';
+    reason = `Fits in memory (${totalNeededGb} GB), but ${hw.memoryBandwidthGBs} GB/s bandwidth caps speed at ${speed.label}. Pick a smaller or MoE model for snappy replies.`;
+  }
+
   return {
     format: quant.format,
     vramGb: quant.vramGb,

@@ -21,6 +21,7 @@ import {
   findFittingAlternatives,
   getFriendlyLicense,
   getPlainModelPitch,
+  isThinkingByDefault,
 } from '../lib/plainEnglish';
 import { FitBadge } from '../components/FitBadge';
 import { MemoryBar } from '../components/MemoryBar';
@@ -85,8 +86,9 @@ function getShortPace(status: FitStatus, tokPerSec: number, isTokenModel: boolea
   if (status === 'partial-offload') return 'Slower';
   if (!isTokenModel) return 'Real-time';
   if (tokPerSec >= 30) return 'Instant';
-  if (tokPerSec >= 12) return 'Fast';
-  return 'Smooth';
+  if (tokPerSec >= 18) return 'Fast';
+  if (tokPerSec >= 12) return 'Smooth';
+  return 'Steady';
 }
 
 function getShortLicense(cat: LicenseCategory): string {
@@ -409,6 +411,12 @@ export function ModelArticlePage({ model }: ModelArticlePageProps) {
           {model.deprecatedNote ? (
             <p className="m-0 text-xs font-medium text-[var(--plum)]">
               Note: {model.deprecatedNote}
+            </p>
+          ) : null}
+
+          {isThinkingByDefault(model) ? (
+            <p className="m-0 text-xs leading-relaxed text-[var(--ochre)]">
+              Thinking model: pauses to reason before replying. Best for hard math and debugging; slower for quick chat.
             </p>
           ) : null}
 

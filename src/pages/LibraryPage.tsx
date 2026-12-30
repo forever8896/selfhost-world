@@ -22,7 +22,7 @@ import {
 import type { FitStatus } from '../types/hardware';
 import { ALL_MODELS } from '../data/models';
 import { searchModels, type ModelSearchFilters } from '../lib/search';
-import { getPlainModelPitch } from '../lib/plainEnglish';
+import { getPlainModelPitch, isThinkingByDefault } from '../lib/plainEnglish';
 import { useWiki } from '../context/WikiContext';
 import { AtlasHeroPlate } from '../components/AtlasHeroPlate';
 import { FitBadge } from '../components/FitBadge';
@@ -59,8 +59,9 @@ function getShortPace(status: FitStatus, tokPerSec: number, isTokenModel: boolea
   if (status === 'partial-offload') return 'Slower';
   if (!isTokenModel) return 'Real-time';
   if (tokPerSec >= 30) return 'Instant';
-  if (tokPerSec >= 12) return 'Fast';
-  return 'Smooth';
+  if (tokPerSec >= 18) return 'Fast';
+  if (tokPerSec >= 12) return 'Smooth';
+  return 'Steady';
 }
 
 function getShortLicense(cat: LicenseCategory): string {
@@ -751,6 +752,14 @@ export function LibraryPage({
                     <div className="flex items-center justify-between gap-3">
                       <span className="truncate text-xs font-medium text-[var(--text-muted)]">
                         {model.publisher} · {modMeta.shortLabel}
+                        {isThinkingByDefault(model) ? (
+                          <span
+                            title="Pauses to think before answering (best for hard math & debugging)"
+                            className="ml-1.5 font-mono text-[11px] font-medium text-[var(--ochre)]"
+                          >
+                            · Thinking
+                          </span>
+                        ) : null}
                         {model.deprecatedNote ? (
                           <span
                             title={model.deprecatedNote}

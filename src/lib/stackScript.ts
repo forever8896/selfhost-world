@@ -28,11 +28,18 @@ export function getRecommendedStacksForHardware(
   const bySlug = new Map(allModels.map((m) => [m.slug, m]));
 
   const pickBestFitting = (candidates: string[]): string => {
+    // Prefer models that genuinely run great (both memory headroom and snappy tok/s) before tight fits.
     for (const slug of candidates) {
       const m = bySlug.get(slug);
       if (!m) continue;
-      const res = evaluateModelPairing(m, hw, prefs);
-      if (res.bestStatus === 'runs-great' || res.bestStatus === 'tight-fit') {
+      if (evaluateModelPairing(m, hw, prefs).bestStatus === 'runs-great') {
+        return slug;
+      }
+    }
+    for (const slug of candidates) {
+      const m = bySlug.get(slug);
+      if (!m) continue;
+      if (evaluateModelPairing(m, hw, prefs).bestStatus === 'tight-fit') {
         return slug;
       }
     }
@@ -40,20 +47,26 @@ export function getRecommendedStacksForHardware(
     for (let i = candidates.length - 1; i >= 0; i--) {
       if (bySlug.has(candidates[i])) return candidates[i];
     }
-    return allModels[0]?.slug ?? 'qwen3-8b';
+    return allModels[0]?.slug ?? 'llama-3-2-3b';
   };
 
   const isCpuOnly = hw.backend === 'cpu';
-  // On CPU-only hardware, avoid thinking-by-default Qwen3 for everyday chat so the
-  // user does not wait 30-90s of silent <think> tokens before seeing their first word.
+  // Prefer fast, direct-response (non-thinking) models for everyday chat and coding agents
+  // so users get instant answers instead of 15-60s hidden <think> monologues on simple prompts.
   const chatModel = isCpuOnly
     ? pickBestFitting(['llama-3-2-3b', 'smollm2-1-7b', 'gemma-3-4b'])
-    : pickBestFitting(['qwen3-32b', 'gemma-3-27b', 'mistral-small-3-1-24b', 'gemma-3-12b', 'qwen3-8b', 'llama-3-2-3b', 'qwen3-4b', 'qwen3-1-7b']);
+    : pickBestFitting(['gemma-3-27b', 'mistral-small-3-1-24b', 'gemma-3-12b', 'llama-3-2-3b', 'gemma-3-4b']);
   const fastChat = isCpuOnly
     ? pickBestFitting(['llama-3-2-3b', 'smollm2-1-7b'])
-    : pickBestFitting(['qwen3-30b-a3b', 'qwen3-8b', 'llama-3-2-3b', 'qwen3-4b']);
-  const codingModel = pickBestFitting(['qwen3-coder-30b-a3b', 'qwen2-5-coder-32b', 'devstral-small-24b', 'qwen2-5-coder-14b', 'qwen2-5-coder-7b', 'qwen3-4b']);
-  const reasoningModel = pickBestFitting(['qwq-32b', 'deepseek-r1-distill-qwen-32b', 'gpt-oss-20b', 'phi-4-reasoning-plus', 'deepseek-r1-distill-qwen-14b', 'qwen3-4b']);
+    : pickBestFitting(['mistral-small-3-1-24b', 'gemma-3-12b', 'qwen2-5-coder-7b', 'llama-3-2-3b', 'gemma-3-4b']);
+  const codingModel = pickBestFitting([
+    'qwen3-coder-30b-a3b',
+    'qwen2-5-coder-32b',
+    'devstral-small-24b',
+    'qwen2-5-coder-14b',
+    'qwen2-5-coder-7b',
+    'llama-3-2-3b',
+  ]);
   const visionModel = pickBestFitting(['qwen2-5-vl-72b', 'qwen2-5-vl-7b', 'gemma-3-12b', 'llama-3-2-11b-vision', 'gemma-3-4b']);
   const imageModel = pickBestFitting(['flux-1-schnell', 'sd-3-5-large', 'sdxl-1-0']);
   const embedModel = pickBestFitting(['qwen3-embedding-8b', 'bge-m3', 'nomic-embed-text-v1-5']);
@@ -72,10 +85,10 @@ export function getRecommendedStacksForHardware(
     {
       id: 'coding-studio',
       name: 'Local Developer & Agent Rig',
-      tagline: 'Autonomous coding assistant paired with fast reasoning and editor integration.',
+      tagline: 'Snappy, non-thinking coding agent wired directly to OpenCode with local tool calling.',
       interfaceId: 'opencode',
-      modelSlugs: dedupe([codingModel, reasoningModel, 'nomic-embed-text-v1-5']),
-      includes: ['Code Generation', 'Deep Debugging', 'Repo Search', 'Terminal & IDE UI'],
+      modelSlugs: dedupe([codingModel, 'nomic-embed-text-v1-5']),
+      includes: ['Code Generation', 'Tool Calling', 'Repo Search', 'Terminal & IDE UI'],
     },
     {
       id: 'private-research',
@@ -231,10 +244,10 @@ export function supportsOllamaTools(tag: string): boolean {
   return !nonToolPrefixes.some((p) => name === p || name.startsWith(`${p}-`) || name.startsWith(`${p}.`) || (p === 'gemma' && /^gemma\d/.test(name)));
 }
 
-function getOpencodeFallbackModel(memGb: number): { name: string; tag: string } {
-  if (memGb >= 24) return { name: 'Qwen2.5-Coder 14B', tag: 'qwen2.5-coder:14b' };
+function getOpencodeFallbackModel(memGb: number, bwGBs: number): { name: string; tag: string } {
+  if (memGb >= 24 && bwGBs >= 200) return { name: 'Qwen2.5-Coder 14B', tag: 'qwen2.5-coder:14b' };
   if (memGb >= 12) return { name: 'Qwen2.5-Coder 7B', tag: 'qwen2.5-coder:7b' };
-  return { name: 'Qwen3 4B', tag: 'qwen3:4b' };
+  return { name: 'Llama 3.2 3B', tag: 'llama3.2:3b' };
 }
 
 /** UTF-8 safe base64 that works in browsers and Node without Buffer. */
@@ -311,7 +324,10 @@ export function generateStackBundle(
     interfaceId === 'opencode'
       ? ollamaChatModels.filter((x) => supportsOllamaTools(x.tag))
       : [];
-  const ocFallback = interfaceId === 'opencode' && ocToolModels.length === 0 ? getOpencodeFallbackModel(memGb) : null;
+  const ocFallback =
+    interfaceId === 'opencode' && ocToolModels.length === 0
+      ? getOpencodeFallbackModel(memGb, hw.memoryBandwidthGBs)
+      : null;
 
   const pullTags = ollamaModels.map((x) => x.tag);
   const needsFallbackPull = usesOllama && interfaceId !== 'opencode' && ollamaChatModels.length === 0;
@@ -511,7 +527,7 @@ export function generateStackBundle(
     // Only register Ollama models that support native tool calling (OpenCode sends tools on every turn).
     const ocModels = (ocToolModels.length > 0
       ? ocToolModels.map((x) => ({ name: x.model.name, tag: x.tag }))
-      : [ocFallback ?? getOpencodeFallbackModel(memGb)]
+      : [ocFallback ?? getOpencodeFallbackModel(memGb, hw.memoryBandwidthGBs)]
     ).map((m) => ({ ...m, id: ctxVariantName(m.tag, ctx) }));
     const primaryId = ocModels[0].id;
     const config = {
