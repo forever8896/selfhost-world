@@ -206,6 +206,37 @@ function ctxVariantName(tag: string, ctx: number): string {
   return `${tag.replace(/[:/]/g, '-')}-ctx${Math.round(ctx / 1024)}k`;
 }
 
+/**
+ * OpenCode sends tool definitions on every turn, so Ollama rejects models whose
+ * registry template lacks native tool-calling support (notably Gemma 3/2, Phi-4,
+ * older DeepSeek-R1 distills, vision-only and tiny base models).
+ */
+export function supportsOllamaTools(tag: string): boolean {
+  const name = tag.toLowerCase().split(':')[0];
+  const nonToolPrefixes = [
+    'gemma',
+    'phi4',
+    'deepseek-r1',
+    'qwen2.5vl',
+    'qwen2.5-vl',
+    'llama3.2-vision',
+    'smollm',
+    'llava',
+    'moondream',
+    'minicpm-v',
+    'bakllava',
+    'codellama',
+    'starcoder',
+  ];
+  return !nonToolPrefixes.some((p) => name === p || name.startsWith(`${p}-`) || name.startsWith(`${p}.`) || (p === 'gemma' && /^gemma\d/.test(name)));
+}
+
+function getOpencodeFallbackModel(memGb: number): { name: string; tag: string } {
+  if (memGb >= 24) return { name: 'Qwen2.5-Coder 14B', tag: 'qwen2.5-coder:14b' };
+  if (memGb >= 12) return { name: 'Qwen2.5-Coder 7B', tag: 'qwen2.5-coder:7b' };
+  return { name: 'Qwen3 4B', tag: 'qwen3:4b' };
+}
+
 /** UTF-8 safe base64 that works in browsers and Node without Buffer. */
 function toBase64Utf8(s: string): string {
   const bytes = new TextEncoder().encode(s);
@@ -274,9 +305,18 @@ export function generateStackBundle(
   const hasDiffusion = models.some((m) => m.modality === 'image' || m.modality === 'video');
 
   const usesOllama = interfaceId !== 'lm-studio';
+  const memGb =
+    hw.unifiedMemory || hw.backend === 'cpu' ? hw.systemRamGb : hw.vramPerGpuGb * Math.max(1, hw.gpuCount);
+  const ocToolModels =
+    interfaceId === 'opencode'
+      ? ollamaChatModels.filter((x) => supportsOllamaTools(x.tag))
+      : [];
+  const ocFallback = interfaceId === 'opencode' && ocToolModels.length === 0 ? getOpencodeFallbackModel(memGb) : null;
+
   const pullTags = ollamaModels.map((x) => x.tag);
-  const needsFallbackPull = usesOllama && ollamaChatModels.length === 0;
+  const needsFallbackPull = usesOllama && interfaceId !== 'opencode' && ollamaChatModels.length === 0;
   if (needsFallbackPull && !pullTags.includes(FALLBACK_OLLAMA_TAG)) pullTags.push(FALLBACK_OLLAMA_TAG);
+  if (ocFallback && !pullTags.includes(ocFallback.tag)) pullTags.push(ocFallback.tag);
 
   const primaryChatTag = ollamaChatModels[0]?.tag ?? ollamaModels[0]?.tag ?? FALLBACK_OLLAMA_TAG;
 
@@ -467,12 +507,11 @@ export function generateStackBundle(
       );
     }
   } else if (interfaceId === 'opencode') {
-    const memGb =
-      hw.unifiedMemory || hw.backend === 'cpu' ? hw.systemRamGb : hw.vramPerGpuGb * Math.max(1, hw.gpuCount);
     const ctx = memGb >= 24 ? 32768 : 16384;
-    const ocModels = (ollamaChatModels.length > 0
-      ? ollamaChatModels.map((x) => ({ name: x.model.name, tag: x.tag }))
-      : [{ name: 'Llama 3.2 3B', tag: FALLBACK_OLLAMA_TAG }]
+    // Only register Ollama models that support native tool calling (OpenCode sends tools on every turn).
+    const ocModels = (ocToolModels.length > 0
+      ? ocToolModels.map((x) => ({ name: x.model.name, tag: x.tag }))
+      : [ocFallback ?? getOpencodeFallbackModel(memGb)]
     ).map((m) => ({ ...m, id: ctxVariantName(m.tag, ctx) }));
     const primaryId = ocModels[0].id;
     const config = {
@@ -502,7 +541,7 @@ export function generateStackBundle(
         '$env:Path = "$env:APPDATA\\npm;$env:Path"',
         '$oc = "$env:USERPROFILE\\.config\\opencode"; New-Item -ItemType Directory -Force -Path $oc | Out-Null'
       );
-      note(`# Give each coding model a ${ctx}-token context window (Ollama's default is too small for agents)`);
+      note(`# Give each tool-capable coding model a ${ctx}-token context window (Ollama's default is too small for agents)`);
       for (const m of ocModels) {
         both(
           `[IO.File]::WriteAllText("$oc\\${m.id}.Modelfile", "FROM ${m.tag}\`nPARAMETER num_ctx ${ctx}\`n")`,
@@ -513,7 +552,7 @@ export function generateStackBundle(
       both(
         'if (Test-Path "$oc\\opencode.json") { Copy-Item "$oc\\opencode.json" "$oc\\opencode.json.bak" -Force }',
         `[IO.File]::WriteAllText("$oc\\opencode.json", '${configJson}')`,
-        `opencode -m "ollama/${primaryId}"`
+        'opencode'
       );
     } else {
       both(
@@ -521,7 +560,7 @@ export function generateStackBundle(
         'export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"',
         'mkdir -p "$HOME/.config/opencode"'
       );
-      note(`# Give each coding model a ${ctx}-token context window (Ollama's default is too small for agents)`);
+      note(`# Give each tool-capable coding model a ${ctx}-token context window (Ollama's default is too small for agents)`);
       for (const m of ocModels) {
         both(
           `printf 'FROM %s\\nPARAMETER num_ctx %s\\n' '${m.tag}' '${ctx}' > "$HOME/.config/opencode/${m.id}.Modelfile"`,
@@ -532,7 +571,7 @@ export function generateStackBundle(
       both(
         '{ [ ! -f "$HOME/.config/opencode/opencode.json" ] || cp "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/opencode.json.bak"; }',
         `printf '%s\\n' '${configJson}' > "$HOME/.config/opencode/opencode.json"`,
-        `opencode -m "ollama/${primaryId}"`
+        'opencode'
       );
     }
   } else {

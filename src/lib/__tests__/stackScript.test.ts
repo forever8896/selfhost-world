@@ -234,7 +234,7 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(bundle.customUiStarterHtml).toBe(html);
   });
 
-  it('OpenCode writes opencode.json wired to 127.0.0.1:11434/v1 with real context and launches the local model', () => {
+  it('OpenCode writes opencode.json wired to 127.0.0.1:11434/v1 with real context and launches without invalid -m flag', () => {
     const models = [MODEL_BY_SLUG['qwen3-coder-30b-a3b'], MODEL_BY_SLUG['nomic-embed-text-v1-5']];
     for (const os of ALL_OSES) {
       const bundle = generateStackBundle(models, 'opencode', { ...rtx4090, os });
@@ -243,18 +243,32 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
         expect(text, os).toContain('"baseURL":"http://127.0.0.1:11434/v1"');
         expect(text, os).toContain('"npm":"@ai-sdk/openai-compatible"');
         expect(text, os).toContain('"limit":{"context":32768,"output":8192}');
+        expect(text, os).toContain('"model":"ollama/qwen3-coder-30b-ctx32k"');
         expect(text, os).toContain('ollama create qwen3-coder-30b-ctx32k -f');
-        expect(text, os).toContain('opencode -m "ollama/qwen3-coder-30b-ctx32k"');
+        expect(text, os).not.toContain('opencode -m ');
         expect(text, os).not.toContain('nomic-embed-text-v1.5-ctx');
       }
     }
     const unix = generateStackBundle(models, 'opencode', mac16);
     expect(unix.downloadScript).toContain('mkdir -p "$HOME/.config/opencode"');
     expect(unix.downloadScript).toContain('opencode.json.bak');
+    expect(unix.oneLineCommand.endsWith('&& opencode')).toBe(true);
     const win = generateStackBundle(models, 'opencode', { ...rtx4090, os: 'windows' });
     expect(win.downloadScript).toContain('$env:USERPROFILE\\.config\\opencode');
+    expect(win.oneLineCommand.endsWith('; opencode')).toBe(true);
     expect(win.downloadScript).not.toMatch(/npm install -g opencode-ai }; \$env:OLLAMA_HOST/);
     expect(getModelWorkspaceRole(MODEL_BY_SLUG['nomic-embed-text-v1-5'], 'opencode').wiredInUi).toBe(false);
+  });
+
+  it('OpenCode skips non-tool Ollama models (like Gemma 3) and pulls a tool-capable coding fallback', () => {
+    const gemmaOnly = [MODEL_BY_SLUG['gemma-3-12b']];
+    const mac24 = { ...mac16, systemRamGb: 24 };
+    const bundle = generateStackBundle(gemmaOnly, 'opencode', mac24);
+    expect(bundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:14b');
+    expect(bundle.oneLineCommand).toContain('ollama create qwen2.5-coder-14b-ctx32k -f');
+    expect(bundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-14b-ctx32k"');
+    expect(bundle.oneLineCommand).not.toContain('gemma3-12b-ctx');
+    expect(bundle.oneLineCommand).not.toContain('opencode -m ');
   });
 
   it('generates reliable Windows PowerShell (Stop on error, PATH refresh, readiness loop, run hint)', () => {
