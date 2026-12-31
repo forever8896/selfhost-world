@@ -235,8 +235,8 @@ const ROLE_LABELS: Record<Modality, string> = {
 };
 
 const RUNNER_PLAIN_DESC: Record<InterfaceChoiceId, string> = {
-  'lm-studio': 'Clean native desktop chat app with its own built-in Discover tab & Staff Picks catalog.',
-  opencode: 'Lightweight terminal coding agent wired directly to your local Ollama models.',
+  'lm-studio': 'Clean native desktop chat app (uses fast Apple MLX builds on Mac) with zero 10K-token agent prompt overhead.',
+  opencode: 'Terminal coding agent wired to Ollama (best on fast GPUs / Pro-Max Macs for repo edits; use LM Studio for casual chat).',
   anythingllm: 'Private desktop workspace built for dropping in PDFs, folders, and notes with citations.',
   'open-webui': 'Browser-based ChatGPT-style interface running locally on 127.0.0.1:8080.',
   'custom-web-ui': 'Zero-dependency single local-ai.html chat page talking directly to your local Ollama API.',
@@ -951,8 +951,12 @@ export function HomePage({ initialTag = '', initialModality = 'all' }: HomePageP
                 const active = isStackLoaded(stack, cartModelSlugs, cartInterface);
                 const preset = PRESETS[stack.id];
                 const title = preset?.title ?? stack.name;
-                const caption = preset?.caption ?? stack.tagline;
-                const runnerNote = preset?.runnerNote ?? INTERFACE_CHOICES.find((i) => i.id === stack.interfaceId)?.name;
+                const caption =
+                  stack.id === 'coding-studio' && stack.interfaceId === 'lm-studio'
+                    ? 'Fast local coding chat'
+                    : preset?.caption ?? stack.tagline;
+                const runnerNote =
+                  INTERFACE_CHOICES.find((i) => i.id === stack.interfaceId)?.name ?? preset?.runnerNote;
                 const Icon = preset?.Icon ?? Layers;
                 const artSrc = preset?.artSrc;
                 const total = stack.modelSlugs.reduce((sum, slug) => sum + (pairingMap[slug]?.bestQuant.diskGb ?? 0), 0);

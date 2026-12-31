@@ -32,7 +32,7 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
       expect(stacks.length).toBeGreaterThanOrEqual(5);
       expect(stacks[0].interfaceId).toBe('lm-studio');
       for (const s of stacks) {
-        expect(s.modelSlugs.length).toBeGreaterThanOrEqual(2);
+        expect(s.modelSlugs.length).toBeGreaterThanOrEqual(1);
         for (const slug of s.modelSlugs) {
           expect(MODEL_BY_SLUG[slug]).toBeDefined();
         }
@@ -276,6 +276,21 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     const proBundle = generateStackBundle(badForOpencode, 'opencode', macPro24);
     expect(proBundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:14b');
     expect(proBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-14b-ctx16k"');
+  });
+
+  it('uses LM Studio + native MLX on MacBook Air / 16GB Macs and reserves OpenCode for >=200 GB/s rigs', () => {
+    const macAir24 = { ...mac16, id: 'apple-air-24gb', systemRamGb: 24, memoryBandwidthGBs: 120 };
+    const airCoding = getRecommendedStacksForHardware(macAir24, ALL_MODELS).find((s) => s.id === 'coding-studio')!;
+    expect(airCoding.interfaceId).toBe('lm-studio');
+    expect(airCoding.modelSlugs).not.toContain('nomic-embed-text-v1-5');
+
+    const airLmsBundle = generateStackBundle([MODEL_BY_SLUG['qwen2-5-coder-7b']], 'lm-studio', macAir24);
+    expect(airLmsBundle.oneLineCommand).toContain('lms get https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-Instruct-4bit -y');
+
+    const pro24 = getPresetById('apple-m4-pro-24gb')!;
+    const proCoding = getRecommendedStacksForHardware(pro24, ALL_MODELS).find((s) => s.id === 'coding-studio')!;
+    expect(proCoding.interfaceId).toBe('opencode');
+    expect(proCoding.modelSlugs).not.toContain('nomic-embed-text-v1-5');
   });
 
   it('Default Chat and Coding stacks avoid thinking-by-default models across hardware tiers', () => {

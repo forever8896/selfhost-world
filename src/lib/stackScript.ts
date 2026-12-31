@@ -66,10 +66,13 @@ export function getRecommendedStacksForHardware(
     'qwen2-5-coder-14b',
     'qwen2-5-coder-7b',
   ]);
-  // OpenCode injects a ~7K-token multi-tool agent prompt that breaks <= 4B models and stalls CPU-only laptops.
-  // Only wire OpenCode when the machine has a GPU/Apple Silicon with >= 16 GB; smaller/CPU rigs get LM Studio.
+  // OpenCode injects a ~10K-token multi-tool agent prompt per session, which stalls base-chip
+  // MacBook Airs (<= 150 GB/s) and CPU laptops for minutes per turn. Only recommend OpenCode
+  // on high-bandwidth GPUs / Pro-Max-Ultra Macs (>= 200 GB/s and >= 24 GB unified / 12 GB VRAM).
   const canRunOpencode =
-    !isCpuOnly && (hw.unifiedMemory ? hw.systemRamGb >= 16 : hw.vramPerGpuGb * Math.max(1, hw.gpuCount) >= 8);
+    !isCpuOnly &&
+    hw.memoryBandwidthGBs >= 200 &&
+    (hw.unifiedMemory ? hw.systemRamGb >= 24 : hw.vramPerGpuGb * Math.max(1, hw.gpuCount) >= 12);
   const visionModel = pickBestFitting(['qwen2-5-vl-72b', 'qwen2-5-vl-7b', 'gemma-3-12b', 'llama-3-2-11b-vision', 'gemma-3-4b']);
   const imageModel = pickBestFitting(['flux-1-schnell', 'sd-3-5-large', 'sdxl-1-0']);
   const embedModel = pickBestFitting(['qwen3-embedding-8b', 'bge-m3', 'nomic-embed-text-v1-5']);
@@ -90,12 +93,12 @@ export function getRecommendedStacksForHardware(
       name: 'Local Developer & Agent Rig',
       tagline: canRunOpencode
         ? 'Tool-trained 7B-30B coding model wired to OpenCode for repo tasks (use LM Studio for casual chat).'
-        : 'Clean local coding chat inside LM Studio without heavy agent tool-prompt overhead.',
+        : 'Fast local coding chat inside LM Studio without 10K-token agent prompt stalls.',
       interfaceId: canRunOpencode ? 'opencode' : 'lm-studio',
-      modelSlugs: dedupe([codingModel, 'nomic-embed-text-v1-5']),
+      modelSlugs: dedupe([codingModel]),
       includes: canRunOpencode
-        ? ['Code Generation', 'Tool Calling', 'Repo Search', 'Terminal Agent']
-        : ['Code Generation', 'Fast Local Chat', 'Zero Tool Bloat', 'Desktop App'],
+        ? ['Code Generation', 'Tool Calling', 'Terminal Agent']
+        : ['Code Generation', 'Fast Local Chat', 'Attach Code Files', 'Desktop App'],
     },
     {
       id: 'private-research',
@@ -196,6 +199,8 @@ export interface StackBundleOptions {
 const FALLBACK_OLLAMA_TAG = 'llama3.2:3b';
 /** Small default GGUF fetched when an LM Studio cart has nothing LM Studio can download. */
 const FALLBACK_LMS_REPO = 'bartowski/Llama-3.2-3B-Instruct-GGUF';
+/** Apple Silicon MLX fallback repo for LM Studio. */
+const FALLBACK_LMS_MLX_REPO = 'mlx-community/Llama-3.2-3B-Instruct-4bit';
 
 /** PowerShell: reload PATH after winget so freshly installed tools resolve in this session. */
 const PS_REFRESH_PATH =
@@ -212,7 +217,10 @@ function isLmsGettable(m: ModelEntry): boolean {
   return Boolean(m.runtimeSpec.hfGgufRepo || m.runtimeSpec.hfRepo);
 }
 
-function lmsRepoOf(m: ModelEntry): string {
+function lmsRepoOf(m: ModelEntry, hw: HardwareProfile): string {
+  if (hw.backend === 'metal' && m.runtimeSpec.mlxRepo) {
+    return m.runtimeSpec.mlxRepo;
+  }
   return m.runtimeSpec.hfGgufRepo || m.runtimeSpec.hfRepo;
 }
 
@@ -486,10 +494,11 @@ export function generateStackBundle(
     );
   } else if (interfaceId === 'lm-studio') {
     const lmsModels = models.filter(isLmsGettable);
-    const repos = Array.from(new Set(lmsModels.map(lmsRepoOf)));
-    if (repos.length === 0) repos.push(FALLBACK_LMS_REPO);
+    const repos = Array.from(new Set(lmsModels.map((m) => lmsRepoOf(m, hw))));
+    const fallbackRepo = hw.backend === 'metal' ? FALLBACK_LMS_MLX_REPO : FALLBACK_LMS_REPO;
+    if (repos.length === 0) repos.push(fallbackRepo);
     if (lmsModels.length === 0) {
-      note(`# No LM Studio-ready model in your cart, so a small default (${FALLBACK_LMS_REPO}) is downloaded.`);
+      note(`# No LM Studio-ready model in your cart, so a small default (${fallbackRepo}) is downloaded.`);
     }
     if (isWindows) {
       both(
