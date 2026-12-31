@@ -261,20 +261,21 @@ describe('Local AI Stack Cart & Interface Launcher Engine', () => {
     expect(getModelWorkspaceRole(MODEL_BY_SLUG['nomic-embed-text-v1-5'], 'opencode').wiredInUi).toBe(false);
   });
 
-  it('OpenCode skips non-tool Ollama models (like Gemma 3) and pulls a snappy tool-capable coding fallback', () => {
-    const gemmaOnly = [MODEL_BY_SLUG['gemma-3-12b']];
+  it('OpenCode skips non-tool and tiny <=4B models (like Gemma 3 and Llama 3.2 3B) and pulls a 7B+ coder fallback', () => {
+    const badForOpencode = [MODEL_BY_SLUG['gemma-3-12b'], MODEL_BY_SLUG['llama-3-2-3b']];
     const macAir24 = { ...mac16, systemRamGb: 24, memoryBandwidthGBs: 120 };
-    const airBundle = generateStackBundle(gemmaOnly, 'opencode', macAir24);
+    const airBundle = generateStackBundle(badForOpencode, 'opencode', macAir24);
     expect(airBundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:7b');
-    expect(airBundle.oneLineCommand).toContain('ollama create qwen2.5-coder-7b-ctx32k -f');
-    expect(airBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-7b-ctx32k"');
+    expect(airBundle.oneLineCommand).toContain('ollama create qwen2.5-coder-7b-ctx16k -f');
+    expect(airBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-7b-ctx16k"');
     expect(airBundle.oneLineCommand).not.toContain('gemma3-12b-ctx');
+    expect(airBundle.oneLineCommand).not.toContain('llama3.2-3b-ctx');
     expect(airBundle.oneLineCommand).not.toContain('opencode -m ');
 
     const macPro24 = getPresetById('apple-m4-pro-24gb')!;
-    const proBundle = generateStackBundle(gemmaOnly, 'opencode', macPro24);
+    const proBundle = generateStackBundle(badForOpencode, 'opencode', macPro24);
     expect(proBundle.oneLineCommand).toContain('ollama pull qwen2.5-coder:14b');
-    expect(proBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-14b-ctx32k"');
+    expect(proBundle.oneLineCommand).toContain('"model":"ollama/qwen2.5-coder-14b-ctx16k"');
   });
 
   it('Default Chat and Coding stacks avoid thinking-by-default models across hardware tiers', () => {

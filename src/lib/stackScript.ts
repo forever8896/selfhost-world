@@ -65,8 +65,11 @@ export function getRecommendedStacksForHardware(
     'devstral-small-24b',
     'qwen2-5-coder-14b',
     'qwen2-5-coder-7b',
-    'llama-3-2-3b',
   ]);
+  // OpenCode injects a ~7K-token multi-tool agent prompt that breaks <= 4B models and stalls CPU-only laptops.
+  // Only wire OpenCode when the machine has a GPU/Apple Silicon with >= 16 GB; smaller/CPU rigs get LM Studio.
+  const canRunOpencode =
+    !isCpuOnly && (hw.unifiedMemory ? hw.systemRamGb >= 16 : hw.vramPerGpuGb * Math.max(1, hw.gpuCount) >= 8);
   const visionModel = pickBestFitting(['qwen2-5-vl-72b', 'qwen2-5-vl-7b', 'gemma-3-12b', 'llama-3-2-11b-vision', 'gemma-3-4b']);
   const imageModel = pickBestFitting(['flux-1-schnell', 'sd-3-5-large', 'sdxl-1-0']);
   const embedModel = pickBestFitting(['qwen3-embedding-8b', 'bge-m3', 'nomic-embed-text-v1-5']);
@@ -85,10 +88,14 @@ export function getRecommendedStacksForHardware(
     {
       id: 'coding-studio',
       name: 'Local Developer & Agent Rig',
-      tagline: 'Snappy, non-thinking coding agent wired directly to OpenCode with local tool calling.',
-      interfaceId: 'opencode',
+      tagline: canRunOpencode
+        ? 'Tool-trained 7B-30B coding model wired to OpenCode for repo tasks (use LM Studio for casual chat).'
+        : 'Clean local coding chat inside LM Studio without heavy agent tool-prompt overhead.',
+      interfaceId: canRunOpencode ? 'opencode' : 'lm-studio',
       modelSlugs: dedupe([codingModel, 'nomic-embed-text-v1-5']),
-      includes: ['Code Generation', 'Tool Calling', 'Repo Search', 'Terminal & IDE UI'],
+      includes: canRunOpencode
+        ? ['Code Generation', 'Tool Calling', 'Repo Search', 'Terminal Agent']
+        : ['Code Generation', 'Fast Local Chat', 'Zero Tool Bloat', 'Desktop App'],
     },
     {
       id: 'private-research',
@@ -220,19 +227,21 @@ function ctxVariantName(tag: string, ctx: number): string {
 }
 
 /**
- * OpenCode sends tool definitions on every turn, so Ollama rejects models whose
- * registry template lacks native tool-calling support (notably Gemma 3/2, Phi-4,
- * older DeepSeek-R1 distills, vision-only and tiny base models).
+ * OpenCode injects a ~7K-token system prompt with ~15 tool schemas on every turn.
+ * Ollama rejects models without native tool templates (Gemma, Phi-4, vision-only, etc.),
+ * and tiny <= 4B models (Llama 3.2 3B/1B, Qwen3 1.7B/4B, SmolLM2) emit broken raw JSON
+ * tool hallucinations under that harness. Only allow >= 7B tool-capable models in OpenCode.
  */
 export function supportsOllamaTools(tag: string): boolean {
-  const name = tag.toLowerCase().split(':')[0];
+  const lower = tag.toLowerCase();
+  const [name, sizePart = ''] = lower.split(':');
   const nonToolPrefixes = [
     'gemma',
     'phi4',
     'deepseek-r1',
     'qwen2.5vl',
     'qwen2.5-vl',
-    'llama3.2-vision',
+    'llama3.2',
     'smollm',
     'llava',
     'moondream',
@@ -241,13 +250,28 @@ export function supportsOllamaTools(tag: string): boolean {
     'codellama',
     'starcoder',
   ];
-  return !nonToolPrefixes.some((p) => name === p || name.startsWith(`${p}-`) || name.startsWith(`${p}.`) || (p === 'gemma' && /^gemma\d/.test(name)));
+  if (
+    nonToolPrefixes.some(
+      (p) =>
+        name === p ||
+        name.startsWith(`${p}-`) ||
+        name.startsWith(`${p}.`) ||
+        (p === 'gemma' && /^gemma\d/.test(name))
+    )
+  ) {
+    return false;
+  }
+  // Reject tiny <= 4B tags (e.g. qwen3:4b, qwen3:1.7b, llama3:3b) that break under OpenCode's multi-tool prompt
+  const sizeMatch = sizePart.match(/^(\d+(?:\.\d+)?)b\b/);
+  if (sizeMatch && Number(sizeMatch[1]) < 7) {
+    return false;
+  }
+  return true;
 }
 
 function getOpencodeFallbackModel(memGb: number, bwGBs: number): { name: string; tag: string } {
   if (memGb >= 24 && bwGBs >= 200) return { name: 'Qwen2.5-Coder 14B', tag: 'qwen2.5-coder:14b' };
-  if (memGb >= 12) return { name: 'Qwen2.5-Coder 7B', tag: 'qwen2.5-coder:7b' };
-  return { name: 'Llama 3.2 3B', tag: 'llama3.2:3b' };
+  return { name: 'Qwen2.5-Coder 7B', tag: 'qwen2.5-coder:7b' };
 }
 
 /** UTF-8 safe base64 that works in browsers and Node without Buffer. */
@@ -523,7 +547,8 @@ export function generateStackBundle(
       );
     }
   } else if (interfaceId === 'opencode') {
-    const ctx = memGb >= 24 ? 32768 : 16384;
+    // Keep context lean (16K) on <= 24 GB unified Macs so prefill stays responsive; 32K on discrete 24GB+ GPUs or >= 32GB Macs.
+    const ctx = (!hw.unifiedMemory && memGb >= 24) || memGb >= 32 ? 32768 : 16384;
     // Only register Ollama models that support native tool calling (OpenCode sends tools on every turn).
     const ocModels = (ocToolModels.length > 0
       ? ocToolModels.map((x) => ({ name: x.model.name, tag: x.tag }))
